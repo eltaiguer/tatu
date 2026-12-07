@@ -21,7 +21,7 @@ function tx(id: string, type: 'debit' | 'credit', amount: number) {
 function amount(label: string): HTMLElement {
   const group = screen.getByRole('group', { name: 'Totales del período' })
   const tile = within(group).getByText(label).closest('.\\@container')
-  return tile!.querySelector('.font-mono') as HTMLElement
+  return tile!.querySelector(':scope > .font-mono') as HTMLElement
 }
 
 describe('TotalsStrip phone sizes (#284)', () => {
@@ -84,5 +84,81 @@ describe('TotalsStrip phone sizes (#284)', () => {
       .closest('.\\@container') as HTMLElement
     expect(tile.className).toMatch(/(^| )py-2( |$)/)
     expect(tile.className).not.toMatch(/py-1\.5/)
+  })
+})
+
+describe('TotalsStrip Gastos by currency', () => {
+  const rows = [
+    tx('uyu', 'debit', 1000),
+    { ...tx('usd', 'debit', 10), currency: 'USD' } as Transaction,
+    { ...tx('usd-in', 'credit', 50), currency: 'USD' } as Transaction,
+    { ...tx('moved', 'debit', 500), category: 'internal_transfer' },
+  ]
+
+  function split(tileLabel: string): string {
+    const tile = screen.getByText(tileLabel).closest('.\\@container')!
+    return within(tile as HTMLElement).getByTestId('gastos-por-moneda')
+      .textContent!
+  }
+
+  it('shows each currency native and the combined total in US$', () => {
+    render(<TotalsStrip rows={rows} homeCurrency="UYU" fxRate={40} />)
+
+    expect(amount('Gastos').textContent).toBe('$U 1.400,00')
+    expect(split('Gastos')).toBe(
+      'Gastos por moneda: US$ 10,00 · $U 1.000,00 · total ≈ US$ 35,00'
+    )
+  })
+
+  it('leaves the combined out when the big figure is already in US$', () => {
+    render(<TotalsStrip rows={rows} homeCurrency="USD" fxRate={40} />)
+
+    expect(amount('Gastos').textContent).toBe('US$ 35,00')
+    expect(split('Gastos')).toBe('Gastos por moneda: US$ 10,00 · $U 1.000,00')
+  })
+
+  it('splits the Hogar total too', () => {
+    render(
+      <TotalsStrip
+        rows={rows.slice(0, 2)}
+        homeCurrency="UYU"
+        fxRate={40}
+        household="household"
+      />
+    )
+
+    expect(split('Gastos del hogar')).toBe(
+      'Gastos por moneda: US$ 10,00 · $U 1.000,00 · total ≈ US$ 35,00'
+    )
+  })
+
+  it('shows only the US$ total when one currency has all the expense', () => {
+    render(
+      <TotalsStrip
+        rows={[tx('uyu', 'debit', 1000)]}
+        homeCurrency="UYU"
+        fxRate={40}
+      />
+    )
+
+    expect(split('Gastos')).toBe('Gastos por moneda: total ≈ US$ 25,00')
+  })
+
+  it('has no line when it would only repeat the US$ figure or there is no expense', () => {
+    const { unmount } = render(
+      <TotalsStrip rows={rows.slice(1, 3)} homeCurrency="USD" fxRate={40} />
+    )
+    expect(screen.queryByTestId('gastos-por-moneda')).toBeNull()
+    unmount()
+
+    render(<TotalsStrip rows={[]} homeCurrency="UYU" fxRate={40} />)
+    expect(screen.queryByTestId('gastos-por-moneda')).toBeNull()
+  })
+
+  it('keeps the Gastos amount beside its label on phones', () => {
+    render(<TotalsStrip rows={rows} homeCurrency="UYU" fxRate={40} />)
+    const label = screen.getByText('Gastos').parentElement!
+    expect(label.className).toMatch(/max-sm:basis-0/)
+    expect(label.className).toMatch(/max-sm:flex-1/)
   })
 })
