@@ -1,8 +1,11 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { House, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 import type { Currency, HouseholdFilter, Transaction } from '../../models'
 import { fitMonoFontSize, formatCurrency } from '../../utils/formatting'
-import { sumCountedTotals } from '../../services/spending/spending-rules'
+import {
+  sumCountedExpenseByCurrency,
+  sumCountedTotals,
+} from '../../services/spending/spending-rules'
 
 /* ---- TotalsStrip ---- */
 function TotalTile({
@@ -35,12 +38,18 @@ function TotalTile({
     // would shrink long peso totals to ~11px). From sm: three columns.
     <div
       className={`@container min-w-0 py-2 sm:py-1 ${className} flex items-baseline justify-between gap-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-[3px] sm:px-4 sm:first:pl-0 sm:last:pr-0${
-        // The Hogar tile's note drops to its own row on phones; the plain
-        // tiles keep label and amount on one row (the label ellipsizes).
+        // A note (Gastos, Hogar) drops to its own row on phones; label and
+        // amount stay on one row (the label ellipsizes).
         note ? ' flex-wrap sm:flex-nowrap' : ''
       }`}
     >
-      <div className="flex min-w-0 items-center gap-[6px]">
+      <div
+        className={`flex min-w-0 items-center gap-[6px]${
+          // A tile with a note may wrap: a zero-basis label keeps the amount
+          // beside it on phones and leaves the next row to the note.
+          note ? ' max-sm:flex-1 max-sm:basis-0' : ''
+        }`}
+      >
         <span className="grid shrink-0 text-[var(--text-muted)]">{icon}</span>
         <span className="overflow-hidden text-[11px] font-semibold tracking-[0.05em] text-ellipsis whitespace-nowrap text-[var(--text-muted)] uppercase">
           {label}
@@ -68,6 +77,50 @@ function TotalTile({
         </div>
       )}
     </div>
+  )
+}
+
+// Under Gastos: the counted expense in each currency when both have some,
+// and the two combined in US$ when the tile's own figure isn't in US$. No
+// line when it would only repeat the tile's figure.
+function ExpenseByCurrency({
+  rows,
+  homeCurrency,
+  fxRate,
+}: {
+  rows: Transaction[]
+  homeCurrency: Currency
+  fxRate: number
+}) {
+  const { byCurrency, combinedUsd } = useMemo(
+    () => ({
+      byCurrency: sumCountedExpenseByCurrency(rows),
+      combinedUsd: sumCountedTotals(rows, 'USD', fxRate).expense,
+    }),
+    [rows, fxRate]
+  )
+  const parts: string[] = []
+  if (byCurrency.USD > 0 && byCurrency.UYU > 0) {
+    parts.push(
+      formatCurrency(byCurrency.USD, 'USD'),
+      formatCurrency(byCurrency.UYU, 'UYU')
+    )
+  }
+  if (homeCurrency !== 'USD' && combinedUsd > 0) {
+    parts.push(`total ≈ ${formatCurrency(combinedUsd, 'USD')}`)
+  }
+  if (parts.length === 0) return null
+  // Each amount stays on one line; the line may break between them.
+  return (
+    <span data-testid="gastos-por-moneda" className="font-mono tabular-nums">
+      <span className="sr-only">Gastos por moneda: </span>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && ' · '}
+          <span className="whitespace-nowrap">{part}</span>
+        </Fragment>
+      ))}
+    </span>
   )
 }
 
@@ -110,6 +163,12 @@ export function TotalsStrip({
           fitTo={value}
           note={[
             <div key="count">{`${count} ${count === 1 ? 'gasto' : 'gastos'}`}</div>,
+            <ExpenseByCurrency
+              key="currencies"
+              rows={rows}
+              homeCurrency={cur}
+              fxRate={fxRate}
+            />,
           ]}
         />
       </div>
@@ -153,6 +212,9 @@ export function TotalsStrip({
         value={expenseText}
         fitTo={fitTo}
         phoneFit={{ text: expenseText, size: 22 }}
+        note={
+          <ExpenseByCurrency rows={rows} homeCurrency={cur} fxRate={fxRate} />
+        }
         className="order-first col-span-2 max-sm:py-1.5 border-b border-[var(--border)] sm:order-none sm:col-span-1 sm:border-b-0"
       />
       <TotalTile

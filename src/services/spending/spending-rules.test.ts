@@ -7,6 +7,7 @@ import {
   isCountedIncome,
   countsAsRow,
   sumCountedTotals,
+  sumCountedExpenseByCurrency,
 } from './spending-rules'
 
 function tx(overrides: Partial<Transaction> = {}): Transaction {
@@ -116,5 +117,21 @@ describe('spending rules', () => {
       expense: 1405,
       net: 81 - 1405,
     })
+  })
+
+  it('sums counted expense per native currency, unconverted', () => {
+    const rows = [
+      tx({ amount: 1000, isSplitParent: true }),
+      tx({ amount: 600, splitParentId: 'p' }),
+      tx({ amount: 400, splitParentId: 'p' }),
+      tx({ amount: 81, type: 'credit' }),
+      tx({ amount: 10, currency: 'USD' }),
+      tx({ amount: 2.5, currency: 'USD' }),
+      tx({ amount: 50, currency: 'USD', type: 'credit' }),
+      tx({ amount: 500, category: 'internal_transfer' }),
+      tx({ amount: 9, currency: 'USD', category: 'internal_transfer' }),
+    ]
+
+    expect(sumCountedExpenseByCurrency(rows)).toEqual({ USD: 12.5, UYU: 1000 })
   })
 })

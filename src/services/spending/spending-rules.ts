@@ -59,3 +59,15 @@ export function sumCountedTotals(
   }
   return { income, expense, net: income - expense }
 }
+
+// The counted expense of the rows in each native currency, never converted:
+// the Transacciones strip shows it beside the combined figure.
+export function sumCountedExpenseByCurrency(
+  rows: Transaction[]
+): Record<Currency, number> {
+  const totals: Record<Currency, number> = { USD: 0, UYU: 0 }
+  for (const tx of rows) {
+    if (isCountedExpense(tx)) totals[tx.currency] += tx.amount
+  }
+  return totals
+}
