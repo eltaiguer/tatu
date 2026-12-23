@@ -50,7 +50,7 @@ export type CategoryChanges =
     }
 
 // Changes smaller than this (US$ 10 in the home currency) are noise.
-const NOISE_FLOOR_USD = 10
+export const NOISE_FLOOR_USD = 10
 const BASELINE_MONTHS = 3
 
 function shiftMonth(key: string, by: number): string {
