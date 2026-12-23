@@ -157,7 +157,10 @@ export interface Repository {
   savePreferences(preferences: UserPreferences): Promise<void>
 
   // Transactions --------------------------------------------------------
-  /** Stored rows an import is deduplicated against (#57), live or deleted. */
+  /**
+   * Stored rows an import is classified against (#57), live or deleted: only
+   * live ones match, deleted ones still hold their ids.
+   */
   findImportCandidates(incoming: Transaction[]): Promise<ExistingTransaction[]>
   /** Which of `ids` exist, split by whether the user deleted them. */
   findExistingIds(

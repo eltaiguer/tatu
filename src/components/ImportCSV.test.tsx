@@ -110,7 +110,6 @@ function result(
   return {
     added: [],
     duplicates: [],
-    previouslyDeleted: [],
     repaired: [],
     fileType: 'bank_account_uyu',
     month: { y: 2026, m: 0 },
@@ -166,7 +165,6 @@ const periodLine = (text: string) => (_: string, el: Element | null) =>
 const isSummaryLine = (text: string) => (_: string, el: Element | null) =>
   el?.tagName === 'LI' && el.textContent === text
 const summaryLine = (text: string) => screen.getByText(isSummaryLine(text))
-const findSummaryLine = (text: string) => screen.findByText(isSummaryLine(text))
 
 function summaryLines() {
   return within(screen.getByRole('list', { name: 'Resumen de la importación' }))
@@ -660,24 +658,6 @@ describe('ImportCSV', () => {
     expect(toastMock.warning.mock.calls[0][0]).not.toContain('x-api-key')
   })
 
-  it('tells the user deleted rows were skipped, with the right plural', async () => {
-    render(
-      <ImportCSV
-        transactions={[]}
-        onTransactionsImported={parsedThen({
-          added: [makeTx('tx-1')],
-          previouslyDeleted: [makeTx('tx-2')],
-        })}
-      />
-    )
-
-    pick()
-
-    expect(await findSummaryLine('1 eliminada antes')).toBeInTheDocument()
-    expect(summaryLine('1 nueva')).toBeInTheDocument()
-    expect(summaryLine('0 duplicadas omitidas')).toBeInTheDocument()
-  })
-
   it('says how many garbled descriptions the import repaired', async () => {
     render(
       <ImportCSV
@@ -850,7 +830,6 @@ describe('ImportCSV', () => {
           onTransactionsImported={parsedThen({
             added: [makeTx('a'), makeTx('b')],
             duplicates: [makeTx('c')],
-            previouslyDeleted: [makeTx('d')],
           })}
           onViewTransactions={onViewTransactions}
         />
@@ -866,7 +845,6 @@ describe('ImportCSV', () => {
         '2 nuevas',
         '0 a revisar · sin categoría o con poca seguridad',
         '1 duplicada omitida',
-        '1 eliminada antes',
       ])
       expect(onViewTransactions).not.toHaveBeenCalled()
       // The dialog reports the counts; a toast saying the same is noise.
@@ -924,11 +902,7 @@ describe('ImportCSV', () => {
       expect(
         screen.queryByText('Importación completada')
       ).not.toBeInTheDocument()
-      expect(summaryLines()).toEqual([
-        '0 nuevas',
-        '2 duplicadas omitidas',
-        '0 eliminadas antes',
-      ])
+      expect(summaryLines()).toEqual(['0 nuevas', '2 duplicadas omitidas'])
 
       // Still lets the user look at the file's month.
       await user.click(
@@ -1883,7 +1857,6 @@ describe('ImportCSV', () => {
         '1 nueva',
         '0 a revisar · sin categoría o con poca seguridad',
         '0 duplicadas omitidas',
-        '0 eliminadas antes',
       ])
     })
 

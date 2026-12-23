@@ -45,7 +45,7 @@ When the import finishes, the dialog stays open on a summary: per file its
 account, the period it covers and its row count (`fileRange` / `fileRows` of
 `StatementImportResult`: the whole file, whatever was new, "mar. 2025 – dic.
 2025 · 64 movimientos"), and the `ImportResult` counts (nuevas · a revisar ·
-duplicadas omitidas · eliminadas antes, plus corregidas when the import
+duplicadas omitidas, plus corregidas when the import
 repaired descriptions; one entry per count in `summaryLines`). Several files
 get one section each, one heading and one set of buttons. A file with nothing
 new shows a neutral "No había movimientos nuevos" state instead of success,
@@ -72,10 +72,9 @@ flowchart TD
     B --> C["parseCreditCardCSV or parseBankAccountCSV"]
     C --> E["Per row: generateTransactionId(date, description, amount text, row index)"]
     E --> D["categorizeParsedData, per row: categorizeTransaction(description, type, { rules }), no other context"]
-    D --> F["findImportCandidates on Supabase: rows in the file's date window (live and deleted) + rows holding an incoming id"]
-    F --> G{"classifyImport: same content (fingerprint) already stored, as many times?"}
-    G -- "yes, live" --> H["Skipped as duplicate"]
-    G -- "yes, soft-deleted" --> I["Skipped so it stays deleted"]
+    D --> F["findImportCandidates on Supabase: rows in the file's date window (live, plus deleted for their ids) + rows holding an incoming id"]
+    F --> G{"classifyImport: same content (fingerprint) already stored live, as many times?"}
+    G -- "yes" --> H["Skipped as duplicate"]
     G -- "matches a live row stored garbled (U+FFFD)" --> R["Repaired in place after the insert: description + raw_data patched, same id"]
     G -- "no" --> S["New row; id salted to id_cN if taken"]
     S --> J{"AI enabled with an API key?"}
@@ -124,13 +123,15 @@ Details that matter:
     copies; the rest import. A genuine identical same-day pair imports twice;
     re-importing it (shifted or not) imports nothing. An incoming row first
     claims the stored row with its own ID when everything but the date agrees,
-    then any unclaimed row with its fingerprint, live before deleted.
-  - **Deleted rows count.** `findImportCandidates` reads every row of the
-    file's sources dated within the file's date range ± 2 days, with no
-    `is_deleted` filter and paged by key (no 1000-row truncation), so a row the
-    user deleted is matched by content and stays deleted. Split parts are left
-    out (not bank rows); a split parent keeps the original fields and counts
-    once, so a deleted split parent stays deleted too.
+    then any unclaimed row with its fingerprint.
+  - **Only live rows match.** A row the user deleted is imported again as a
+    new row, so a deletion by mistake is recovered by importing the file again
+    (categorized afresh: the deleted row's edits are not brought back).
+    `findImportCandidates` reads every row of the file's sources dated within
+    the file's date range ± 2 days, paged by key (no 1000-row truncation). It
+    has no `is_deleted` filter on purpose: a deleted row still holds its ID,
+    so the new row must be salted past it. Split parts are left out (not bank
+    rows); a live split parent keeps the original fields and counts once.
   - **The server is the pool.** Rows only in the in-memory store (deleted on
     another device) don't absorb incoming rows; their IDs are only kept clear
     of when salting.
@@ -178,9 +179,9 @@ Details that matter:
     as many copies as the largest single run stored, oldest first, and
     pre-selects the rest. A split parent is never selectable (deleting it
     hard-deletes its parts, so there is no undo). Deleting goes through
-    `deleteTransactions` (soft delete + "Deshacer"), so a later re-import
-    matches the deleted copies and skips them. The total shown is
-    `sumCountedTotals(selected).expense` in the home currency.
+    `deleteTransactions` (soft delete + "Deshacer"), and the copy kept
+    absorbs the row in a later re-import, so the deleted ones stay out. The
+    total shown is `sumCountedTotals(selected).expense` in the home currency.
   - **Repair of rows stored garbled (#192).** Before #192 the file was read
     as UTF-8, so every accented letter of a Latin-1 export was stored as one
     U+FFFD, in `description` and `raw_data`. After the exact passes,
@@ -189,12 +190,11 @@ Details that matter:
     same source, raw date, signed cents and currency when the descriptions
     agree with each U+FFFD standing for exactly one non-ASCII character (never
     an ASCII one, never another U+FFFD). Same claiming rules (each stored row
-    once, live before deleted). A live match is returned in `repaired` — the
+    once, live rows only). A match is returned in `repaired` — the
     stored row with the incoming `description` and `rawData` — and
     `importTransactions` patches those two columns through the repository
-    after the insert, keeping the row's id, category, display name and tags;
-    a deleted match is skipped like any deleted row (not repaired). Repairs are
-    best-effort: one that fails doesn't fail the import (`repairsFailed`; the
+    after the insert, keeping the row's id, category, display name and tags.
+    Repairs are best-effort: one that fails doesn't fail the import (`repairsFailed`; the
     toast says to import again, which retries it). Rules keyed on the garbled
     text — the description override (friendly name from a
     `matching_past_and_future` rename) and the merchant category override —
@@ -209,10 +209,9 @@ Details that matter:
     character, and NBSPs (whitespace only on the correct side). The seed
     script decodes and repairs the same way.
   - The import result and `completeImportRun` report new / duplicate /
-    previously-deleted / repaired counts. The import run has no column for
-    deleted or repaired rows; neither was inserted, so both count in
-    `duplicate_rows` (total = inserted + duplicates). The import
-    dialog's summary adds "N corregidas".
+    repaired counts. The import run has no column for repaired rows; they were
+    not inserted, so they count in `duplicate_rows` (total = inserted +
+    duplicates). The import dialog's summary adds "N corregidas".
 
   The import run's SHA-256 (`sha256Hex`) is a file checksum for the audit
   record, not part of the ID.

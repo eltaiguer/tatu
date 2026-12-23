@@ -25,7 +25,7 @@ import type { Transaction } from '../../models'
  * across statements. Credit card installments carry the purchase date, but
  * Santander's description has a changing "Cuota N M" counter. Rows that do
  * share them (a genuine identical pair) are counted as a multiset, so they
- * still import as many times as the file holds them beyond what is stored.
+ * still import as many times as the file holds them beyond the live rows stored.
  *
  * The card number is not in the fingerprint but is checked on every match
  * (`sameCard`): a different card is a different charge (owner decision
@@ -134,7 +134,10 @@ function fingerprintDate(tx: Transaction): string {
   return `${dd}/${mm}/${day.getUTCFullYear()}`
 }
 
-/** A stored row the import is matched against; deleted rows count too. */
+/**
+ * A stored row the import is classified against. Only live rows match; a
+ * deleted one is here because it still holds its id.
+ */
 export interface ExistingTransaction {
   tx: Transaction
   deleted: boolean
@@ -145,8 +148,6 @@ export interface ImportClassification {
   added: Transaction[]
   /** Rows already stored and live. */
   duplicates: Transaction[]
-  /** Rows the user deleted before; skipped so they stay deleted. */
-  previouslyDeleted: Transaction[]
   /**
    * Live stored rows whose garbled text (#192) the incoming row repairs: the
    * stored row (its id, category, names, tags) with the incoming row's
@@ -191,20 +192,22 @@ function garbledPattern(description: string): RegExp | null {
 }
 
 /**
- * Splits an import into new rows, duplicates and rows the user deleted.
+ * Splits an import into new rows, duplicates and repairs of garbled rows.
  *
- * Each stored row absorbs at most one incoming row: a fingerprint stored k
+ * Only live rows match: a row the user deleted is imported again as new, so a
+ * deletion by mistake is undone by importing the file again.
+ *
+ * Each live stored row absorbs at most one incoming row: a fingerprint stored k
  * times absorbs k copies and the rest import. An incoming row first claims
  * the stored row with its own id (an exact re-import) when everything but the
- * date agrees; the others then claim any unclaimed row with their fingerprint,
- * live rows before deleted ones. Every pass, the repair one included, skips
- * stored rows on another card, and takes a row on the same card before one
- * whose card is unknown; incoming rows with a card are matched before
- * card-less ones.
+ * date agrees; the others then claim any unclaimed row with their fingerprint.
+ * Every pass, the repair one included, skips stored rows on another card, and
+ * takes a row on the same card before one whose card is unknown; incoming rows
+ * with a card are matched before card-less ones.
  *
- * A new row whose id is taken — by any stored row, by `takenIds`, or by a row
- * salted earlier in this import — gets `${id}_c${n}`, smallest free n, instead
- * of being dropped or overwriting the other row.
+ * A new row whose id is taken — by any stored row, deleted ones included, by
+ * `takenIds`, or by a row salted earlier in this import — gets `${id}_c${n}`,
+ * smallest free n, instead of being dropped or overwriting the other row.
  */
 export function classifyImport(
   incoming: Transaction[],
@@ -212,19 +215,16 @@ export function classifyImport(
   takenIds: ReadonlySet<string> = new Set()
 ): ImportClassification {
   const claimed = new Set<ExistingTransaction>()
+  const live = existing.filter((row) => !row.deleted)
   const byId = new Map<string, ExistingTransaction>()
   const pools = new Map<string, ExistingTransaction[]>()
-  for (const row of existing) {
+  for (const row of live) {
     byId.set(row.tx.id, row)
     const fingerprint = transactionFingerprint(row.tx)
     if (fingerprint === null) continue
     const pool = pools.get(fingerprint) ?? []
     pool.push(row)
     pools.set(fingerprint, pool)
-  }
-  // Live rows first, so a re-import reports duplicates before deleted rows.
-  for (const pool of pools.values()) {
-    pool.sort((a, b) => Number(a.deleted) - Number(b.deleted))
   }
 
   const match = new Map<Transaction, ExistingTransaction>()
@@ -269,7 +269,7 @@ export function classifyImport(
     string,
     Array<{ row: ExistingTransaction; pattern: RegExp }>
   >()
-  for (const row of existing) {
+  for (const row of live) {
     if (claimed.has(row) || transactionFingerprint(row.tx) === null) continue
     const pattern = garbledPattern(row.tx.description)
     if (!pattern) continue
@@ -277,9 +277,6 @@ export function classifyImport(
     const pool = garbled.get(key) ?? []
     pool.push({ row, pattern })
     garbled.set(key, pool)
-  }
-  for (const pool of garbled.values()) {
-    pool.sort((a, b) => Number(a.row.deleted) - Number(b.row.deleted))
   }
   const repairs = new Set<Transaction>()
   if (garbled.size > 0) {
@@ -300,18 +297,17 @@ export function classifyImport(
     }
   }
 
-  const taken = new Set([...byId.keys(), ...takenIds])
+  // Deleted rows don't match, but their ids are still taken on the server.
+  const taken = new Set([...existing.map((row) => row.tx.id), ...takenIds])
   const result: ImportClassification = {
     added: [],
     duplicates: [],
-    previouslyDeleted: [],
     repaired: [],
   }
   for (const tx of incoming) {
     const row = match.get(tx)
     if (row) {
-      if (row.deleted) result.previouslyDeleted.push(tx)
-      else if (repairs.has(tx)) {
+      if (repairs.has(tx)) {
         result.repaired.push({
           ...row.tx,
           description: tx.description,

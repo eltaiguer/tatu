@@ -204,7 +204,7 @@ const CANDIDATE_WINDOW_MS = 2 * 24 * 60 * 60 * 1000
  * The stored rows an import is deduplicated against (#57,
  * `services/dedup/import-dedup.ts`): every row of the file's sources dated
  * within the file's date range (± 2 days), live or deleted — a deleted row
- * must keep matching so it stays deleted — plus any row holding one of the
+ * doesn't match, but its id is taken — plus any row holding one of the
  * incoming ids, wherever it is dated, so a taken id is never reused. Split
  * parts are left out of the window: they are not bank rows.
  */
