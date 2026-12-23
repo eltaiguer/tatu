@@ -65,6 +65,22 @@ describe('household copy', () => {
       })
     })
 
+    it('reads a part under half a cent as none, as the figure does', () => {
+      // US$ 0,004 prints as 0,00 and has no drill: it is 0%, not "<1%".
+      expect(householdShares(0.004, 300)).toEqual({
+        hogar: '0%',
+        personal: '100%',
+      })
+      expect(householdShares(299.996, 300)).toEqual({
+        hogar: '100%',
+        personal: '0%',
+      })
+    })
+
+    it('has no shares when the total itself prints as 0,00', () => {
+      expect(householdShares(0.001, 0.004)).toBeNull()
+    })
+
     it('has nothing to say about an empty total', () => {
       expect(householdShares(0, 0)).toBeNull()
     })

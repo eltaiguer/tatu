@@ -11,6 +11,10 @@ import {
   longMonthName,
   shortMonthName,
 } from '../../services/filters/period-label'
+import {
+  HOGAR_LABEL,
+  PERSONAL_LABEL,
+} from '../../services/household/household-copy'
 import { formatCurrency, formatCurrencyShort } from '../../utils/formatting'
 import { HOGAR_COLOR, PERSONAL_COLOR } from './part-colors'
 
@@ -82,7 +86,7 @@ export function MonthBars({
             const name = `Ver ${longMonthName(m.month)} ${year}: ${formatCurrency(
               m.spend.total,
               currency
-            )} · Hogar ${formatCurrency(m.spend.hogar, currency)} · Personal ${formatCurrency(
+            )} · ${HOGAR_LABEL} ${formatCurrency(m.spend.hogar, currency)} · ${PERSONAL_LABEL} ${formatCurrency(
               m.spend.personal,
               currency
             )}${partial ? ' · mes incompleto' : ''}`

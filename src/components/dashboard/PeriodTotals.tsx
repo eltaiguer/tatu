@@ -3,9 +3,42 @@
 // total is the button for expenses) and Balance. Balance has no rows of its own.
 
 import type { Currency } from '../../models'
-import { formatCurrency, showsAsMoney } from '../../utils/formatting'
+import {
+  fitMonoFontSize,
+  formatCurrency,
+  showsAsMoney,
+} from '../../utils/formatting'
 import { Card } from '../ui/card'
 import { DrillTarget } from './DrillTarget'
+
+const AMOUNT_MAX_PX = 18
+
+// An amount that shrinks to its column instead of wrapping or spilling into
+// the next one (as TotalsStrip does): the cell is the size container.
+function Amount({
+  text,
+  className = '',
+}: {
+  text: string
+  className?: string
+}) {
+  return (
+    <div style={{ containerType: 'inline-size' }}>
+      <div
+        data-amount
+        className={`font-mono whitespace-nowrap tabular-nums ${className}`}
+        style={
+          {
+            '--amt': fitMonoFontSize(text, AMOUNT_MAX_PX),
+            fontSize: 'var(--amt)',
+          } as React.CSSProperties
+        }
+      >
+        {text}
+      </div>
+    </div>
+  )
+}
 
 export function PeriodTotals({
   income,
@@ -45,9 +78,10 @@ export function PeriodTotals({
           className="px-2 py-1.5"
         >
           <div className="text-label text-muted-foreground">Ingresos</div>
-          <div className="font-mono text-subhead whitespace-nowrap text-[var(--pos)] tabular-nums">
-            {formatCurrency(income, currency)}
-          </div>
+          <Amount
+            text={formatCurrency(income, currency)}
+            className="text-[var(--pos)]"
+          />
           {uncategorized && (
             <div className="text-caption text-[var(--text-faint)]">
               incluye{' '}
@@ -58,20 +92,14 @@ export function PeriodTotals({
         </DrillTarget>
         <div className="px-2 py-1.5">
           <div className="text-label text-muted-foreground">Gastos</div>
-          <div className="font-mono text-subhead whitespace-nowrap tabular-nums">
-            {formatCurrency(spend, currency)}
-          </div>
+          <Amount text={formatCurrency(spend, currency)} />
         </div>
         <div className="px-2 py-1.5">
           <div className="text-label text-muted-foreground">Balance</div>
-          <div
-            className={`font-mono text-subhead whitespace-nowrap tabular-nums ${
-              net >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]'
-            }`}
-          >
-            {net >= 0 ? '+' : '−'}
-            {formatCurrency(Math.abs(net), currency)}
-          </div>
+          <Amount
+            text={`${net >= 0 ? '+' : '−'}${formatCurrency(Math.abs(net), currency)}`}
+            className={net >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]'}
+          />
         </div>
       </div>
     </Card>

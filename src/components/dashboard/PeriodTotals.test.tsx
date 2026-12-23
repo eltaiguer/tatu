@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { fitMonoFontSize } from '../../utils/formatting'
 import { PeriodTotals } from './PeriodTotals'
 
 type Props = Parameters<typeof PeriodTotals>[0]
@@ -51,5 +52,30 @@ describe('PeriodTotals', () => {
   it('leaves the caption out when the amount rounds to zero cents', () => {
     show({ incomeUncategorized: 0.004 })
     expect(screen.queryByText(/sin categoría/)).toBeNull()
+  })
+
+  it('shrinks a long amount to fit its column instead of overflowing', () => {
+    const { container } = render(
+      <PeriodTotals
+        income={1234567.89}
+        incomeUncategorized={0}
+        spend={1234567.89}
+        net={-1234567.89}
+        periodLabel="2025"
+        currency="UYU"
+      />
+    )
+    const amounts = [
+      ...container.querySelectorAll<HTMLElement>('[data-amount]'),
+    ]
+    expect(amounts).toHaveLength(3)
+    for (const el of amounts) {
+      // Sized to its own text, as TotalsStrip does: the cap is 18px and the
+      // container-relative size is what a long text falls to.
+      expect(el.style.getPropertyValue('--amt')).toBe(
+        fitMonoFontSize(el.textContent!, 18)
+      )
+      expect(el.parentElement!.style.containerType).toBe('inline-size')
+    }
   })
 })

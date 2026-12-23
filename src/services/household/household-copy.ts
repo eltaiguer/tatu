@@ -1,4 +1,5 @@
 import type { HouseholdResolution } from '../../models'
+import { showsAsMoney } from '../../utils/formatting'
 import { resolveCategory } from '../categories/category-registry'
 
 // THE Spanish copy of a Hogar answer, so every surface says it the same way
@@ -50,6 +51,10 @@ export const HOGAR_LABEL = 'Hogar'
 export const PERSONAL_LABEL = 'Personal'
 /** The Transacciones strip when the Personal filter is on. */
 export const PERSONAL_EXPENSES_LABEL = 'Gastos personales'
+/** The Transacciones strip when the Hogar filter is on. */
+export const HOGAR_EXPENSES_LABEL = 'Gastos del hogar'
+/** What Personal is, said next to its name. */
+export const PERSONAL_DEFINITION = 'todo lo que no es Hogar'
 
 /**
  * The share of each part of one whole, as copy: { hogar: "81%", personal:
@@ -61,7 +66,10 @@ export function householdShares(
   hogar: number,
   total: number
 ): { hogar: string; personal: string } | null {
-  if (!(total > 0)) return null
+  // What the page prints as US$ 0,00 is none: no share, no sliver.
+  if (!showsAsMoney(total)) return null
+  if (!showsAsMoney(hogar)) hogar = 0
+  if (!showsAsMoney(total - hogar)) hogar = total
   const personal = total - hogar
   const hogarPct =
     hogar <= 0

@@ -12,6 +12,7 @@ import type {
 import type { ResumenScale } from '../../services/filters/resumen-period'
 import {
   HOGAR_LABEL,
+  PERSONAL_DEFINITION,
   PERSONAL_LABEL,
   householdDrillLabel,
   householdShares,
@@ -78,7 +79,7 @@ export function PartsRow({
                 {part.name}
                 {part.key === 'personal' && (
                   <span className="font-normal text-muted-foreground">
-                    · todo lo que no es Hogar
+                    · {PERSONAL_DEFINITION}
                   </span>
                 )}
                 {shares && (

@@ -38,8 +38,8 @@ import { monthCoverage } from './complete-months'
 //
 // | Number           | Today                                         | Here                                              | Same when                                    |
 // | ---------------- | --------------------------------------------- | ------------------------------------------------- | -------------------------------------------- |
-// | Hogar typical    | typicalMonth(...).median: complete months of  | year(y).typical.hogar / month(m).typical.hogar    | the windows hold the same complete months    |
-// |                  | the last 12 months with data                  | (≤ 12 complete months before m)                   | (pinned in spend-overview.test.ts)           |
+// | Hogar typical    | #285's typical-month card (removed in #315):  | year(y).typical.hogar / month(m).typical.hogar    | the windows hold the same complete months    |
+// |                  | median of the last 12 months with data        | (≤ 12 complete months before m)                   | (pinned in spend-overview.test.ts)           |
 // | Category baseline| categoryChanges: median of up to 3 contiguous | month(m).categories[i].typical: median of ≤ 12    | m is the newest complete month with exactly  |
 // |                  | complete months before the newest complete    | complete months before m                          | 3 contiguous complete months before it       |
 // | Noise floor      | NOISE_FLOOR_USD in category-changes.ts        | the same constant                                 | always                                       |

@@ -38,8 +38,9 @@ const VIEWS = [
   { value: 'personal', label: `Solo ${PERSONAL_LABEL}` },
 ] as const
 
-// One grid for the header and every row: name + total below `sm` (the
-// Hogar, Personal and típico cells are hidden there), five columns from it.
+// One grid for the header and every row: name + one amount below `sm` (the
+// total, or the part in Solo Hogar / Solo Personal; the other cells are
+// hidden there), five columns from it.
 const GRID =
   'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,2.2fr)_repeat(3,minmax(0,1fr))_minmax(0,1.5fr)]'
 
