@@ -1,4 +1,4 @@
-import type { MonthlyTrendRow } from '../../services/charts/dashboard-rows'
+import type { SavingsMonth } from './SavingsCard'
 
 // "No cuenta ago. 2026: le faltan datos de alguna cuenta." — the months a card
 // leaves out of its figure. Shown only beside a figure (≥ 1 complete month)
@@ -6,7 +6,7 @@ import type { MonthlyTrendRow } from '../../services/charts/dashboard-rows'
 export function PartialMonthsNote({
   monthlyTrend,
 }: {
-  monthlyTrend: MonthlyTrendRow[]
+  monthlyTrend: SavingsMonth[]
 }) {
   const partialMonths = monthlyTrend
     .filter((m) => !m.complete)

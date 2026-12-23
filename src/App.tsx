@@ -21,6 +21,11 @@ import {
   householdModeToSearch,
   parseFilterParams,
 } from './services/filters/url-filters'
+import {
+  resumenPeriodFromSearch,
+  resumenPeriodToSearch,
+  type ResumenPeriod,
+} from './services/filters/resumen-period'
 import { ViewSkeleton } from './components/StateSkeletons'
 import { ConnectionLostState } from './components/ConnectionLostState'
 import { Onboarding } from './components/Onboarding'
@@ -104,7 +109,8 @@ function App({ auth, createRepository }: AppProps) {
   // Navigates unless already there, so re-clicking the current view doesn't
   // stack duplicate history entries: a re-select replaces the entry. It keeps
   // the view's query where that holds filters (`keepsQueryOnReselect`), and
-  // otherwise drops it (Resumen's Hogar mode goes back to Todo).
+  // otherwise drops it (Resumen's period and Insights' Hogar mode go back to
+  // their defaults).
   // `push` forces a PUSH even from the same view, so Transacciones remounts
   // and re-reads the link (the import dialog's, opened from Transacciones).
   function go(view: View, search = '', push = false) {
@@ -135,17 +141,36 @@ function App({ auth, createRepository }: AppProps) {
     [location.pathname, location.search, navigate]
   )
 
-  // Resumen's and Insights' Hogar mode is `?hogar=si` (`/?hogar=si`,
-  // `/insights?hogar=si`), written with REPLACE like the Transacciones
-  // filters; any other value reads as Todo. Read on those two views only:
+  // Insights' Hogar mode is `/insights?hogar=si`, written with REPLACE like
+  // the Transacciones filters; any other value reads as Todo. Read on Insights
+  // only: Resumen has no mode (its Hogar | Personal split is always shown) and
   // Transacciones' own `hogar` filter is another thing.
   const householdMode =
-    (currentView === 'overview' || currentView === 'insights') &&
-    householdModeFromSearch(location.search)
+    currentView === 'insights' && householdModeFromSearch(location.search)
   const handleHouseholdModeChange = useCallback(
     (on: boolean) => {
       navigate(
         { pathname: location.pathname, search: householdModeToSearch(on) },
+        { replace: true }
+      )
+    },
+    [location.pathname, navigate]
+  )
+
+  // Resumen's period (`/?periodo=2025`, `/?periodo=2026-03`) is written with
+  // REPLACE too. Anything unreadable or outside the data falls back inside
+  // Dashboard; nothing writes the URL on mount.
+  const resumenPeriod =
+    currentView === 'overview'
+      ? resumenPeriodFromSearch(location.search)
+      : undefined
+  const handleResumenPeriodChange = useCallback(
+    (period: ResumenPeriod) => {
+      navigate(
+        {
+          pathname: location.pathname,
+          search: resumenPeriodToSearch(period),
+        },
         { replace: true }
       )
     },
@@ -488,8 +513,8 @@ function App({ auth, createRepository }: AppProps) {
                     fxRate={fxRate}
                     onSetHomeCurrency={setPreferredCurrency}
                     onSetFxRate={setFxRate}
-                    householdMode={householdMode}
-                    onHouseholdModeChange={handleHouseholdModeChange}
+                    period={resumenPeriod}
+                    onPeriodChange={handleResumenPeriodChange}
                   />
                 )}
                 {currentView === 'transactions' &&

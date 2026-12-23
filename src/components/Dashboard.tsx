@@ -1,53 +1,45 @@
-// Dashboard — Resumen view: what changed, the month in one sentence, then
-// three questions (where the money went, month by month, your accounts).
-// Sub-components live in ./dashboard/; this file owns the data memos.
+// Dashboard — Resumen view: one period at a time (Año or Mes, ADR-0008), with
+// Hogar and Personal side by side. This file owns the data memos (one
+// `buildSpendOverview`); the parts live in ./dashboard/.
 
+import { useCallback, useMemo, useState } from 'react'
 import { PageHeader } from './ui/page-header'
-import type { Transaction, Currency, TransactionsFilter } from '../models'
+import type { Currency, Transaction, TransactionsFilter } from '../models'
 import { Category } from '../models'
-import { useMemo } from 'react'
 import {
-  buildCurrentMonthSummary,
-  buildMerchantSpendingConverted,
   buildCategorySpendingConverted,
-  buildCurrencySplit,
-  spendByAccount,
+  buildMerchantSpendingConverted,
   uncategorizedIncome,
 } from '../services/charts/chart-data'
+import { buildSpendOverview } from '../services/charts/spend-overview'
 import {
-  buildDonutRows,
-  buildMonthlyTrendRows,
-  periodRangeLabel,
-  toCategorySpendRows,
-} from '../services/charts/dashboard-rows'
-import { categoryChanges } from '../services/charts/category-changes'
-import { typicalMonth } from '../services/charts/typical-month'
+  inResumenPeriod,
+  resolveResumenPeriod,
+  resumenPeriodLabel,
+  stepResumenPeriod,
+  toUrlPeriod,
+  withResumenScale,
+  type ResumenPeriod,
+  type ResumenScale,
+} from '../services/filters/resumen-period'
+import { shortMonthLabel } from '../services/filters/period-label'
 import { countsTowardTotals } from '../services/spending/spending-rules'
 import { householdExpenses } from '../services/household/household'
 import { useHouseholdRules } from '../hooks/useHouseholdRules'
-import { CategoryChangesCard } from './CategoryChangesCard'
-import { AccountCards } from './dashboard/AccountCards'
-import { CategorySpendCard } from './dashboard/CategorySpendCard'
-import { CurrencySplitCard } from './dashboard/CurrencySplitCard'
-import {
-  AllIgnoredState,
-  NoHouseholdState,
-  NoTransactionsState,
-} from './dashboard/EmptyStates'
-import { HouseholdModeToggle } from './dashboard/HouseholdModeToggle'
-import { ComparisonHint } from './dashboard/ComparisonHint'
+import { AllIgnoredState, NoTransactionsState } from './dashboard/EmptyStates'
+import { CategoryTable } from './dashboard/CategoryTable'
 import { FxLine } from './dashboard/FxLine'
-import { MonthHero } from './dashboard/MonthHero'
-import { MonthlySpendChart } from './dashboard/MonthlySpendChart'
-import { RecentTransactionsCard } from './dashboard/RecentTransactionsCard'
-import { SavingsCard } from './dashboard/SavingsCard'
-import { HouseholdTypicalMonthCard } from './dashboard/HouseholdTypicalMonthCard'
+import { MonthBars } from './dashboard/MonthBars'
+import { PartsRow } from './dashboard/PartsRow'
+import { PeriodHeadline } from './dashboard/PeriodHeadline'
+import { PeriodNav } from './dashboard/PeriodNav'
+import { PeriodNotices } from './dashboard/PeriodNotices'
+import { PeriodTotals } from './dashboard/PeriodTotals'
 import { ResumenSection } from './dashboard/ResumenSection'
-import { TopMerchantsCard } from './dashboard/TopMerchantsCard'
+import { SavingsCard, type SavingsMonth } from './dashboard/SavingsCard'
 import { SpendNudge } from './dashboard/SpendNudge'
-import { newestDate, todayAsUtcDate, toMonthKey } from '../utils/date-utils'
-
-// ── Main component ────────────────────────────────────────────────────────────
+import { TopMerchantsCard } from './dashboard/TopMerchantsCard'
+import { todayAsUtcDate, toMonthKey } from '../utils/date-utils'
 
 interface DashboardProps {
   transactions: Transaction[]
@@ -59,10 +51,11 @@ interface DashboardProps {
   fxRate?: number
   onSetHomeCurrency?: (c: Currency) => void
   onSetFxRate?: (r: number) => void
-  // Hogar mode: every figure covers the household expenses only. The URL
-  // owns it (`/?hogar=si`); the caller reads and writes it.
-  householdMode?: boolean
-  onHouseholdModeChange?: (householdMode: boolean) => void
+  // The period the URL asks for (`/?periodo=2025`); anything outside the data
+  // reads as the default. The caller writes it back through `onPeriodChange`;
+  // without one the page keeps the period itself.
+  period?: ResumenPeriod
+  onPeriodChange?: (period: ResumenPeriod) => void
 }
 
 export function Dashboard({
@@ -75,240 +68,145 @@ export function Dashboard({
   fxRate = 40.5,
   onSetHomeCurrency,
   onSetFxRate,
-  householdMode = false,
-  onHouseholdModeChange,
+  period,
+  onPeriodChange,
 }: DashboardProps) {
   const hasTransactions = transactions.length > 0
+  const allIgnored =
+    hasTransactions && !transactions.some((tx) => countsTowardTotals(tx))
 
-  // Every figure on Resumen is computed from countable transactions only —
-  // ignored categories (transfers, user-flagged) and split parents are out.
-  const countableTransactions = useMemo(
-    () => transactions.filter(countsTowardTotals),
-    [transactions]
-  )
-
-  // Data exists but every row is ignored — a zeroed dashboard would look like
-  // a bug, so say why instead of rendering empty cards.
-  const allIgnored = hasTransactions && countableTransactions.length === 0
-
-  // Hogar mode is ONE cut at the top: the rows that resolve to household
-  // (counted expenses only; ADR-0005) replace `transactions` in every memo
-  // below. The rules value changes identity when a category default or a
-  // merchant rule does (the hook also re-renders on a rule alone), so either
-  // changes `householdRows` and everything under it.
   const householdRules = useHouseholdRules()
-  // The counted expenses that resolve to household.
-  const householdRows = useMemo(
-    () => householdExpenses(transactions, householdRules),
-    [transactions, householdRules]
-  )
-  const rows = householdMode ? householdRows : transactions
-  const countedTransactions = useMemo(
-    () => rows.filter(countsTowardTotals),
-    [rows]
-  )
-  const noHouseholdSpend =
-    hasTransactions && householdMode && householdRows.length === 0
-
-  // Every drill-through in Hogar mode opens the household rows only; one
-  // wrapper here instead of an edit in each card. Todo adds nothing.
-  const openTransactions = useMemo(
+  // Today's month (a string, so memos hold): it is never complete.
+  const currentMonth = toMonthKey(todayAsUtcDate())
+  const overview = useMemo(
     () =>
-      onNavigateToTransactions && householdMode
-        ? (filter: TransactionsFilter) =>
-            onNavigateToTransactions({ household: 'household', ...filter })
-        : onNavigateToTransactions,
-    [onNavigateToTransactions, householdMode]
-  )
-
-  // Latest date used as reference month (avoids dependency on system clock).
-  // Falls back to the raw rows when everything is ignored, so a transfers-only
-  // dataset still labels the statement month instead of today's.
-  const latestDate = useMemo(() => {
-    // Formatted in UTC like every tx date, so "today" must be one too (#58).
-    return (
-      newestDate(countableTransactions) ??
-      newestDate(transactions) ??
-      todayAsUtcDate()
-    )
-  }, [countableTransactions, transactions])
-
-  // Date range across counted transactions — used for section period labels
-  const periodRange = useMemo(
-    () => periodRangeLabel(countedTransactions),
-    [countedTransactions]
-  )
-
-  // Account spend by source
-  const acctSpend = useMemo(
-    () => spendByAccount(rows, homeCurrency, fxRate),
-    [rows, homeCurrency, fxRate]
-  )
-
-  // "Este mes" — converted + combined totals in home currency. The hero's
-  // month is always the Todo month (the newest with counted rows of any
-  // kind): Hogar mode reads that same month even when its own rows end
-  // earlier, so switching the mode never moves the month.
-  const todoSummary = useMemo(
-    () => buildCurrentMonthSummary(transactions, homeCurrency, fxRate),
-    [transactions, homeCurrency, fxRate]
-  )
-  const referenceMonth = useMemo(
-    () =>
-      todoSummary.y !== undefined && todoSummary.m !== undefined
-        ? { y: todoSummary.y, m: todoSummary.m }
-        : undefined,
-    [todoSummary]
-  )
-  // The household cut of the hero's month: Hogar mode's own summary, and
-  // the "Hogar X de Y" line in Todo mode.
-  const householdSummary = useMemo(
-    () =>
-      buildCurrentMonthSummary(
-        householdRows,
+      buildSpendOverview(
+        transactions,
+        householdRules,
         homeCurrency,
         fxRate,
-        undefined,
-        referenceMonth
+        currentMonth
       ),
-    [householdRows, referenceMonth, homeCurrency, fxRate]
-  )
-  const monthSummary = householdMode ? householdSummary : todoSummary
-  // Category breakdown — all history (for donut)
-  const categorySpending = useMemo(
-    () => buildCategorySpendingConverted(rows, homeCurrency, fxRate),
-    [rows, homeCurrency, fxRate]
-  )
-  // Labels, colours and icons are resolved at render, not memoized with the
-  // sums: custom categories can load or change without `transactions`
-  // changing. One resolveCategory per category is cheap.
-  const categoryData = toCategorySpendRows(categorySpending)
-
-  // Today's month (a string, so memos hold): it is never complete. Both
-  // "Qué cambió" and "Mes a mes" recompute when it rolls over.
-  const currentMonth = toMonthKey(todayAsUtcDate())
-
-  const changes = useMemo(
-    // Which months are complete is about the statements, so it reads every
-    // row even when the comparison covers the household ones.
-    () => categoryChanges(rows, homeCurrency, fxRate, undefined, transactions),
-    // currentMonth: categoryChanges reads the clock itself.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rows, transactions, homeCurrency, fxRate, currentMonth]
+    [transactions, householdRules, homeCurrency, fxRate, currentMonth]
   )
 
-  // Uncategorized rows over every row, in both modes: an uncategorized row is
-  // rarely household, so the household cut would hide the to-do. The expense
-  // part is the category list's own row; the counts (expenses + credits) equal
-  // the rows the nudge's link opens, and the amount is the expense part of
-  // them (the list's Gastos tile).
-  const allRowsCategorySpending = useMemo(
+  const [localPeriod, setLocalPeriod] = useState<ResumenPeriod>()
+  const shown = resolveResumenPeriod(period ?? localPeriod, overview)
+  const changePeriod = onPeriodChange ?? setLocalPeriod
+
+  const periodLabel = shown ? resumenPeriodLabel(shown) : ''
+  const urlPeriod = shown ? toUrlPeriod(shown) : undefined
+
+  // Every drill-through but the nudge carries the period it was summed over.
+  const drill = useMemo(
     () =>
-      householdMode
-        ? buildCategorySpendingConverted(transactions, homeCurrency, fxRate)
-        : categorySpending,
-    [householdMode, transactions, categorySpending, homeCurrency, fxRate]
+      onNavigateToTransactions && urlPeriod
+        ? (patch: TransactionsFilter) =>
+            onNavigateToTransactions({ ...patch, period: urlPeriod })
+        : undefined,
+    [onNavigateToTransactions, urlPeriod]
   )
+
+  // Mayores comercios of the period, by the merchant key the Transacciones
+  // filter matches on.
+  const topMerchants = useMemo(
+    () =>
+      shown
+        ? buildMerchantSpendingConverted(
+            transactions.filter((tx) => inResumenPeriod(tx, shown)),
+            homeCurrency,
+            fxRate
+          ).slice(0, 6)
+        : [],
+    [transactions, shown, homeCurrency, fxRate]
+  )
+
+  // The nudge reads all history and every row, whatever the period: it is the
+  // to-do, not a figure of the page. The counts (expenses + credits) are the
+  // rows it opens; the amount is the expense part of them.
   const uncategorizedSpend = useMemo(
     () =>
-      allRowsCategorySpending.find(
+      buildCategorySpendingConverted(transactions, homeCurrency, fxRate).find(
         (row) => row.category === Category.Uncategorized
       ),
-    [allRowsCategorySpending]
+    [transactions, homeCurrency, fxRate]
   )
-
   const uncategorizedCreditCount = useMemo(
     () => uncategorizedIncome(transactions, homeCurrency, fxRate).count,
     [transactions, homeCurrency, fxRate]
   )
-
-  const totalExpenses = categoryData.reduce((s, c) => s + c.value, 0)
-
-  const donutData = useMemo(
-    () => buildDonutRows(categoryData, totalExpenses),
-    [categoryData, totalExpenses]
+  const noHouseholdEver = useMemo(
+    () => householdExpenses(transactions, householdRules).length === 0,
+    [transactions, householdRules]
   )
 
-  const otherCategoryIds = useMemo(
-    () => categoryData.slice(7).map((row) => row.categoryId),
-    [categoryData]
+  const year = useMemo(
+    () => (shown?.scale === 'year' ? overview.year(shown.year) : null),
+    [overview, shown]
   )
-
-  // Monthly trend — last 12 months; partial months are drawn, not averaged.
-  const monthlyTrend = useMemo(
+  const month = useMemo(
+    () => (shown?.scale === 'month' ? overview.month(shown.month) : null),
+    [overview, shown]
+  )
+  // The bars always draw the shown period's year.
+  const barsYear = useMemo(
     () =>
-      buildMonthlyTrendRows(
-        rows,
-        homeCurrency,
-        fxRate,
-        currentMonth,
-        transactions
-      ),
-    [rows, transactions, homeCurrency, fxRate, currentMonth]
-  )
-
-  // Hogar's typical month: the same complete months as the bars.
-  const typical = useMemo(
-    () =>
-      householdMode
-        ? typicalMonth(monthlyTrend, householdRows, homeCurrency, fxRate)
+      shown
+        ? overview.year(
+            shown.scale === 'year' ? shown.year : shown.month.slice(0, 4)
+          )
         : null,
-    [householdMode, monthlyTrend, householdRows, homeCurrency, fxRate]
+    [overview, shown]
   )
 
-  // Opens exactly one month's rows (optionally only income or expenses), as
-  // summed by the savings and monthly spend charts.
-  const openMonth = openTransactions
+  const savingsMonths = useMemo<SavingsMonth[]>(
+    () =>
+      (year?.months ?? [])
+        .filter((m) => m.inData)
+        .map((m) => ({
+          key: m.month,
+          month: shortMonthLabel(m.month),
+          ingresos: m.income,
+          gastos: m.spend.total,
+          neto: m.net,
+          complete: m.complete,
+        })),
+    [year]
+  )
+
+  const openMonth = onNavigateToTransactions
     ? (key: string, type?: 'credit' | 'debit') => {
         const [y, m] = key.split('-').map(Number)
-        openTransactions({
+        onNavigateToTransactions({
           period: { mode: 'month', y, m: m - 1 },
           ...(type && { type }),
         })
       }
     : undefined
 
-  // Currency split
-  const currencySplit = useMemo(
-    () => buildCurrencySplit(rows, homeCurrency, fxRate),
-    [rows, homeCurrency, fxRate]
+  const setScale = useCallback(
+    (scale: ResumenScale) => {
+      if (shown) changePeriod(withResumenScale(shown, scale, overview))
+    },
+    [shown, overview, changePeriod]
+  )
+  const step = useCallback(
+    (dir: -1 | 1) => {
+      const next = shown && stepResumenPeriod(shown, dir, overview)
+      if (next) changePeriod(next)
+    },
+    [shown, overview, changePeriod]
   )
 
-  // Top merchants — all history in home currency, grouped by the merchant
-  // key the Transacciones merchant filter matches on.
-  const topMerchants = useMemo(
-    () =>
-      buildMerchantSpendingConverted(rows, homeCurrency, fxRate).slice(0, 6),
-    [rows, homeCurrency, fxRate]
-  )
-
-  // Recent transactions
-  const recentTransactions = useMemo(
-    () =>
-      [...countedTransactions]
-        .sort((a, b) => b.date.getTime() - a.date.getTime())
-        .slice(0, 6),
-    [countedTransactions]
-  )
-
-  // The nudge of the "¿A dónde se fue la plata?" section: Sin categoría, in
-  // both modes. It opens the rows without the household filter (and without a
-  // type: credits too), so the counts are the rows it opens; the amount is the
-  // expense part of them.
   const uncategorizedExpenseCount = uncategorizedSpend?.count ?? 0
-  const uncategorizedNudge = uncategorizedExpenseCount +
-    uncategorizedCreditCount >
-    0 && (
+  const nudge = uncategorizedExpenseCount + uncategorizedCreditCount > 0 && (
     <SpendNudge
       title="Sin categoría"
       total={uncategorizedSpend?.total ?? 0}
       count={uncategorizedExpenseCount}
       incomeCount={uncategorizedCreditCount}
       homeCurrency={homeCurrency}
-      filter={{
-        categories: [Category.Uncategorized],
-        reviewMode: true,
-      }}
+      filter={{ categories: [Category.Uncategorized], reviewMode: true }}
       label="Ver los movimientos sin categoría"
       cta="Categorizalos →"
       onNavigateToTransactions={onNavigateToTransactions}
@@ -316,48 +214,46 @@ export function Dashboard({
   )
 
   const greeting = userName ? `Hola, ${userName} 👋` : 'Hola 👋'
-
-  const curWord = homeCurrency === 'USD' ? 'dólares' : 'pesos'
+  const showData = hasTransactions && !allIgnored && shown !== null
+  const spend = year?.total ?? month?.spend
+  const typical = year?.typical ?? month?.typical ?? null
 
   return (
     <div className="space-y-10">
       <PageHeader
         title={greeting}
-        subtitle={
-          <>
-            Tus cuentas Santander de un vistazo
-            {/* With data, the hero below names the month. */}
-            {(!hasTransactions || allIgnored) && (
-              <>
-                {' · '}
-                {todoSummary.monthLabel ||
-                  latestDate.toLocaleDateString('es-UY', {
-                    month: 'long',
-                    year: 'numeric',
-                    timeZone: 'UTC',
-                  })}
-              </>
-            )}
-          </>
-        }
+        subtitle={`Tus gastos, en ${homeCurrency === 'USD' ? 'dólares' : 'pesos'}`}
         actions={
-          hasTransactions &&
-          !allIgnored &&
-          onHouseholdModeChange && (
-            <HouseholdModeToggle
-              householdMode={householdMode}
-              onChange={onHouseholdModeChange}
+          showData && (
+            <PeriodNav
+              period={shown}
+              label={periodLabel}
+              onScale={setScale}
+              onStep={step}
+              canStep={{
+                back: stepResumenPeriod(shown, -1, overview) !== null,
+                forward: stepResumenPeriod(shown, 1, overview) !== null,
+              }}
             />
           )
         }
-      />
+      >
+        {showData && (
+          <div className="mt-1.5">
+            <FxLine
+              fxRate={fxRate}
+              homeCurrency={homeCurrency}
+              onSetFxRate={onSetFxRate}
+              onSetHomeCurrency={onSetHomeCurrency}
+            />
+          </div>
+        )}
+      </PageHeader>
 
-      {/* Empty state */}
       {!hasTransactions && (
         <NoTransactionsState onNavigateToImport={onNavigateToImport} />
       )}
 
-      {/* Data exists, but nothing in it counts */}
       {allIgnored && (
         <AllIgnoredState
           transactionCount={transactions.length}
@@ -365,129 +261,107 @@ export function Dashboard({
         />
       )}
 
-      {noHouseholdSpend && !allIgnored && (
+      {showData && spend && barsYear && (
         <>
-          <NoHouseholdState onNavigateToCategories={onNavigateToCategories} />
-          {/* The same all-history Sin categoría to-do as Todo. */}
-          {uncategorizedNudge}
-        </>
-      )}
-
-      {hasTransactions && !allIgnored && !noHouseholdSpend && (
-        <>
-          {/* Lead with what changed, before the totals. With too little to
-              compare, the hero says why instead (a hint under it). */}
-          {changes.kind === 'ok' && (
-            <CategoryChangesCard
-              changes={changes}
-              homeCurrency={homeCurrency}
-              onOpen={openTransactions}
+          <div className="space-y-3">
+            <PeriodNotices
+              scale={shown.scale}
+              currentMonth={currentMonth}
+              incomplete={
+                year ? year.incomplete : month && !month.complete ? [month] : []
+              }
+              onImport={onNavigateToImport}
             />
-          )}
+            {nudge}
+          </div>
 
-          <MonthHero
-            monthSummary={monthSummary}
-            homeCurrency={homeCurrency}
-            curWord={curWord}
-            householdMode={householdMode}
-            householdExpense={householdSummary.expense}
-            onShowHousehold={
-              onHouseholdModeChange && (() => onHouseholdModeChange(true))
+          <PeriodHeadline
+            scale={shown.scale}
+            periodLabel={periodLabel}
+            total={spend.total}
+            typical={typical?.total ?? null}
+            typicalMonths={typical?.months.length ?? 0}
+            change={month?.change?.total ?? null}
+            monthState={
+              month
+                ? month.inProgress
+                  ? 'running'
+                  : month.complete
+                    ? 'complete'
+                    : 'incomplete'
+                : null
             }
-            onNavigateToTransactions={openTransactions}
-            notes={
-              <>
-                <FxLine
-                  fxRate={fxRate}
-                  homeCurrency={homeCurrency}
-                  onSetFxRate={onSetFxRate}
-                  onSetHomeCurrency={onSetHomeCurrency}
-                />
-                {changes.kind === 'insufficient' && (
-                  <ComparisonHint
-                    completeInARow={changes.completeInARow}
-                    gap={changes.gap}
-                    onImport={onNavigateToImport}
-                  />
-                )}
-              </>
-            }
+            currency={homeCurrency}
+            onOpenTotal={drill && (() => drill({ type: 'debit' }))}
           />
 
-          <ResumenSection
-            title="¿A dónde se fue la plata?"
-            period={periodRange}
-          >
-            {uncategorizedNudge}
-            <CategorySpendCard
-              donutData={donutData}
-              otherCategoryIds={otherCategoryIds}
-              totalExpenses={totalExpenses}
-              homeCurrency={homeCurrency}
-              onNavigateToTransactions={openTransactions}
+          <PartsRow
+            spend={spend}
+            typical={typical}
+            change={
+              month?.change
+                ? { hogar: month.change.hogar, personal: month.change.personal }
+                : null
+            }
+            scale={shown.scale}
+            periodLabel={periodLabel}
+            currency={homeCurrency}
+            onOpen={drill}
+            noHouseholdEver={noHouseholdEver}
+            onNavigateToCategories={onNavigateToCategories}
+          />
+
+          <ResumenSection title="Mes a mes" period={barsYear.year}>
+            <MonthBars
+              months={barsYear.months}
+              reference={typical?.total ?? null}
+              referenceLabel="mes típico"
+              selected={month?.month}
+              currency={homeCurrency}
+              onPick={(key) => changePeriod({ scale: 'month', month: key })}
             />
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {topMerchants.length > 0 && (
-                <TopMerchantsCard
-                  topMerchants={topMerchants}
-                  homeCurrency={homeCurrency}
-                  onNavigateToTransactions={openTransactions}
-                />
-              )}
-              <RecentTransactionsCard
-                recentTransactions={recentTransactions}
-                homeCurrency={homeCurrency}
-                fxRate={fxRate}
-                onNavigateToTransactions={openTransactions}
-              />
-            </div>
           </ResumenSection>
 
-          {monthlyTrend.length > 0 && (
-            <ResumenSection
-              title="Mes a mes"
-              period={`${
-                monthlyTrend.length === 1
-                  ? 'El único mes con datos'
-                  : `Últimos ${monthlyTrend.length} meses con datos`
-              } · combinado en ${curWord}`}
-            >
-              {householdMode ? (
-                <HouseholdTypicalMonthCard
-                  typical={typical}
-                  monthlyTrend={monthlyTrend}
-                  homeCurrency={homeCurrency}
-                />
-              ) : (
-                <SavingsCard
-                  monthlyTrend={monthlyTrend}
-                  homeCurrency={homeCurrency}
-                  openMonth={openMonth}
-                />
-              )}
-              <MonthlySpendChart
-                monthlyTrend={monthlyTrend}
-                homeCurrency={homeCurrency}
-                openMonth={openMonth}
-                ghost={householdMode ? 'total' : 'income'}
-              />
-            </ResumenSection>
-          )}
-
-          {/* No section period: each account card shows its own. */}
-          <ResumenSection title="Tus cuentas">
-            <AccountCards
-              acctSpend={acctSpend}
-              homeCurrency={homeCurrency}
-              onNavigateToTransactions={openTransactions}
+          <ResumenSection title="Categorías" period={periodLabel}>
+            <CategoryTable
+              lines={year ? year.categories : (month?.categories ?? [])}
+              scale={shown.scale}
+              comparable={month?.comparable ?? false}
+              periodLabel={periodLabel}
+              currency={homeCurrency}
+              onOpen={drill}
             />
-            {currencySplit.total > 0 && (
-              <CurrencySplitCard
-                currencySplit={currencySplit}
+          </ResumenSection>
+
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+            {topMerchants.length > 0 && (
+              <TopMerchantsCard
+                topMerchants={topMerchants}
                 homeCurrency={homeCurrency}
+                period={urlPeriod}
+                onNavigateToTransactions={onNavigateToTransactions}
               />
             )}
-          </ResumenSection>
+            <PeriodTotals
+              income={year?.income ?? month?.income ?? 0}
+              incomeUncategorized={
+                year?.incomeUncategorized ?? month?.incomeUncategorized ?? 0
+              }
+              spend={spend.total}
+              net={year?.net ?? month?.net ?? 0}
+              periodLabel={periodLabel}
+              currency={homeCurrency}
+              onOpenIncome={drill && (() => drill({ type: 'credit' }))}
+            />
+          </div>
+
+          {year && savingsMonths.length > 0 && (
+            <SavingsCard
+              monthlyTrend={savingsMonths}
+              homeCurrency={homeCurrency}
+              openMonth={openMonth}
+            />
+          )}
         </>
       )}
     </div>

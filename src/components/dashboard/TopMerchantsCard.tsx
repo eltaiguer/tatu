@@ -1,7 +1,8 @@
-// Mayores comercios — top merchants, all history in home currency, grouped
+// Mayores comercios — top merchants of the period in home currency, grouped
 // by the merchant key the Transacciones merchant filter matches on.
 
 import type { Currency, TransactionsFilter } from '../../models'
+import type { UrlPeriod } from '../../services/filters/url-filters'
 import type { MerchantSpendDatum } from '../../services/charts/chart-data'
 import { resolveCategory } from '../../services/categories/category-registry'
 import { formatCurrency } from '../../utils/formatting'
@@ -12,12 +13,15 @@ import { DrillTarget } from './DrillTarget'
 interface TopMerchantsCardProps {
   topMerchants: MerchantSpendDatum[]
   homeCurrency: Currency
+  // The period the merchants were summed over, so the drill opens the same rows.
+  period?: UrlPeriod
   onNavigateToTransactions?: (filter: TransactionsFilter) => void
 }
 
 export function TopMerchantsCard({
   topMerchants,
   homeCurrency,
+  period,
   onNavigateToTransactions,
 }: TopMerchantsCardProps) {
   return (
@@ -39,6 +43,7 @@ export function TopMerchantsCard({
                   onNavigateToTransactions({
                     merchant: m.key,
                     type: 'debit',
+                    ...(period && { period }),
                   }))
               }
               label={`Ver los gastos en ${m.label}`}
