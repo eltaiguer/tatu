@@ -129,7 +129,10 @@ describe('buildSpendOverview: the months', () => {
   it('leaves out credits, ignored rows and split parents, and counts split parts with their own Hogar', () => {
     const rows = [
       ...fixtureRows(),
-      row('usd', '2026-02-15', 'groceries', 90, { isSplitParent: true }),
+      row('usd', '2026-02-15', 'groceries', 90, {
+        id: 'p',
+        isSplitParent: true,
+      }),
       row('usd', '2026-02-15', 'groceries', 60, { splitParentId: 'p' }),
       row('usd', '2026-02-15', 'restaurants', 30, { splitParentId: 'p' }),
       row('usd', '2026-02-16', 'internal_transfer', 500),
@@ -575,7 +578,10 @@ describe('buildSpendOverview agrees with', () => {
       ...fixtureRows(),
       // A refund under a Hogar category, and a split: neither may drift.
       row('usd', '2026-02-18', 'groceries', 25, { type: 'credit' }),
-      row('usd', '2026-02-20', 'groceries', 90, { isSplitParent: true }),
+      row('usd', '2026-02-20', 'groceries', 90, {
+        id: 'p',
+        isSplitParent: true,
+      }),
       row('usd', '2026-02-20', 'groceries', 60, { splitParentId: 'p' }),
       row('usd', '2026-02-20', 'restaurants', 30, { splitParentId: 'p' }),
     ]
