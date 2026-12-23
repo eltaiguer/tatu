@@ -5,8 +5,7 @@ import { removeCustomCategory, replaceCustomCategories } from './category-store'
 import { CategoryBadge } from '../../components/CategoryBadge'
 import { buildCsv } from '../export/export'
 import { categoryRules } from '../../test/household-rules'
-import { toCategorySpendRows } from '../charts/dashboard-rows'
-import { buildCategorySpendingConverted } from '../charts/chart-data'
+import { buildSpendOverview } from '../charts/spend-overview'
 import { filterTransactions } from '../filters/transaction-filter'
 import { DEFAULT_URL_FILTERS } from '../filters/url-filters'
 import { needsCategoryReview } from '../../utils/transaction-display'
@@ -44,22 +43,23 @@ afterEach(() => {
 })
 
 describe('a row in an archived custom category, on every surface', () => {
-  it('the badge shows the same label as the filter, donut and export', () => {
+  it('the badge shows the same label as the filter, the category table and export', () => {
     const row = tx()
     render(<CategoryBadge categoryId={row.category} />)
 
     expect(screen.getByText('Viajes familia')).toBeInTheDocument()
     expect(screen.queryByText('Sin categoría')).not.toBeInTheDocument()
 
-    const [donutRow] = toCategorySpendRows(
-      buildCategorySpendingConverted([row], 'USD', 40)
-    )
-    expect(donutRow).toMatchObject({
-      categoryId: 'viajes-familia',
-      label: 'Viajes familia',
-      emoji: '🏷️',
-      value: 120,
-    })
+    // Resumen's category table carries the id; its label is resolved from the
+    // same registry the badge uses.
+    const [line] = buildSpendOverview(
+      [row],
+      categoryRules([]),
+      'USD',
+      40.5,
+      '2026-12'
+    ).year('2026').categories
+    expect(line).toMatchObject({ category: 'viajes-familia', total: 120 })
 
     const csv = buildCsv([row], categoryRules([])).split('\n')[1]
     expect(csv).toContain('"Viajes familia"')

@@ -129,6 +129,12 @@ describe('Hogar and income never combine', () => {
     })
   })
 
+  it('the Hogar button turns Personal into Hogar', () => {
+    expect(
+      householdTogglePatch({ household: 'not_household', type: 'debit' })
+    ).toEqual({ household: 'household' })
+  })
+
   it('turning Hogar off keeps the type', () => {
     expect(
       householdTogglePatch({ household: 'household', type: 'debit' })
@@ -136,6 +142,10 @@ describe('Hogar and income never combine', () => {
   })
 
   it('picking Ingresos under Hogar drops Hogar; Gastos keeps it', () => {
+    expect(typePatch({ household: 'not_household' }, 'credit')).toEqual({
+      type: 'credit',
+      household: 'all',
+    })
     expect(typePatch({ household: 'household' }, 'credit')).toEqual({
       type: 'credit',
       household: 'all',

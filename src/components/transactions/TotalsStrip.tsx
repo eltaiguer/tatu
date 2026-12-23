@@ -1,6 +1,10 @@
 import { Fragment, useMemo } from 'react'
-import { House, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
+import { House, TrendingDown, TrendingUp, User, Wallet } from 'lucide-react'
 import type { Currency, HouseholdFilter, Transaction } from '../../models'
+import {
+  HOGAR_EXPENSES_LABEL,
+  PERSONAL_EXPENSES_LABEL,
+} from '../../services/household/household-copy'
 import { fitMonoFontSize, formatCurrency } from '../../utils/formatting'
 import {
   sumCountedExpenseByCurrency,
@@ -157,8 +161,18 @@ export function TotalsStrip({
         className="mb-4 grid grid-cols-1 divide-y divide-[var(--border)]"
       >
         <TotalTile
-          label="Gastos del hogar"
-          icon={<House size={14} />}
+          label={
+            household === 'not_household'
+              ? PERSONAL_EXPENSES_LABEL
+              : HOGAR_EXPENSES_LABEL
+          }
+          icon={
+            household === 'not_household' ? (
+              <User size={14} />
+            ) : (
+              <House size={14} />
+            )
+          }
           value={value}
           fitTo={value}
           note={[

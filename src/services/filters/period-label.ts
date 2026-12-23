@@ -44,6 +44,32 @@ export function shortMonthLabel(key: string): string {
     .toLowerCase()
 }
 
+const monthFormat = (month: 'long' | 'short', year = false) =>
+  new Intl.DateTimeFormat('es-UY', {
+    month,
+    ...(year && { year: 'numeric' as const }),
+    timeZone: 'UTC',
+  })
+const LONG_MONTH = monthFormat('long')
+const SHORT_MONTH = monthFormat('short')
+const LONG_MONTH_YEAR = monthFormat('long', true)
+const monthStart = (key: string) => new Date(`${key}-01T00:00:00.000Z`)
+
+// A 'YYYY-MM' month's name, lowercase: "marzo".
+export function longMonthName(key: string): string {
+  return LONG_MONTH.format(monthStart(key)).toLowerCase()
+}
+
+// Its short name without the dot: "mar".
+export function shortMonthName(key: string): string {
+  return SHORT_MONTH.format(monthStart(key)).replace('.', '').toLowerCase()
+}
+
+// Its name and year: "marzo de 2026".
+export function longMonthLabel(key: string): string {
+  return LONG_MONTH_YEAR.format(monthStart(key)).toLowerCase()
+}
+
 // A file's span, "mar. 2025 – dic. 2025" (en dash); one month → "nov. 2025".
 export function monthSpanLabel(from: string, to: string): string {
   const start = shortMonthLabel(from.slice(0, 7))

@@ -7,11 +7,8 @@ import {
   type UrlFilterState,
 } from '../filters/url-filters'
 import { filterTransactions } from '../filters/transaction-filter'
-import { householdExpenses } from '../household/household'
 import { categoryChanges } from './category-changes'
 import { summarizeSavings } from './chart-data'
-import { buildMonthlyTrendRows } from './dashboard-rows'
-import { typicalMonth } from './typical-month'
 import { buildSpendOverview, changeAgainst } from './spend-overview'
 
 let seq = 0
@@ -505,20 +502,6 @@ describe('buildSpendOverview: a month', () => {
 })
 
 describe('buildSpendOverview agrees with', () => {
-  it("today's Un mes típico del hogar over the same months", () => {
-    const rows = fixtureRows()
-    const hogarRows = householdExpenses(rows, RULES)
-    const today = typicalMonth(
-      buildMonthlyTrendRows(hogarRows, 'USD', 40, CURRENT, rows),
-      hogarRows,
-      'USD',
-      40
-    )!
-
-    expect(overview(rows).year('2026').typical!.hogar).toBe(today.median)
-    expect(today.median).toBe(75)
-  })
-
   it("Qué cambió's medians when the baseline is the same three months", () => {
     const months = ['2026-01', '2026-02', '2026-03', '2026-04']
     const amounts: Record<string, number[]> = {
@@ -630,6 +613,61 @@ describe('buildSpendOverview agrees with', () => {
     expect(
       opened({ type: 'credit', period: { mode: 'month', y: 2026, m: 3 } })
     ).toBeCloseTo(o.month('2026-04').income, 10)
+  })
+
+  it('a Personal figure opens exactly its rows', () => {
+    const rows = [
+      ...fixtureRows(),
+      row('usd', '2026-02-18', 'groceries', 25, { type: 'credit' }),
+      row('usd', '2026-02-20', 'groceries', 90, {
+        id: 'p2',
+        isSplitParent: true,
+      }),
+      row('usd', '2026-02-20', 'groceries', 60, { splitParentId: 'p2' }),
+      row('usd', '2026-02-20', 'restaurants', 30, { splitParentId: 'p2' }),
+    ]
+    const o = overview(rows)
+    const y = o.year('2026')
+    const wholeYear = {
+      mode: 'range' as const,
+      from: '2026-01-01',
+      to: '2026-12-31',
+    }
+    const opened = (patch: Partial<UrlFilterState>) =>
+      filterTransactions(
+        rows,
+        { ...DEFAULT_URL_FILTERS, ...patch },
+        { householdRules: RULES }
+      ).reduce((sum, tx) => sum + convert(tx.amount, tx.currency, 'USD', 40), 0)
+
+    expect(y.total.personal).toBeGreaterThan(0)
+    expect(
+      opened({ household: 'not_household', period: wholeYear })
+    ).toBeCloseTo(y.total.personal, 10)
+    expect(y.total.personalUncategorized).toBeGreaterThan(0)
+    expect(
+      opened({
+        categories: ['uncategorized'],
+        household: 'not_household',
+        period: wholeYear,
+      })
+    ).toBeCloseTo(y.total.personalUncategorized, 10)
+    const restaurants = y.categories.find((c) => c.category === 'restaurants')!
+    expect(restaurants.personal).toBeGreaterThan(0)
+    expect(
+      opened({
+        categories: ['restaurants'],
+        household: 'not_household',
+        period: wholeYear,
+      })
+    ).toBeCloseTo(restaurants.personal, 10)
+    // UrlPeriod months are 0-based: April is 3.
+    expect(
+      opened({
+        household: 'not_household',
+        period: { mode: 'month', y: 2026, m: 3 },
+      })
+    ).toBeCloseTo(o.month('2026-04').spend.personal, 10)
   })
 
   it("¿Estás ahorrando?'s typical month", () => {

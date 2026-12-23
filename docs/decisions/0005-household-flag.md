@@ -7,6 +7,7 @@ Proposed. Partially superseded by
 for category and Hogar (the Hogar choice now has its own); and by
 [0007](0007-simplify-household-flag.md): the unassigned value ("Sin definir")
 and the house's look and the Hogar copy (see 0007's consequences, #265).
+And by [0008](0008-resumen-year-month-hogar-personal.md): Resumen's Todo / Hogar mode (the "Implemented in step 6" section) and "Un mes típico del hogar" (#285); Insights' Hogar mode stands.
 
 ## Date
 

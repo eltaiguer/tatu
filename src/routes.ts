@@ -21,8 +21,8 @@ export function pathForView(view: View): string {
 }
 
 // Re-selecting the current view in the sidebar keeps its query only where the
-// query holds the user's filters (Transacciones); Resumen's and Insights' is
-// a mode, so it goes back to plain Todo.
+// query holds the user's filters (Transacciones); Resumen's is a period and
+// Insights' a mode, so they go back to their defaults.
 export function keepsQueryOnReselect(view: View): boolean {
   return view === 'transactions'
 }

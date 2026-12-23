@@ -76,7 +76,7 @@ export function typePatch(
 export function householdTogglePatch(
   filters: Pick<UrlFilterState, 'household' | 'type'>
 ): FilterPatch {
-  if (filters.household !== 'all') return { household: 'all' }
+  if (filters.household === 'household') return { household: 'all' }
   return filters.type === 'credit'
     ? { household: 'household', type: 'all' }
     : { household: 'household' }

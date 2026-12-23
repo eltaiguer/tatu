@@ -669,6 +669,30 @@ describe('filterTransactions — Hogar', () => {
   })
 })
 
+describe('filterTransactions — Personal', () => {
+  it('keeps the counted expenses that are not household', () => {
+    const rows = [
+      tx('groceries', { category: 'groceries' }),
+      tx('restaurants', { category: 'restaurants' }),
+      tx('uncategorized', { category: 'uncategorized' }),
+      tx('restaurants-credit', { category: 'restaurants', type: 'credit' }),
+      tx('transfer', { category: 'transfer' }),
+      tx('parent', { category: 'restaurants', isSplitParent: true }),
+      tx('part-no', {
+        category: 'restaurants',
+        splitParentId: 'parent',
+        household: false,
+      }),
+    ]
+    const kept = filterTransactions(
+      rows,
+      filters({ household: 'not_household' }),
+      { householdRules: categoryRules([['groceries', true]]) }
+    )
+    expect(ids(kept)).toEqual(['restaurants', 'uncategorized', 'part-no'])
+  })
+})
+
 describe('monthRowCounts', () => {
   const options = { householdRules: NO_DEFAULTS }
 

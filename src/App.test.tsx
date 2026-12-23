@@ -566,16 +566,14 @@ describe('App', () => {
     })
 
     renderApp()
-    await waitFor(() =>
-      expect(screen.getAllByText('Alimentación').length).toBeGreaterThan(0)
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Ver los gastos en Alimentación de 2026',
+      })
     )
-    // Click the category row in the breakdown list (last occurrence, list is clickable)
-    const allAlimentacion = screen.getAllByText('Alimentación')
-    const topCategoryLink = allAlimentacion[allAlimentacion.length - 1]
-    fireEvent.click(topCategoryLink)
 
     expect(
-      screen.getByRole('heading', { name: 'Transacciones' })
+      await screen.findByRole('heading', { name: 'Transacciones' })
     ).toBeInTheDocument()
   })
 
@@ -1106,10 +1104,16 @@ describe('App', () => {
       expect(screen.queryByText('Cantina abril')).not.toBeInTheDocument()
     })
 
-    describe('Resumen Todo / Hogar mode', () => {
-      function seedHogar() {
+    describe('Resumen period', () => {
+      // Jan–Mar are complete (one account, rows on the 1st and the 28th), so
+      // the default is 2026, and March is the newest complete month.
+      function seedPeriod() {
         seed({
           transactions: [
+            ...['01', '02', '03'].flatMap((m) => [
+              tx(`a${m}`, `2026-${m}-01T12:00:00.000Z`, 'Borde', 'fees'),
+              tx(`b${m}`, `2026-${m}-28T12:00:00.000Z`, 'Borde', 'fees'),
+            ]),
             tx(
               'super',
               '2026-03-10T12:00:00.000Z',
@@ -1125,54 +1129,65 @@ describe('App', () => {
           ],
         })
       }
-      const group = () => screen.getByRole('radiogroup', { name: 'Ver gastos' })
+      const scale = () => screen.getByRole('radiogroup', { name: 'Escala' })
 
-      it('opens in Hogar mode from /?hogar=si', async () => {
-        seedHogar()
+      it('/?hogar=si opens the default Resumen, without redirecting', async () => {
+        seedPeriod()
         renderApp('/?hogar=si')
         expect(
-          await screen.findByRole('heading', { name: /Gastos del hogar/ })
+          await screen.findByRole('heading', { name: /Tu mes típico en 2026/ })
         ).toBeInTheDocument()
-        expect(screen.queryByText('Cantina marzo')).not.toBeInTheDocument()
+        expect(currentUrl()).toBe('/?hogar=si')
       })
 
-      it('reads any other value as Todo', async () => {
-        seedHogar()
-        renderApp('/?hogar=x')
-        expect(await screen.findByText(/Gastaste/)).toBeInTheDocument()
+      it('reads ?periodo=2026-03 as that month', async () => {
+        seedPeriod()
+        renderApp('/?periodo=2026-03')
+        expect(
+          await screen.findByRole('heading', {
+            name: /Tus gastos en marzo de 2026/,
+          })
+        ).toBeInTheDocument()
       })
 
-      it('writes the mode to the URL, without stacking history', async () => {
-        seedHogar()
+      it('picking Mes and stepping writes ?periodo= with REPLACE', async () => {
+        seedPeriod()
         renderApp('/')
-        await screen.findByText(/Gastaste/)
+        await screen.findByRole('heading', { name: /Tu mes típico en 2026/ })
+        // Opening the default Resumen wrote nothing.
+        expect(currentUrl()).toBe('/')
 
-        fireEvent.click(within(group()).getByRole('radio', { name: 'Hogar' }))
-        await waitFor(() => expect(currentUrl()).toBe('/?hogar=si'))
-        expect(
-          screen.getByRole('heading', { name: /Gastos del hogar/ })
-        ).toBeInTheDocument()
+        fireEvent.click(within(scale()).getByRole('radio', { name: 'Mes' }))
+        await waitFor(() => expect(currentUrl()).toBe('/?periodo=2026-03'))
 
-        fireEvent.click(within(group()).getByRole('radio', { name: 'Todo' }))
-        await waitFor(() => expect(currentUrl()).toBe('/'))
-        expect(screen.getByText(/Gastaste/)).toBeInTheDocument()
+        fireEvent.click(screen.getByRole('button', { name: 'Mes anterior' }))
+        await waitFor(() => expect(currentUrl()).toBe('/?periodo=2026-02'))
+
+        // REPLACE: Back leaves Resumen's history untouched.
+        fireEvent.click(screen.getByRole('button', { name: 'test-back' }))
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 50))
+        })
+        expect(currentUrl()).not.toMatch(/^\/\?periodo=2026-0[13]$/)
       })
 
-      it('the sidebar’s Resumen goes back to Todo', async () => {
-        seedHogar()
-        renderApp('/?hogar=si')
-        await screen.findByRole('heading', { name: /Gastos del hogar/ })
+      it('the sidebar’s Resumen goes back to the default period (`/`)', async () => {
+        seedPeriod()
+        renderApp('/?periodo=2026-03')
+        await screen.findByRole('heading', { name: /Tus gastos en marzo/ })
 
         fireEvent.click(screen.getByRole('button', { name: 'Resumen' }))
 
         await waitFor(() => expect(currentUrl()).toBe('/'))
-        expect(screen.getByText(/Gastaste/)).toBeInTheDocument()
+        expect(
+          await screen.findByRole('heading', { name: /Tu mes típico en 2026/ })
+        ).toBeInTheDocument()
       })
 
-      it('re-selecting Resumen replaces the entry: Back does not return to Hogar', async () => {
-        seedHogar()
-        renderApp('/?hogar=si')
-        await screen.findByRole('heading', { name: /Gastos del hogar/ })
+      it('re-selecting Resumen replaces the entry: Back does not return to the month', async () => {
+        seedPeriod()
+        renderApp('/?periodo=2026-03')
+        await screen.findByRole('heading', { name: /Tus gastos en marzo/ })
 
         fireEvent.click(screen.getByRole('button', { name: 'Resumen' }))
         await waitFor(() => expect(currentUrl()).toBe('/'))
@@ -1185,33 +1200,47 @@ describe('App', () => {
       })
 
       it('ignores ?hogar=si on other views', async () => {
-        seedHogar()
+        seedPeriod()
         renderApp('/transacciones?hogar=si')
         await screen.findAllByText('Devoto marzo')
 
         fireEvent.click(screen.getByRole('button', { name: 'Resumen' }))
 
         await waitFor(() => expect(currentUrl()).toBe('/'))
-        expect(await screen.findByText(/Gastaste/)).toBeInTheDocument()
+        expect(
+          await screen.findByRole('heading', { name: /Tu mes típico en 2026/ })
+        ).toBeInTheDocument()
       })
 
-      it('a drill-through opens Transacciones filtered to Hogar', async () => {
-        seedHogar()
-        renderApp('/?hogar=si')
-        await screen.findByRole('heading', { name: /Gastos del hogar/ })
-
+      it('the Hogar part opens Transacciones with hogar=si, the Personal part with hogar=no, both with the period', async () => {
+        seedPeriod()
+        renderApp('/')
         fireEvent.click(
-          screen.getByRole('button', {
-            name: 'Ver los gastos del hogar del mes',
+          await screen.findByRole('button', {
+            name: 'Ver los gastos del hogar de 2026',
           })
         )
 
         await waitFor(() => expect(currentUrl()).toMatch(/^\/transacciones\?/))
         expect(currentUrl()).toContain('hogar=si')
+        expect(currentUrl()).toContain('desde=2026-01-01')
+        expect(currentUrl()).toContain('hasta=2026-12-31')
         expect(
           (await screen.findAllByText('Devoto marzo')).length
         ).toBeGreaterThan(0)
         expect(screen.queryByText('Cantina marzo')).not.toBeInTheDocument()
+
+        fireEvent.click(screen.getByRole('button', { name: 'Resumen' }))
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: 'Ver los gastos personales de 2026',
+          })
+        )
+        await waitFor(() => expect(currentUrl()).toContain('hogar=no'))
+        expect(
+          (await screen.findAllByText('Cantina marzo')).length
+        ).toBeGreaterThan(0)
+        expect(screen.queryByText('Devoto marzo')).not.toBeInTheDocument()
       })
     })
 
@@ -1523,7 +1552,7 @@ describe('App', () => {
 
     await waitFor(() =>
       expect(currentUrl()).toBe(
-        '/transacciones?comercio=uber&tipo=debit&periodo=todo'
+        '/transacciones?comercio=uber&tipo=debit&desde=2026-01-01&hasta=2026-12-31'
       )
     )
     expect(
@@ -1533,6 +1562,28 @@ describe('App', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText('UBER EATS')).not.toBeInTheDocument()
     expect(screen.getAllByText(/^2 movimientos/).length).toBeGreaterThan(0)
+  })
+
+  it('opens Transacciones on /transacciones?hogar=no with the Personal chip and only the non-household expenses', async () => {
+    seed({
+      transactions: [
+        tx('super', '2026-03-10T12:00:00.000Z', 'Devoto marzo', 'groceries'),
+        tx('resto', '2026-03-11T12:00:00.000Z', 'Cantina marzo', 'restaurants'),
+      ],
+    })
+    renderApp('/transacciones?hogar=no&tipo=debit&periodo=2026-03')
+
+    expect(
+      (await screen.findAllByText('Cantina marzo')).length
+    ).toBeGreaterThan(0)
+    expect(screen.queryByText('Devoto marzo')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Quitar filtro Personal' })
+    ).toBeInTheDocument()
+    expect(screen.getByText('Gastos personales')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Filtro Hogar' })
+    ).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('badges Transacciones with how many have no category', async () => {
@@ -1713,11 +1764,11 @@ describe('App', () => {
       ]),
     })
     try {
-      renderApp('/')
+      renderApp('/?periodo=2026-09')
       const link = await screen.findByRole('button', {
-        name: /Ver los gastos en Restaurantes de (setiembre|septiembre)/,
+        name: /Ver los gastos en Restaurantes de (setiembre|septiembre) de 2026/,
       })
-      const amount = link.textContent!.split(' en ')[0]
+      const amount = link.textContent!
 
       fireEvent.click(link)
 

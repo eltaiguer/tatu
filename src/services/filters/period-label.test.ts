@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { monthSpanLabel, shortMonthLabel } from './period-label'
+import {
+  longMonthLabel,
+  longMonthName,
+  monthSpanLabel,
+  shortMonthLabel,
+  shortMonthName,
+} from './period-label'
 
 describe('shortMonthLabel', () => {
   it('names a month in lowercase mid-sentence form', () => {
@@ -17,5 +23,15 @@ describe('monthSpanLabel', () => {
 
   it('names one month once', () => {
     expect(monthSpanLabel('2025-11-03', '2025-11-27')).toBe('nov. 2025')
+  })
+})
+
+describe('month names of a YYYY-MM key', () => {
+  it('names the month in lowercase, long and short, in UTC', () => {
+    expect(longMonthName('2026-03')).toBe('marzo')
+    expect(shortMonthName('2026-03')).toBe('mar')
+    expect(longMonthLabel('2026-03')).toBe('marzo de 2026')
+    // The 1st at UTC midnight is still its own month in Montevideo.
+    expect(longMonthName('2026-01')).toBe('enero')
   })
 })

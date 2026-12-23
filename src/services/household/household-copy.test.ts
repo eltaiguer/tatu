@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   followOptionLabel,
+  householdCategoryDrillLabel,
+  householdDrillLabel,
   householdLine,
-  householdShareLine,
+  householdShares,
+  personalUncategorizedDrillLabel,
   householdValueLabel,
 } from './household-copy'
 
@@ -29,49 +32,88 @@ describe('household copy', () => {
     expect(followOptionLabel('categoría', false)).toBe('Según categoría (No)')
   })
 
-  describe('householdShareLine', () => {
-    it('says the rounded share of the total', () => {
-      expect(householdShareLine(1426, 2300, 'USD')).toBe(
-        'Hogar 62% de US$ 2.300,00'
-      )
+  describe('householdShares (the two parts of one whole)', () => {
+    it('says the rounded share of each part', () => {
+      expect(householdShares(640, 790)).toEqual({
+        hogar: '81%',
+        personal: '19%',
+      })
     })
 
-    it('formats the total in the home currency', () => {
-      expect(householdShareLine(10000, 40000, 'UYU')).toBe(
-        'Hogar 25% de $U 40.000,00'
-      )
+    it('makes the pair add up to 100: Personal is the rest of Hogar', () => {
+      // 12.5% rounds to 13, so Personal is 87 (not round(87.5) = 88).
+      expect(householdShares(1, 8)).toEqual({ hogar: '13%', personal: '87%' })
+      expect(householdShares(1, 3)).toEqual({ hogar: '33%', personal: '67%' })
     })
 
-    it('says <1% when there is a share that rounds to nothing', () => {
-      expect(householdShareLine(1, 1000, 'USD')).toBe(
-        'Hogar <1% de US$ 1.000,00'
-      )
+    it('says <1% for a sliver and never claims 0% or 100% it is not', () => {
+      expect(householdShares(1, 1000)).toEqual({
+        hogar: '<1%',
+        personal: '99%',
+      })
+      expect(householdShares(999, 1000)).toEqual({
+        hogar: '99%',
+        personal: '<1%',
+      })
     })
 
-    it('rounds a half percent up to 1%', () => {
-      expect(householdShareLine(5, 1000, 'USD')).toBe(
-        'Hogar 1% de US$ 1.000,00'
-      )
+    it('says 0% and 100% only when exact', () => {
+      expect(householdShares(0, 300)).toEqual({ hogar: '0%', personal: '100%' })
+      expect(householdShares(300, 300)).toEqual({
+        hogar: '100%',
+        personal: '0%',
+      })
     })
 
-    it('says 0% when the house spent nothing', () => {
-      expect(householdShareLine(0, 300, 'USD')).toBe('Hogar 0% de US$ 300,00')
+    it('reads a part under half a cent as none, as the figure does', () => {
+      // US$ 0,004 prints as 0,00 and has no drill: it is 0%, not "<1%".
+      expect(householdShares(0.004, 300)).toEqual({
+        hogar: '0%',
+        personal: '100%',
+      })
+      expect(householdShares(299.996, 300)).toEqual({
+        hogar: '100%',
+        personal: '0%',
+      })
     })
 
-    it('never says 100% of a total the house is not all of', () => {
-      expect(householdShareLine(2295, 2300, 'USD')).toBe(
-        'Hogar 99% de US$ 2.300,00'
-      )
+    it('has no shares when both parts print as 0,00 though the total shows', () => {
+      // 0.003 + 0.003 = 0.006 shows as money, each part does not.
+      expect(householdShares(0.003, 0.006)).toBeNull()
     })
 
-    it('says 100% only when the house is the whole total', () => {
-      expect(householdShareLine(300, 300, 'USD')).toBe(
-        'Hogar 100% de US$ 300,00'
-      )
+    it('has no shares when the total itself prints as 0,00', () => {
+      expect(householdShares(0.001, 0.004)).toBeNull()
     })
 
     it('has nothing to say about an empty total', () => {
-      expect(householdShareLine(0, 0, 'USD')).toBeNull()
+      expect(householdShares(0, 0)).toBeNull()
+    })
+  })
+
+  describe('Resumen drill labels', () => {
+    it('names the part and the period', () => {
+      expect(householdDrillLabel('hogar', '2025')).toBe(
+        'Ver los gastos del hogar de 2025'
+      )
+      expect(householdDrillLabel('personal', 'noviembre de 2025')).toBe(
+        'Ver los gastos personales de noviembre de 2025'
+      )
+    })
+
+    it('names the part, the category and the period', () => {
+      expect(householdCategoryDrillLabel('hogar', 'Salud', '2025')).toBe(
+        'Ver los gastos del hogar en Salud de 2025'
+      )
+      expect(householdCategoryDrillLabel('personal', 'Compras', '2025')).toBe(
+        'Ver los gastos personales en Compras de 2025'
+      )
+    })
+
+    it('names the uncategorized part of Personal', () => {
+      expect(personalUncategorizedDrillLabel('2025')).toBe(
+        'Ver los gastos personales sin categoría de 2025'
+      )
     })
   })
 })

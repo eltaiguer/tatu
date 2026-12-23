@@ -14,6 +14,11 @@ export function formatCurrency(amount: number, currency: Currency): string {
   return `${symbol} ${formatted}`
 }
 
+/** Whether an amount shows as something other than zero cents (a sliver must not print "US$ 0,00"). */
+export function showsAsMoney(value: number): boolean {
+  return value >= 0.005
+}
+
 export function formatCurrencyShort(
   amount: number,
   currency: Currency

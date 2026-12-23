@@ -18,14 +18,25 @@ import type {
 } from 'recharts/types/component/DefaultTooltipContent'
 import type { Currency } from '../../models'
 import { summarizeSavings, niceTicks } from '../../services/charts/chart-data'
-import type { MonthlyTrendRow } from '../../services/charts/dashboard-rows'
 import { formatCurrency, formatCurrencyShort } from '../../utils/formatting'
 import { Card } from '../ui/card'
 import { MonthButtons } from './MonthButtons'
 import { PartialMonthsNote } from './PartialMonthsNote'
 
+// One month of the savings chart: income, spend and net in the home currency.
+// `complete` = every imported account covers the whole month; a partial month
+// is drawn but stays out of the verdict.
+export interface SavingsMonth {
+  key: string // 'YYYY-MM'
+  month: string // short label, "mar. 2026"
+  ingresos: number
+  gastos: number
+  neto: number
+  complete: boolean
+}
+
 interface SavingsCardProps {
-  monthlyTrend: MonthlyTrendRow[]
+  monthlyTrend: SavingsMonth[]
   homeCurrency: Currency
   // Opens one month's rows; undefined when there is nowhere to navigate.
   openMonth?: (key: string, type?: 'credit' | 'debit') => void

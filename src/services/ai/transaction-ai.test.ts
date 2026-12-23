@@ -316,6 +316,14 @@ describe('enrichTransactionsWithAi', () => {
     expect(client.requests[0].system).toContain('coffee — Coffee')
   })
 
+  it('lists personal as Cuidado personal', async () => {
+    answers([
+      { id: 'tx1', displayDescription: 'Peluquería', category: 'personal' },
+    ])
+    await enrich([input('tx1', 'PELUQUERIA')], emptyContext)
+    expect(client.requests[0].system).toContain('personal — Cuidado personal')
+  })
+
   // Review round 1, item 3: a built-in's override row (it holds its household
   // default) is not a second category.
   it('lists a built-in once even when the user has an override row for it', async () => {

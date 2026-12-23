@@ -1,5 +1,5 @@
-import type { Currency, HouseholdResolution } from '../../models'
-import { formatCurrency } from '../../utils/formatting'
+import type { HouseholdResolution } from '../../models'
+import { showsAsMoney } from '../../utils/formatting'
 import { resolveCategory } from '../categories/category-registry'
 
 // THE Spanish copy of a Hogar answer, so every surface says it the same way
@@ -46,45 +46,67 @@ export function householdMarkedToast(merchant: string, count: number): string {
     : `${householdValueLabel(true)} en ${count} transacciones de ${merchant}`
 }
 
-/** The caption of "Gasto por mes" in Hogar mode: what its lighter bar is. */
-export const HOUSEHOLD_GHOST_CAPTION =
-  'La barra más clara detrás de cada mes es tu gasto total'
-
-/** The tooltip note of a partial month in Hogar mode. */
-export const HOUSEHOLD_PARTIAL_MONTH_NOTE =
-  'Le faltan datos de alguna cuenta: no entra en el mes típico'
+/** The two parts of Resumen and the Transacciones filter (ADR-0008). */
+export const HOGAR_LABEL = 'Hogar'
+export const PERSONAL_LABEL = 'Personal'
+/** The Transacciones strip when the Personal filter is on. */
+export const PERSONAL_EXPENSES_LABEL = 'Gastos personales'
+/** The Transacciones strip when the Hogar filter is on. */
+export const HOGAR_EXPENSES_LABEL = 'Gastos del hogar'
+/** What Personal is, said next to its name. */
+export const PERSONAL_DEFINITION = 'todo lo que no es Hogar'
 
 /**
- * The household's share of a total in two parts, so a component can set the
- * amount in the mono face: { lead: "Hogar 62% de", total: "US$ 2.300,00" }.
- * Never claims 0% / 100% of a total it is not exactly none / all of; null
- * with no total.
+ * The share of each part of one whole, as copy: { hogar: "81%", personal:
+ * "19%" }. Personal is the rest of Hogar, so the pair always adds up to 100;
+ * a part is never said to be 0% or 100% unless it is exactly none / all
+ * ("<1%" for a sliver, the other part then reads 99%). null with no total.
  */
-export function householdShareParts(
-  part: number,
-  total: number,
-  currency: Currency
-): { lead: string; total: string } | null {
-  if (!(total > 0)) return null
-  let share: string
-  if (part <= 0) share = '0%'
-  else if (part >= total) share = '100%'
-  else {
-    const pct = Math.round((part / total) * 100)
-    share = pct < 1 ? '<1%' : `${Math.min(pct, 99)}%`
-  }
+export function householdShares(
+  hogar: number,
+  total: number
+): { hogar: string; personal: string } | null {
+  // What the page prints as US$ 0,00 is none: no share, no sliver.
+  // Each part is judged on its own value; with neither showing there is
+  // nothing to share.
+  const hogarShows = showsAsMoney(hogar)
+  const personalShows = showsAsMoney(total - hogar)
+  if (!showsAsMoney(total) || (!hogarShows && !personalShows)) return null
+  if (!hogarShows) hogar = 0
+  if (!personalShows) hogar = total
+  const personal = total - hogar
+  const hogarPct =
+    hogar <= 0
+      ? 0
+      : hogar >= total
+        ? 100
+        : Math.min(99, Math.max(1, Math.round((hogar / total) * 100)))
+  const label = (part: number, pct: number) =>
+    part > 0 && part < total && (part / total) * 100 < 0.5 ? '<1%' : `${pct}%`
   return {
-    lead: `Hogar ${share} de`,
-    total: formatCurrency(total, currency),
+    hogar: label(hogar, hogarPct),
+    personal: label(personal, 100 - hogarPct),
   }
 }
 
-/** The same as one string: "Hogar 62% de US$ 2.300,00". */
-export function householdShareLine(
-  part: number,
-  total: number,
-  currency: Currency
-): string | null {
-  const parts = householdShareParts(part, total, currency)
-  return parts && `${parts.lead} ${parts.total}`
+/** "Ver los gastos del hogar de 2025" / "… personales de 2025". */
+export function householdDrillLabel(
+  part: 'hogar' | 'personal',
+  periodLabel: string
+): string {
+  return `Ver los gastos ${part === 'hogar' ? 'del hogar' : 'personales'} de ${periodLabel}`
+}
+
+/** "Ver los gastos del hogar en Salud de 2025" / "… personales en …". */
+export function householdCategoryDrillLabel(
+  part: 'hogar' | 'personal',
+  category: string,
+  periodLabel: string
+): string {
+  return `Ver los gastos ${part === 'hogar' ? 'del hogar' : 'personales'} en ${category} de ${periodLabel}`
+}
+
+/** The Sin categoría line inside Personal. */
+export function personalUncategorizedDrillLabel(periodLabel: string): string {
+  return `Ver los gastos personales sin categoría de ${periodLabel}`
 }

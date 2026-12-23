@@ -226,6 +226,44 @@ describe('url filters — Hogar', () => {
   })
 })
 
+describe('url filters — Personal (hogar=no)', () => {
+  it('reads ?hogar=no as the Personal filter', () => {
+    expect(parseFilterParams('hogar=no').household).toBe('not_household')
+  })
+
+  it('writes the Personal filter as hogar=no', () => {
+    expect(
+      serializeFilterParams({
+        ...DEFAULT_URL_FILTERS,
+        household: 'not_household',
+      })
+    ).toBe('hogar=no')
+  })
+
+  it('drops hogar=no beside tipo=credit', () => {
+    expect(parseFilterParams('tipo=credit&hogar=no').household).toBe('all')
+    expect(filterToSearch({ type: 'credit', household: 'not_household' })).toBe(
+      'tipo=credit&periodo=todo'
+    )
+  })
+
+  it('builds the deep link of a Personal figure', () => {
+    expect(
+      filterToSearch({
+        household: 'not_household',
+        type: 'debit',
+        period: { mode: 'month', y: 2026, m: 2 },
+      })
+    ).toBe('tipo=debit&hogar=no&periodo=2026-03')
+  })
+
+  it('counts as an active filter', () => {
+    expect(
+      hasActiveFilters({ ...DEFAULT_URL_FILTERS, household: 'not_household' })
+    ).toBe(true)
+  })
+})
+
 describe('hasActiveFilters', () => {
   it('is false for the defaults', () => {
     expect(hasActiveFilters(filters())).toBe(false)
