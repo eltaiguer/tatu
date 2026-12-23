@@ -123,7 +123,7 @@ export function MonthBars({
               </span>
               <span
                 aria-hidden="true"
-                className={`mt-[5px] h-[15px] text-[11.5px] leading-[15px] ${
+                className={`mt-[5px] h-[15px] text-caption leading-[15px] ${
                   selected === m.month
                     ? 'font-semibold text-[var(--text)]'
                     : 'text-[var(--text-muted)]'
@@ -138,7 +138,7 @@ export function MonthBars({
               </span>
               <span
                 aria-hidden="true"
-                className="h-[14px] text-[10.5px] leading-[14px] text-[var(--text-faint)]"
+                className="h-[14px] text-micro leading-[14px] text-[var(--text-faint)]"
               >
                 <span className="hidden sm:inline">
                   {partial ? 'parcial' : ''}
