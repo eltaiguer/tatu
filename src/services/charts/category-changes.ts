@@ -50,8 +50,31 @@ export type CategoryChanges =
     }
 
 // Changes smaller than this (US$ 10 in the home currency) are noise.
-const NOISE_FLOOR_USD = 10
+export const NOISE_FLOOR_USD = 10
 const BASELINE_MONTHS = 3
+
+export interface Change {
+  delta: number
+  // Relative change; null when the typical value is below the floor.
+  pct: number | null
+  // Moved by less than the floor: noise.
+  steady: boolean
+}
+
+// THE noise rule: a relative change only when the reference value is itself
+// above the floor, and a move under the floor is steady.
+export function changeAgainst(
+  value: number,
+  typical: number,
+  floor: number
+): Change {
+  const delta = value - typical
+  return {
+    delta,
+    pct: typical >= floor ? delta / typical : null,
+    steady: Math.abs(delta) < floor,
+  }
+}
 
 function shiftMonth(key: string, by: number): string {
   const [y, m] = key.split('-').map(Number)
@@ -162,15 +185,8 @@ export function categoryChanges(
       const current = byMonth.get(reference) ?? 0
       const baselineByMonth = baseline.map((m) => byMonth.get(m) ?? 0)
       const med = median(baselineByMonth)
-      const delta = current - med
-      return {
-        category,
-        current,
-        baselineByMonth,
-        median: med,
-        delta,
-        pct: med >= floor ? delta / med : null,
-      }
+      const { delta, pct } = changeAgainst(current, med, floor)
+      return { category, current, baselineByMonth, median: med, delta, pct }
     }
   )
 
