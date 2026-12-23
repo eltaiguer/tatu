@@ -164,7 +164,6 @@ describe('classifyImport', () => {
 
     expect(ids(result.added)).toEqual([after[0].id])
     expect(result.duplicates).toHaveLength(3)
-    expect(result.previouslyDeleted).toEqual([])
   })
 
   it('imports nothing when the exact same file is imported again', () => {
@@ -206,14 +205,14 @@ describe('classifyImport', () => {
     expect(result.duplicates).toHaveLength(2)
   })
 
-  it('keeps a deleted row deleted after a shifted re-import', () => {
+  it('imports a deleted row again after a shifted re-import', () => {
     const [a, b] = bankFile(ROW_A, ROW_B)
     const after = bankFile(ROW_NEW, ROW_A, ROW_B)
 
     const result = classifyImport(after, [stored(a, true), stored(b)])
 
-    expect(ids(result.added)).toEqual([after[0].id])
-    expect(result.previouslyDeleted.map((tx) => tx.description)).toEqual([
+    expect(result.added.map((tx) => tx.description)).toEqual([
+      after[0].description,
       a.description,
     ])
     expect(result.duplicates.map((tx) => tx.description)).toEqual([
@@ -221,20 +220,31 @@ describe('classifyImport', () => {
     ])
   })
 
-  it('reports the deleted copy as such on an exact re-import, live copy as duplicate', () => {
-    // Pair stored; the user deleted the first copy (by id).
+  it('imports a deleted row again on an exact re-import, under a free id', () => {
+    // Pair stored; the user deleted the first copy (by id). Its row still
+    // holds the id on the server, so the new one can't reuse it.
     const [a1, a2] = bankFile(ROW_A, ROW_A)
     const result = classifyImport(bankFile(ROW_A, ROW_A), [
       stored(a1, true),
       stored(a2),
     ])
 
-    expect(result.added).toEqual([])
-    expect(ids(result.previouslyDeleted)).toEqual([a1.id])
+    expect(ids(result.added)).toEqual([`${a1.id}_c1`])
     expect(ids(result.duplicates)).toEqual([a2.id])
   })
 
-  it('keeps a deleted split parent deleted; its parts do not count', () => {
+  it('does not bring back a copy deleted as a duplicate of a live row (#167)', () => {
+    const [kept] = bankFile(ROW_A)
+    const [, copy] = bankFile(ROW_NEW, ROW_A)
+
+    // The file whose copy was deleted: the live row absorbs it all the same.
+    const result = classifyImport([copy], [stored(copy, true), stored(kept)])
+
+    expect(result.added).toEqual([])
+    expect(ids(result.duplicates)).toEqual([copy.id])
+  })
+
+  it('imports the bank row of a deleted split parent again; its parts do not count', () => {
     const [a] = bankFile(ROW_A)
     const parent = { ...a, isSplitParent: true }
     const part = (i: number): Transaction => ({
@@ -254,8 +264,9 @@ describe('classifyImport', () => {
 
     expect(result.added.map((tx) => tx.description)).toEqual([
       bankFile(ROW_NEW)[0].description,
+      a.description,
     ])
-    expect(result.previouslyDeleted).toHaveLength(1)
+    expect(result.added.some((tx) => tx.isSplitParent)).toBe(false)
   })
 
   it('does not let split parts absorb a genuine new row', () => {
@@ -496,15 +507,17 @@ describe('classifyImport — repairing rows stored garbled (#192)', () => {
     expect(result.repaired).toEqual([])
   })
 
-  it('keeps a deleted garbled row deleted (not repaired, not resurrected)', () => {
+  it('imports a deleted garbled row again as new, without repairing it', () => {
     const [garbled] = garbledBankFile(ROW_PENAROL)
     const [correct] = bankFile(ROW_PENAROL)
 
     const result = classifyImport([correct], [stored(garbled, true)])
 
     expect(result.repaired).toEqual([])
-    expect(result.added).toEqual([])
-    expect(ids(result.previouslyDeleted)).toEqual([correct.id])
+    expect(result.duplicates).toEqual([])
+    expect(result.added.map((tx) => tx.description)).toEqual([
+      correct.description,
+    ])
   })
 
   it('reads regex characters in a garbled description literally', () => {

@@ -201,8 +201,6 @@ export interface ImportContext {
 export interface ImportResult {
   added: Transaction[]
   duplicates: Transaction[]
-  /** Rows the user deleted before; skipped so they stay deleted. */
-  previouslyDeleted: Transaction[]
   /**
    * Stored rows whose garbled description (#192) this import rewrote in
    * place, as saved. Same id, category and names; not inserted.
@@ -275,7 +273,7 @@ export async function importTransactions(
 ): Promise<ImportResult> {
   assertOwner(repo)
   const classification = await classifyAgainstServer(repo, incoming)
-  const { added, duplicates, previouslyDeleted, repaired } = classification
+  const { added, duplicates, repaired } = classification
 
   let importRunId: string | null = null
   if (context) {
@@ -387,11 +385,9 @@ export async function importTransactions(
       await repo.completeImportRun(importRunId, {
         totalRows: incoming.length,
         insertedRows: added.length,
-        // The schema has no column for skipped deleted rows or repaired ones
-        // (#192); neither was inserted, so they count as duplicates
-        // (total = inserted + dup).
-        duplicateRows:
-          duplicates.length + previouslyDeleted.length + repaired.length,
+        // The schema has no column for repaired rows (#192); they were not
+        // inserted, so they count as duplicates (total = inserted + dup).
+        duplicateRows: duplicates.length + repaired.length,
       })
     } catch (closeError) {
       console.error('Could not complete import run record:', closeError)
@@ -408,7 +404,6 @@ export async function importTransactions(
   return {
     added,
     duplicates,
-    previouslyDeleted,
     repaired: repairedSaved,
     ...(repairsFailed > 0 ? { repairsFailed } : {}),
     aiError,

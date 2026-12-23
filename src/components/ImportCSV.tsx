@@ -36,7 +36,6 @@ export type ImportOutcome = Pick<
   StatementImportResult,
   | 'added'
   | 'duplicates'
-  | 'previouslyDeleted'
   | 'repaired'
   | 'repairsFailed'
   | 'aiError'
@@ -152,7 +151,6 @@ function summarize(result: ImportOutcome): ImportSummary {
   return {
     added: result.added.length,
     duplicates: result.duplicates.length,
-    previouslyDeleted: result.previouslyDeleted.length,
     repaired: result.repaired.length,
     fileType: result.fileType,
     month: result.month,

@@ -13,7 +13,6 @@ import {
 export interface ImportSummary {
   added: number
   duplicates: number
-  previouslyDeleted: number
   /** Stored rows whose garbled description this import repaired (#192). */
   repaired: number
   fileType: FileType
@@ -35,7 +34,7 @@ function summaryLines(
   summary: ImportSummary,
   toReview: number,
   // With several files a zero says nothing and the list gets long: the
-  // duplicates and previously deleted lines show only when they happened.
+  // duplicates line shows only when there were some.
   hideZeros: boolean
 ) {
   const lines = [
@@ -65,14 +64,6 @@ function summaryLines(
       count: summary.duplicates,
       one: 'duplicada omitida',
       many: 'duplicadas omitidas',
-      hint: undefined,
-      actionable: false,
-      quiet: true,
-    },
-    {
-      count: summary.previouslyDeleted,
-      one: 'eliminada antes',
-      many: 'eliminadas antes',
       hint: undefined,
       actionable: false,
       quiet: true,

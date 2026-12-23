@@ -102,8 +102,9 @@ async function main() {
   }
   const session = data.session
 
-  // Like an import: rows already on the server (active or deleted) are left
-  // alone, so re-running never duplicates data or undoes local edits.
+  // Like an import: live rows already on the server are left alone, so
+  // re-running never duplicates data or undoes local edits; a deleted row is
+  // inserted again.
   const transactions = parseSamples()
   const { added, repaired } = classifyImport(
     transactions,

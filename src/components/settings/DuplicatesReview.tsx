@@ -58,9 +58,9 @@ const rowName = (tx: Transaction) => tx.displayDescription || tx.description
  * Configuración → Datos: the one-off "Buscar posibles duplicados" tool
  * (#167). Scans the history once when opened (`findPossibleDuplicates`),
  * pre-selects the copies the grouping rule says to drop, and deletes what
- * the user confirms through the normal soft delete, with "Deshacer". A
- * deleted copy keeps its fingerprint, so a later re-import of the same rows
- * skips them (#57).
+ * the user confirms through the normal soft delete, with "Deshacer". The copy
+ * that is kept absorbs the row in a later re-import (#57), so the deleted one
+ * does not come back.
  */
 export function DuplicatesReview({
   transactions,

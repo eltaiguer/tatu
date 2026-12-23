@@ -563,19 +563,47 @@ Fecha,Referencia,Concepto,Descripción,Débito,Crédito,Saldos,
     expect(repo.rows()).toHaveLength(2)
   })
 
-  it('keeps a deleted row deleted after a shifted re-import', async () => {
-    const [deletedA] = file(A)
-    const repo = signedIn(file(A, B).slice(1), {
-      deleted: [deletedA],
+  it('brings back a deleted row when its file is imported again', async () => {
+    const [deletedA, b] = file(A, B)
+    const repo = signedIn([b], { deleted: [deletedA] })
+
+    const result = await importTransactions(
+      repo,
+      file(A, B),
+      makeImportContext()
+    )
+
+    // The deleted row still holds its id, so the new one gets a salted id.
+    const newId = `${deletedA.id}_c1`
+    expect(result.added.map((t) => t.id)).toEqual([newId])
+    expect(result.duplicates.map((t) => t.id)).toEqual([b.id])
+    expect(repo.isDeleted(deletedA.id)).toBe(true)
+    expect(repo.row(newId)?.description).toBe(deletedA.description)
+    expect(stored(newId)?.description).toBe(deletedA.description)
+    expect(repo.importRuns[0].stats).toEqual({
+      totalRows: 2,
+      insertedRows: 1,
+      duplicateRows: 1,
     })
+
+    // Live again: a third import skips it as a duplicate.
+    const again = await importTransactions(repo, file(A, B))
+    expect(again.added).toEqual([])
+    expect(again.duplicates).toHaveLength(2)
+  })
+
+  it('brings back a deleted row after a shifted re-import', async () => {
+    const [deletedA, b] = file(A, B)
+    const repo = signedIn([b], { deleted: [deletedA] })
     const shifted = file(NEW, A, B)
 
     const result = await importTransactions(repo, shifted)
 
-    expect(result.added.map((t) => t.id)).toEqual([shifted[0].id])
-    expect(result.previouslyDeleted?.map((t) => t.id)).toEqual([shifted[1].id])
-    expect(repo.isDeleted(deletedA.id)).toBe(true)
-    expect(stored(shifted[1].id)).toBeUndefined()
+    expect(result.added.map((t) => t.description)).toEqual([
+      shifted[0].description,
+      deletedA.description,
+    ])
+    expect(repo.rows()).toHaveLength(3)
   })
 
   it('saves a row whose id is taken by a different row under a salted id', async () => {
