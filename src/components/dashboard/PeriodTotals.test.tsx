@@ -70,10 +70,12 @@ describe('PeriodTotals', () => {
     ]
     expect(amounts).toHaveLength(3)
     for (const el of amounts) {
-      // Sized to its own text, as TotalsStrip does: the cap is 18px and the
-      // container-relative size is what a long text falls to.
+      // One size for the row, from its longest text (as TotalsStrip does).
+      const longest = amounts
+        .map((a) => a.textContent!)
+        .reduce((a, b) => (b.length > a.length ? b : a))
       expect(el.style.getPropertyValue('--amt')).toBe(
-        fitMonoFontSize(el.textContent!, 18)
+        fitMonoFontSize(longest, 18)
       )
       expect(el.parentElement!.style.containerType).toBe('inline-size')
     }

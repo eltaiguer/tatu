@@ -67,9 +67,13 @@ export function householdShares(
   total: number
 ): { hogar: string; personal: string } | null {
   // What the page prints as US$ 0,00 is none: no share, no sliver.
-  if (!showsAsMoney(total)) return null
-  if (!showsAsMoney(hogar)) hogar = 0
-  if (!showsAsMoney(total - hogar)) hogar = total
+  // Each part is judged on its own value; with neither showing there is
+  // nothing to share.
+  const hogarShows = showsAsMoney(hogar)
+  const personalShows = showsAsMoney(total - hogar)
+  if (!showsAsMoney(total) || (!hogarShows && !personalShows)) return null
+  if (!hogarShows) hogar = 0
+  if (!personalShows) hogar = total
   const personal = total - hogar
   const hogarPct =
     hogar <= 0

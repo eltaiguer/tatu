@@ -17,9 +17,11 @@ const AMOUNT_MAX_PX = 18
 // the next one (as TotalsStrip does): the cell is the size container.
 function Amount({
   text,
+  fit,
   className = '',
 }: {
   text: string
+  fit: string
   className?: string
 }) {
   return (
@@ -29,7 +31,7 @@ function Amount({
         className={`font-mono whitespace-nowrap tabular-nums ${className}`}
         style={
           {
-            '--amt': fitMonoFontSize(text, AMOUNT_MAX_PX),
+            '--amt': fit,
             fontSize: 'var(--amt)',
           } as React.CSSProperties
         }
@@ -61,6 +63,16 @@ export function PeriodTotals({
   const uncategorized = showsAsMoney(incomeUncategorized)
     ? formatCurrency(incomeUncategorized, currency)
     : null
+  const incomeText = formatCurrency(income, currency)
+  const spendText = formatCurrency(spend, currency)
+  const netText = `${net >= 0 ? '+' : '−'}${formatCurrency(Math.abs(net), currency)}`
+  // One size for the row, from its longest text, so the three read alike.
+  const fit = fitMonoFontSize(
+    [incomeText, spendText, netText].reduce((a, b) =>
+      b.length > a.length ? b : a
+    ),
+    AMOUNT_MAX_PX
+  )
   const incomeLabel = `Ver los ingresos de ${periodLabel}`
   return (
     <Card className="p-6">
@@ -78,10 +90,7 @@ export function PeriodTotals({
           className="px-2 py-1.5"
         >
           <div className="text-label text-muted-foreground">Ingresos</div>
-          <Amount
-            text={formatCurrency(income, currency)}
-            className="text-[var(--pos)]"
-          />
+          <Amount text={incomeText} fit={fit} className="text-[var(--pos)]" />
           {uncategorized && (
             <div className="text-caption text-[var(--text-faint)]">
               incluye{' '}
@@ -92,12 +101,13 @@ export function PeriodTotals({
         </DrillTarget>
         <div className="px-2 py-1.5">
           <div className="text-label text-muted-foreground">Gastos</div>
-          <Amount text={formatCurrency(spend, currency)} />
+          <Amount text={spendText} fit={fit} />
         </div>
         <div className="px-2 py-1.5">
           <div className="text-label text-muted-foreground">Balance</div>
           <Amount
-            text={`${net >= 0 ? '+' : '−'}${formatCurrency(Math.abs(net), currency)}`}
+            text={netText}
+            fit={fit}
             className={net >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]'}
           />
         </div>

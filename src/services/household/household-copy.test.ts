@@ -77,6 +77,11 @@ describe('household copy', () => {
       })
     })
 
+    it('has no shares when both parts print as 0,00 though the total shows', () => {
+      // 0.003 + 0.003 = 0.006 shows as money, each part does not.
+      expect(householdShares(0.003, 0.006)).toBeNull()
+    })
+
     it('has no shares when the total itself prints as 0,00', () => {
       expect(householdShares(0.001, 0.004)).toBeNull()
     })
