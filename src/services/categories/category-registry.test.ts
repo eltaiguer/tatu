@@ -70,6 +70,37 @@ describe('built-in colours after the palette change', () => {
   })
 })
 
+describe('built-in labels after a rename', () => {
+  it('reads Cuidado personal for the personal category', () => {
+    expect(resolveCategory('personal').label).toBe('Cuidado personal')
+  })
+
+  it('follows the new label when an override saved the old one', () => {
+    // Editing a built-in saves its label with the override even untouched.
+    loadCustom([
+      {
+        id: 'personal',
+        label: 'Personal',
+        color: CATEGORY_COLORS.personal,
+        icon: '',
+      },
+    ])
+    expect(resolveCategory('personal').label).toBe('Cuidado personal')
+  })
+
+  it('keeps a label the user typed', () => {
+    loadCustom([
+      {
+        id: 'personal',
+        label: 'Peluquería y gym',
+        color: CATEGORY_COLORS.personal,
+        icon: '',
+      },
+    ])
+    expect(resolveCategory('personal').label).toBe('Peluquería y gym')
+  })
+})
+
 describe('getCategoryDefinitions', () => {
   it('returns all 18 built-in categories', () => {
     const defs = getCategoryDefinitions()

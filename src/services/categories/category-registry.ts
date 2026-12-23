@@ -3,6 +3,7 @@ import {
   CATEGORY_COLORS,
   DEFAULT_CATEGORY_COLOR,
   PAST_CATEGORY_COLORS,
+  PAST_CATEGORY_LABELS,
   PAST_DEFAULT_CATEGORY_COLORS,
   isShippedDefaultColor,
   CATEGORY_ICONS,
@@ -80,9 +81,12 @@ function builtinDefinition(
 ): CategoryDefinition {
   return {
     id: category,
-    // A label equal to the raw id was a fallback, never typed by the user.
+    // A label equal to the raw id was a fallback, never typed by the user; one
+    // equal to a past default means "follow the app" (see PAST_CATEGORY_LABELS).
     label:
-      override?.label && override.label !== category
+      override?.label &&
+      override.label !== category &&
+      !PAST_CATEGORY_LABELS[category]?.includes(override.label.trim())
         ? override.label
         : CATEGORY_LABELS[category],
     color: followDefault(

@@ -47,7 +47,7 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   [Category.Education]: 'Educación',
   [Category.Automotive]: 'Automotor',
   [Category.Housing]: 'Vivienda',
-  [Category.Personal]: 'Personal',
+  [Category.Personal]: 'Cuidado personal',
   [Category.Insurance]: 'Seguros',
   [Category.Income]: 'Ingresos',
   [Category.InternalTransfer]: 'Transferencias internas',
@@ -141,6 +141,18 @@ export const PAST_CATEGORY_COLORS: Record<Category, readonly string[]> = {
   [Category.ExternalTransfer]: ['#7c3aed', OLD_OVERRIDE_FALLBACK],
   [Category.Fees]: ['#fb7185', OLD_OVERRIDE_FALLBACK],
   [Category.Uncategorized]: ['#94a3b8'],
+}
+
+/**
+ * Labels built-ins shipped with before the current one. Editing a built-in
+ * saves its label with the override even when the user never touched it, so a
+ * stored label equal to a past default means "follow the app" (same rule and
+ * trade-off as PAST_CATEGORY_COLORS). Append the outgoing label on a rename.
+ */
+export const PAST_CATEGORY_LABELS: Partial<
+  Record<Category, readonly string[]>
+> = {
+  [Category.Personal]: ['Personal'],
 }
 
 /** New custom categories start here: distinct from every built-in. */
