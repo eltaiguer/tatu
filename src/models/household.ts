@@ -5,8 +5,12 @@
  */
 export type HouseholdStatus = 'household' | 'not_household'
 
-/** The Transacciones Hogar filter: everything, or only household expenses. */
-export type HouseholdFilter = 'all' | 'household'
+/**
+ * The Transacciones Hogar filter: everything, only the household expenses, or
+ * only the counted expenses that are not household ("Personal" on Resumen and
+ * in the filter chip; ADR-0008).
+ */
+export type HouseholdFilter = 'all' | 'household' | 'not_household'
 
 /** A row's household status and where it came from. */
 export interface HouseholdResolution {

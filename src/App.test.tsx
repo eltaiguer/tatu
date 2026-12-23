@@ -1535,6 +1535,28 @@ describe('App', () => {
     expect(screen.getAllByText(/^2 movimientos/).length).toBeGreaterThan(0)
   })
 
+  it('opens Transacciones on /transacciones?hogar=no with the Personal chip and only the non-household expenses', async () => {
+    seed({
+      transactions: [
+        tx('super', '2026-03-10T12:00:00.000Z', 'Devoto marzo', 'groceries'),
+        tx('resto', '2026-03-11T12:00:00.000Z', 'Cantina marzo', 'restaurants'),
+      ],
+    })
+    renderApp('/transacciones?hogar=no&tipo=debit&periodo=2026-03')
+
+    expect(
+      (await screen.findAllByText('Cantina marzo')).length
+    ).toBeGreaterThan(0)
+    expect(screen.queryByText('Devoto marzo')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Quitar filtro Personal' })
+    ).toBeInTheDocument()
+    expect(screen.getByText('Gastos personales')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Filtro Hogar' })
+    ).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('badges Transacciones with how many have no category', async () => {
     seed({
       transactions: [

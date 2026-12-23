@@ -87,6 +87,21 @@ describe('TotalsStrip phone sizes (#284)', () => {
   })
 })
 
+describe('TotalsStrip Personal', () => {
+  it('names the Personal strip Gastos personales', () => {
+    render(
+      <TotalsStrip
+        rows={[tx('a', 'debit', 50)]}
+        homeCurrency="UYU"
+        fxRate={40}
+        household="not_household"
+      />
+    )
+    expect(screen.getByText('Gastos personales')).toBeInTheDocument()
+    expect(screen.queryByText('Gastos del hogar')).toBeNull()
+  })
+})
+
 describe('TotalsStrip Gastos by currency', () => {
   const rows = [
     tx('uyu', 'debit', 1000),

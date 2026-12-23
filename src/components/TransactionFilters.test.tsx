@@ -566,6 +566,15 @@ describe('TransactionFilters', () => {
       expect(chip()).toHaveAttribute('aria-pressed', 'true')
     })
 
+    it('shows Personal as a removable chip, with the Hogar button not pressed', () => {
+      const props = renderFilters({ household: 'not_household' })
+      expect(chip()).toHaveAttribute('aria-pressed', 'false')
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Quitar filtro Personal' })
+      )
+      expect(props.onChange).toHaveBeenCalledWith({ household: 'all' })
+    })
+
     it('sets the filter when clicked', () => {
       const props = renderFilters()
       fireEvent.click(chip())

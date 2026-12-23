@@ -107,6 +107,7 @@ function parsePeriod(params: URLSearchParams): UrlPeriod | undefined {
 // here and nowhere else.
 const HOUSEHOLD_PARAM = 'hogar'
 const HOUSEHOLD_YES = 'si'
+const HOUSEHOLD_NO = 'no'
 
 // A revisar (`?revisar=si`): the rows `needsCategoryReview` flags.
 const REVIEW_PARAM = 'revisar'
@@ -153,7 +154,13 @@ export function parseFilterParams(search: string): UrlFilterState {
     // Income has no household answer, so that mix would list nothing: the
     // income type wins and hogar is dropped.
     household:
-      type === 'credit' ? 'all' : hogar === HOUSEHOLD_YES ? 'household' : 'all',
+      type === 'credit'
+        ? 'all'
+        : hogar === HOUSEHOLD_YES
+          ? 'household'
+          : hogar === HOUSEHOLD_NO
+            ? 'not_household'
+            : 'all',
     ...(parsePeriod(params) && { period: parsePeriod(params) }),
   }
 }
@@ -174,6 +181,8 @@ export function serializeFilterParams(state: UrlFilterState): string {
   if (state.type !== 'credit') {
     if (state.household === 'household')
       params.set(HOUSEHOLD_PARAM, HOUSEHOLD_YES)
+    if (state.household === 'not_household')
+      params.set(HOUSEHOLD_PARAM, HOUSEHOLD_NO)
   }
   if (state.review) {
     params.set(REVIEW_PARAM, REVIEW_YES)

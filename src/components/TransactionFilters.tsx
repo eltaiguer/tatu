@@ -182,7 +182,13 @@ export function TransactionFilters({
   }
 
   // Hogar has no chip of its own (the pressed button is its state), but its
-  // row still offers "Limpiar todo".
+  // row still offers "Limpiar todo". Personal is not a button: it is a chip.
+  if (household === 'not_household') {
+    chips.push({
+      label: 'Personal',
+      onClear: () => onChange({ household: 'all' }),
+    })
+  }
   const showChipRow = chips.length > 0 || household !== 'all'
 
   return (
@@ -216,10 +222,10 @@ export function TransactionFilters({
             latest pick wins (here and in the type toggle). */}
         <button
           type="button"
-          aria-pressed={household !== 'all'}
+          aria-pressed={household === 'household'}
           aria-label="Filtro Hogar"
           onClick={() => onChange(householdTogglePatch(filters))}
-          className={filterControlClass(household !== 'all')}
+          className={filterControlClass(household === 'household')}
         >
           <House size={14} aria-hidden="true" />
           Hogar

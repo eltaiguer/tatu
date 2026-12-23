@@ -632,6 +632,61 @@ describe('buildSpendOverview agrees with', () => {
     ).toBeCloseTo(o.month('2026-04').income, 10)
   })
 
+  it('a Personal figure opens exactly its rows', () => {
+    const rows = [
+      ...fixtureRows(),
+      row('usd', '2026-02-18', 'groceries', 25, { type: 'credit' }),
+      row('usd', '2026-02-20', 'groceries', 90, {
+        id: 'p2',
+        isSplitParent: true,
+      }),
+      row('usd', '2026-02-20', 'groceries', 60, { splitParentId: 'p2' }),
+      row('usd', '2026-02-20', 'restaurants', 30, { splitParentId: 'p2' }),
+    ]
+    const o = overview(rows)
+    const y = o.year('2026')
+    const wholeYear = {
+      mode: 'range' as const,
+      from: '2026-01-01',
+      to: '2026-12-31',
+    }
+    const opened = (patch: Partial<UrlFilterState>) =>
+      filterTransactions(
+        rows,
+        { ...DEFAULT_URL_FILTERS, ...patch },
+        { householdRules: RULES }
+      ).reduce((sum, tx) => sum + convert(tx.amount, tx.currency, 'USD', 40), 0)
+
+    expect(y.total.personal).toBeGreaterThan(0)
+    expect(
+      opened({ household: 'not_household', period: wholeYear })
+    ).toBeCloseTo(y.total.personal, 10)
+    expect(y.total.personalUncategorized).toBeGreaterThan(0)
+    expect(
+      opened({
+        categories: ['uncategorized'],
+        household: 'not_household',
+        period: wholeYear,
+      })
+    ).toBeCloseTo(y.total.personalUncategorized, 10)
+    const restaurants = y.categories.find((c) => c.category === 'restaurants')!
+    expect(restaurants.personal).toBeGreaterThan(0)
+    expect(
+      opened({
+        categories: ['restaurants'],
+        household: 'not_household',
+        period: wholeYear,
+      })
+    ).toBeCloseTo(restaurants.personal, 10)
+    // UrlPeriod months are 0-based: April is 3.
+    expect(
+      opened({
+        household: 'not_household',
+        period: { mode: 'month', y: 2026, m: 3 },
+      })
+    ).toBeCloseTo(o.month('2026-04').spend.personal, 10)
+  })
+
   it("¿Estás ahorrando?'s typical month", () => {
     const y = overview().year('2026')
     const savings = summarizeSavings(
