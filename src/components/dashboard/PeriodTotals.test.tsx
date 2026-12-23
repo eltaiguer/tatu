@@ -1,0 +1,55 @@
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { PeriodTotals } from './PeriodTotals'
+
+type Props = Parameters<typeof PeriodTotals>[0]
+const base: Props = {
+  income: 2000,
+  incomeUncategorized: 0,
+  spend: 1500,
+  net: 500,
+  periodLabel: '2025',
+  currency: 'USD',
+}
+const show = (over: Partial<Props> = {}) =>
+  render(<PeriodTotals {...base} {...over} />)
+
+describe('PeriodTotals', () => {
+  it('shows Ingresos, Gastos and Balance of the period', () => {
+    show()
+    expect(
+      screen.getByRole('heading', { name: 'Ingresos y ahorro' })
+    ).toBeInTheDocument()
+    expect(screen.getByText('US$ 2.000,00')).toBeInTheDocument()
+    expect(screen.getByText('US$ 1.500,00')).toBeInTheDocument()
+    expect(screen.getByText('+US$ 500,00')).toBeInTheDocument()
+  })
+
+  it('signs a negative balance', () => {
+    show({ net: -250 })
+    expect(screen.getByText('−US$ 250,00')).toBeInTheDocument()
+  })
+
+  it('makes only Ingresos a button', () => {
+    const onOpenIncome = vi.fn()
+    show({ onOpenIncome })
+    const buttons = screen.getAllByRole('button')
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0]).toHaveAccessibleName('Ver los ingresos de 2025')
+    fireEvent.click(buttons[0])
+    expect(onOpenIncome).toHaveBeenCalled()
+  })
+
+  it('says how much of the income is still Sin categoría', () => {
+    show({ incomeUncategorized: 12, onOpenIncome: () => {} })
+    const income = screen.getByRole('button', {
+      name: 'Ver los ingresos de 2025, incluye US$ 12,00 sin categoría',
+    })
+    expect(income).toHaveTextContent('incluye US$ 12,00 sin categoría')
+  })
+
+  it('leaves the caption out when the amount rounds to zero cents', () => {
+    show({ incomeUncategorized: 0.004 })
+    expect(screen.queryByText(/sin categoría/)).toBeNull()
+  })
+})
