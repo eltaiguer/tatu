@@ -10,13 +10,17 @@ import type {
   TypicalSpend,
 } from '../../services/charts/spend-overview'
 import type { ResumenScale } from '../../services/filters/resumen-period'
-import { formatCurrency } from '../../utils/formatting'
+import {
+  HOGAR_LABEL,
+  PERSONAL_LABEL,
+  householdDrillLabel,
+  householdShares,
+  personalUncategorizedDrillLabel,
+} from '../../services/household/household-copy'
+import { formatCurrency, showsAsMoney } from '../../utils/formatting'
 import { Delta } from './Delta'
 import { DrillTarget } from './DrillTarget'
-
-const HOGAR = 'var(--brand)'
-const PERSONAL = 'var(--accent)'
-const MIN = 0.005
+import { HOGAR_COLOR, PERSONAL_COLOR } from './part-colors'
 
 type Part = 'hogar' | 'personal'
 
@@ -42,17 +46,17 @@ export function PartsRow({
   noHouseholdEver: boolean
   onNavigateToCategories?: () => void
 }) {
-  const hasTotal = spend.total >= MIN
+  const shares = householdShares(spend.hogar, spend.total)
   const patchOf = (part: Part): TransactionsFilter => ({
     type: 'debit',
     household: part === 'hogar' ? 'household' : 'not_household',
   })
   const opener = (patch: TransactionsFilter, value: number) =>
-    onOpen && value >= MIN ? () => onOpen(patch) : undefined
+    onOpen && showsAsMoney(value) ? () => onOpen(patch) : undefined
 
   const parts: { key: Part; name: string; color: string }[] = [
-    { key: 'hogar', name: 'Hogar', color: HOGAR },
-    { key: 'personal', name: 'Personal', color: PERSONAL },
+    { key: 'hogar', name: HOGAR_LABEL, color: HOGAR_COLOR },
+    { key: 'personal', name: PERSONAL_LABEL, color: PERSONAL_COLOR },
   ]
   const showMedianFirst = scale === 'year' && typical !== null
 
@@ -61,10 +65,7 @@ export function PartsRow({
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         {parts.map((part) => {
           const value = spend[part.key]
-          const drillLabel =
-            part.key === 'hogar'
-              ? `Ver los gastos del hogar de ${periodLabel}`
-              : `Ver los gastos personales de ${periodLabel}`
+          const drillLabel = householdDrillLabel(part.key, periodLabel)
           const figure = formatCurrency(value, currency)
           return (
             <div key={part.key}>
@@ -80,10 +81,9 @@ export function PartsRow({
                     · todo lo que no es Hogar
                   </span>
                 )}
-                {hasTotal && (
+                {shares && (
                   <span className="font-normal text-muted-foreground">
-                    {Math.round((value / spend.total) * 100)}% del gasto de{' '}
-                    {periodLabel}
+                    {shares[part.key]} del gasto de {periodLabel}
                   </span>
                 )}
               </div>
@@ -131,7 +131,7 @@ export function PartsRow({
               )}
 
               {part.key === 'personal' &&
-                spend.personalUncategorized >= MIN && (
+                showsAsMoney(spend.personalUncategorized) && (
                   <DrillTarget
                     onOpen={opener(
                       {
@@ -141,7 +141,7 @@ export function PartsRow({
                       },
                       spend.personalUncategorized
                     )}
-                    label={`Ver los gastos personales sin categoría de ${periodLabel}`}
+                    label={personalUncategorizedDrillLabel(periodLabel)}
                     className="mt-0.5 w-auto px-1 py-0.5 text-small text-[var(--text-faint)]"
                   >
                     incluye{' '}
@@ -179,13 +179,13 @@ export function PartsRow({
         <span
           style={{
             width: `${(spend.hogar / (spend.total || 1)) * 100}%`,
-            background: HOGAR,
+            background: HOGAR_COLOR,
           }}
         />
         <span
           style={{
             width: `${(spend.personal / (spend.total || 1)) * 100}%`,
-            background: PERSONAL,
+            background: PERSONAL_COLOR,
           }}
         />
       </div>

@@ -5,7 +5,10 @@
 
 import type { OverviewMonth } from '../../services/charts/spend-overview'
 import type { ResumenScale } from '../../services/filters/resumen-period'
-import { shortMonthLabel } from '../../services/filters/period-label'
+import {
+  longMonthName,
+  shortMonthLabel,
+} from '../../services/filters/period-label'
 import { ACCOUNT_LABELS } from '../../utils/account-display'
 
 function listWithY(items: string[]): string {
@@ -15,10 +18,7 @@ function listWithY(items: string[]): string {
 }
 
 function monthName(key: string): string {
-  const name = new Intl.DateTimeFormat('es-UY', {
-    month: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(`${key}-01T00:00:00.000Z`))
+  const name = longMonthName(key)
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 

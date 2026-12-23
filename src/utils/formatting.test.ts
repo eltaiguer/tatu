@@ -6,6 +6,7 @@ import {
   formatDate,
   formatDateCompact,
   fitMonoFontSize,
+  showsAsMoney,
 } from './formatting'
 
 describe('toSafeNumber', () => {
@@ -127,5 +128,14 @@ describe('transaction date display', () => {
   it('formatDateCompact shows the stored calendar day', () => {
     expect(formatDateCompact(NEW_ROW)).toBe(formatDateCompact(PRE_58_ROW))
     expect(formatDateCompact(NEW_ROW)).toMatch(/^1 mar/)
+  })
+})
+
+describe('showsAsMoney', () => {
+  it('is true from half a cent up, the point where it stops printing as 0,00', () => {
+    expect(showsAsMoney(0.005)).toBe(true)
+    expect(showsAsMoney(12)).toBe(true)
+    expect(showsAsMoney(0.004)).toBe(false)
+    expect(showsAsMoney(0)).toBe(false)
   })
 })

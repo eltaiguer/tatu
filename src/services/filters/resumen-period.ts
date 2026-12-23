@@ -1,6 +1,7 @@
 import type { Transaction } from '../../models'
 import { toMonthKey } from '../../utils/date-utils'
 import type { SpendOverview } from '../charts/spend-overview'
+import { longMonthLabel } from './period-label'
 import type { UrlPeriod } from './url-filters'
 
 // What Resumen covers (ADR-0008): a year (Año, the default) or a month (Mes),
@@ -61,17 +62,9 @@ export function inResumenPeriod(
     : key === period.month
 }
 
-const MONTH_FORMAT = new Intl.DateTimeFormat('es-UY', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
 export function resumenPeriodLabel(period: ResumenPeriod): string {
   if (period.scale === 'year') return period.year
-  return MONTH_FORMAT.format(
-    new Date(`${period.month}-01T00:00:00.000Z`)
-  ).toLowerCase()
+  return longMonthLabel(period.month)
 }
 
 // The period shown: the requested one when it lies in the data, else the year

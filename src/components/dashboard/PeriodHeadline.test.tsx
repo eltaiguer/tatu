@@ -117,7 +117,7 @@ describe('PeriodHeadline — Mes', () => {
   })
 
   it('calls the running month "hasta ahora"', () => {
-    show({ ...mes, monthState: 'running' })
+    show({ ...mes, monthState: 'inProgress' })
     expect(screen.getByText(/hasta ahora/)).toBeInTheDocument()
   })
 

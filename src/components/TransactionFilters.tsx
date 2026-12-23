@@ -9,6 +9,7 @@ import {
   secondaryFilterChips,
 } from './transactions/secondary-filters'
 import { resolveCategory } from '../services/categories/category-registry'
+import { PERSONAL_LABEL } from '../services/household/household-copy'
 import { useClickOutside } from '../hooks/useClickOutside'
 import type { UrlFilterState } from '../services/filters/url-filters'
 import type { FilterPatch } from '../services/filters/transaction-filter'
@@ -185,7 +186,7 @@ export function TransactionFilters({
   // row still offers "Limpiar todo". Personal is not a button: it is a chip.
   if (household === 'not_household') {
     chips.push({
-      label: 'Personal',
+      label: PERSONAL_LABEL,
       onClear: () => onChange({ household: 'all' }),
     })
   }

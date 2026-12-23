@@ -6,7 +6,7 @@
 import type { Currency } from '../../models'
 import type { Change } from '../../services/charts/spend-overview'
 import type { ResumenScale } from '../../services/filters/resumen-period'
-import { formatCurrency } from '../../utils/formatting'
+import { formatCurrency, showsAsMoney } from '../../utils/formatting'
 import { Delta } from './Delta'
 import { DrillTarget } from './DrillTarget'
 
@@ -31,11 +31,11 @@ export function PeriodHeadline({
   // Only when the month is comparable; always null in Año.
   change: Change | null
   // Null in Año.
-  monthState: 'complete' | 'running' | 'incomplete' | null
+  monthState: 'complete' | 'inProgress' | 'incomplete' | null
   currency: Currency
   onOpenTotal?: () => void
 }) {
-  const open = total >= 0.005 ? onOpenTotal : undefined
+  const open = showsAsMoney(total) ? onOpenTotal : undefined
   const totalLabel = `Ver todos los gastos de ${periodLabel}`
   const totalText = formatCurrency(total, currency)
 
@@ -100,7 +100,7 @@ export function PeriodHeadline({
           >
             {totalText}
           </DrillTarget>
-          {monthState === 'running' && (
+          {monthState === 'inProgress' && (
             <span className="ml-2 text-body text-muted-foreground">
               hasta ahora
             </span>

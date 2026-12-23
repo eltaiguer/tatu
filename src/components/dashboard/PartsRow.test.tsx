@@ -22,6 +22,22 @@ describe('PartsRow', () => {
     expect(screen.getByText('25% del gasto de 2025')).toBeInTheDocument()
   })
 
+  it('never claims 0% or 100% for a sliver, and the two shares add up to 100', () => {
+    show({
+      spend: { hogar: 1, personal: 999, total: 1000, personalUncategorized: 0 },
+    })
+    expect(screen.getByText('<1% del gasto de 2025')).toBeInTheDocument()
+    expect(screen.getByText('99% del gasto de 2025')).toBeInTheDocument()
+  })
+
+  it('rounds the pair so it sums to 100 (12.5% → 13% and 87%)', () => {
+    show({
+      spend: { hogar: 1, personal: 7, total: 8, personalUncategorized: 0 },
+    })
+    expect(screen.getByText('13% del gasto de 2025')).toBeInTheDocument()
+    expect(screen.getByText('87% del gasto de 2025')).toBeInTheDocument()
+  })
+
   it('hides the shares at $0', () => {
     show({
       spend: { hogar: 0, personal: 0, total: 0, personalUncategorized: 0 },

@@ -99,7 +99,9 @@ describe('MonthBars', () => {
 
   it('draws the mes típico line only when there is one', () => {
     const { container, rerender } = setup()
-    expect(screen.getByText(/mes típico US\$ 500/)).toBeInTheDocument()
+    expect(
+      container.querySelector('[data-reference-legend]')
+    ).toHaveTextContent('mes típico US$ 500')
     expect(container.querySelector('[data-reference-line]')).not.toBeNull()
     rerender(
       <MonthBars
@@ -111,6 +113,20 @@ describe('MonthBars', () => {
       />
     )
     expect(container.querySelector('[data-reference-line]')).toBeNull()
+    expect(container.querySelector('[data-reference-legend]')).toBeNull()
+  })
+
+  it('names the mes típico in a legend above the bars, never over them', () => {
+    const { container } = setup()
+    const legend = container.querySelector('[data-reference-legend]')!
+    const bars = container.querySelector('[data-bar-art]')!
+    // The label is not inside the area the bars are drawn in.
+    expect(legend.compareDocumentPosition(bars)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    )
+    expect(container.querySelector('[data-reference-line]')!.textContent).toBe(
+      ''
+    )
   })
 
   it('keeps the decoration (reference line, bars, hatch) out of the accessibility tree', () => {

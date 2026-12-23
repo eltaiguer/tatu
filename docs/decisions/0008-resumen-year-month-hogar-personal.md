@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. Partially supersedes [0005](0005-household-flag.md): Resumen's
+Accepted (the owner decided it in #315). Partially supersedes [0005](0005-household-flag.md): Resumen's
 Todo / Hogar mode ("Implemented in step 6 of #251", `/?hogar=si` on Resumen)
 and #285's "Un mes típico del hogar" card. Insights' Hogar mode (0005, step 8)
 is unchanged.

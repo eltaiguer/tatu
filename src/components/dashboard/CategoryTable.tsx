@@ -2,15 +2,21 @@
 // Año: the year's figures and each category's own "Mes típico"; Mes: the
 // month's figures and "vs. mes típico". Every summed cell opens exactly its
 // rows (total / Hogar / Personal); the mes típico is text. Below `sm` only the
-// name and the total (still a button) remain, with the rest as one
-// aria-hidden summary line, so the DOM keeps one set of buttons.
+// name and one amount (still a button) remain, with the rest as one
+// aria-hidden summary line, so the DOM keeps one set of buttons: the total in
+// Todo, the part's own figure in Solo Hogar / Solo Personal.
 
 import { useState } from 'react'
 import type { Currency, TransactionsFilter } from '../../models'
 import type { Change } from '../../services/charts/spend-overview'
 import type { ResumenScale } from '../../services/filters/resumen-period'
 import { resolveCategory } from '../../services/categories/category-registry'
-import { formatCurrency } from '../../utils/formatting'
+import {
+  HOGAR_LABEL,
+  PERSONAL_LABEL,
+  householdCategoryDrillLabel,
+} from '../../services/household/household-copy'
+import { formatCurrency, showsAsMoney } from '../../utils/formatting'
 import { IconTile } from '../ui/icon-tile'
 import { SegmentedToggle } from '../ui/segmented-toggle'
 import { Delta } from './Delta'
@@ -28,11 +34,10 @@ interface Line {
 type View = 'all' | 'hogar' | 'personal'
 const VIEWS = [
   { value: 'all', label: 'Todo' },
-  { value: 'hogar', label: 'Solo Hogar' },
-  { value: 'personal', label: 'Solo Personal' },
+  { value: 'hogar', label: `Solo ${HOGAR_LABEL}` },
+  { value: 'personal', label: `Solo ${PERSONAL_LABEL}` },
 ] as const
 
-const MIN = 0.005
 // One grid for the header and every row: name + total below `sm` (the
 // Hogar, Personal and típico cells are hidden there), five columns from it.
 const GRID =
@@ -58,15 +63,19 @@ export function CategoryTable({
 
   let shown = [...lines]
   if (scale === 'month' && !comparable) {
-    shown = shown.filter((line) => line.total >= MIN)
+    shown = shown.filter((line) => showsAsMoney(line.total))
   }
   if (view !== 'all') {
     shown = shown
-      .filter((line) => line[view] >= MIN)
+      .filter((line) => showsAsMoney(line[view]))
       .sort((a, b) => b[view] - a[view])
   }
 
   const money = (value: number) => formatCurrency(value, currency)
+  // Below `sm` exactly one amount shows: the total in Todo, the chosen part's
+  // in Solo Hogar / Solo Personal. From `sm` all of them do.
+  const cellClass = (onPhone: boolean) =>
+    onPhone ? 'sm:block' : 'hidden sm:block'
 
   return (
     <div className="space-y-3">
@@ -84,10 +93,10 @@ export function CategoryTable({
         >
           <span role="columnheader">Categoría</span>
           <span role="columnheader" className="text-right">
-            Hogar
+            {HOGAR_LABEL}
           </span>
           <span role="columnheader" className="text-right">
-            Personal
+            {PERSONAL_LABEL}
           </span>
           <span role="columnheader" className="text-right">
             {scale === 'year' ? 'En el año' : 'Total'}
@@ -103,7 +112,7 @@ export function CategoryTable({
             patch: TransactionsFilter,
             label: string
           ) =>
-            value >= MIN ? (
+            showsAsMoney(value) ? (
               <DrillTarget
                 onOpen={onOpen && (() => onOpen(patch))}
                 label={label}
@@ -134,13 +143,13 @@ export function CategoryTable({
                     aria-hidden="true"
                     className="text-caption text-muted-foreground sm:hidden"
                   >
-                    {`Hogar ${money(line.hogar)} · Personal ${money(line.personal)}${
+                    {`${HOGAR_LABEL} ${money(line.hogar)} · ${PERSONAL_LABEL} ${money(line.personal)}${
                       typicalText ? ` · típico ${typicalText}` : ''
                     }`}
                   </div>
                 </div>
               </div>
-              <div role="cell" className="hidden sm:block">
+              <div role="cell" className={cellClass(view === 'hogar')}>
                 {cell(
                   line.hogar,
                   {
@@ -148,10 +157,10 @@ export function CategoryTable({
                     type: 'debit',
                     household: 'household',
                   },
-                  `Ver los gastos del hogar en ${def.label} de ${periodLabel}`
+                  householdCategoryDrillLabel('hogar', def.label, periodLabel)
                 )}
               </div>
-              <div role="cell" className="hidden sm:block">
+              <div role="cell" className={cellClass(view === 'personal')}>
                 {cell(
                   line.personal,
                   {
@@ -159,10 +168,14 @@ export function CategoryTable({
                     type: 'debit',
                     household: 'not_household',
                   },
-                  `Ver los gastos personales en ${def.label} de ${periodLabel}`
+                  householdCategoryDrillLabel(
+                    'personal',
+                    def.label,
+                    periodLabel
+                  )
                 )}
               </div>
-              <div role="cell">
+              <div role="cell" className={cellClass(view === 'all')}>
                 {cell(
                   line.total,
                   { category: line.category, type: 'debit' },

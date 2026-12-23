@@ -228,4 +228,67 @@ describe('CategoryTable', () => {
     )
     expect(summary.querySelector('button')).toBeNull()
   })
+
+  describe('on a phone, Solo Hogar / Solo Personal show that part', () => {
+    // jsdom ignores breakpoints: the cell a phone shows is the one without
+    // `hidden` (below `sm`), the others read `hidden sm:block`.
+    const cellOf = (row: HTMLElement, name: RegExp | string) =>
+      within(row)
+        .getByRole('button', { name })
+        .closest('[role=cell]') as HTMLElement
+    const restaurants = () =>
+      screen.getByRole('rowheader', { name: /Restaurantes/ })
+        .parentElement as HTMLElement
+
+    it('in Todo the total is the visible cell', () => {
+      setup()
+      const row = restaurants()
+      expect(
+        cellOf(row, 'Ver los gastos en Restaurantes de 2025')
+      ).not.toHaveClass('hidden')
+      expect(cellOf(row, /del hogar en Restaurantes/)).toHaveClass('hidden')
+    })
+
+    it('in Solo Hogar the visible amount is the Hogar part, opening the Hogar rows', () => {
+      const { onOpen } = setup()
+      fireEvent.click(screen.getByRole('radio', { name: 'Solo Hogar' }))
+      const row = restaurants()
+
+      expect(cellOf(row, 'Ver los gastos en Restaurantes de 2025')).toHaveClass(
+        'hidden'
+      )
+      const part = within(row).getByRole('button', {
+        name: 'Ver los gastos del hogar en Restaurantes de 2025',
+      })
+      expect(part.closest('[role=cell]')).not.toHaveClass('hidden')
+      expect(part).toHaveTextContent('US$ 30,00')
+      fireEvent.click(part)
+      expect(onOpen).toHaveBeenCalledWith({
+        category: 'restaurants',
+        type: 'debit',
+        household: 'household',
+      })
+    })
+
+    it('in Solo Personal the visible amount is the Personal part', () => {
+      const { onOpen } = setup()
+      fireEvent.click(screen.getByRole('radio', { name: 'Solo Personal' }))
+      const row = restaurants()
+
+      const part = within(row).getByRole('button', {
+        name: 'Ver los gastos personales en Restaurantes de 2025',
+      })
+      expect(part.closest('[role=cell]')).not.toHaveClass('hidden')
+      expect(part).toHaveTextContent('US$ 270,00')
+      expect(cellOf(row, 'Ver los gastos en Restaurantes de 2025')).toHaveClass(
+        'hidden'
+      )
+      fireEvent.click(part)
+      expect(onOpen).toHaveBeenCalledWith({
+        category: 'restaurants',
+        type: 'debit',
+        household: 'not_household',
+      })
+    })
+  })
 })

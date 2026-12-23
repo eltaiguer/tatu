@@ -175,13 +175,11 @@ export function Dashboard({
   )
 
   const openMonth = onNavigateToTransactions
-    ? (key: string, type?: 'credit' | 'debit') => {
-        const [y, m] = key.split('-').map(Number)
+    ? (key: string, type?: 'credit' | 'debit') =>
         onNavigateToTransactions({
-          period: { mode: 'month', y, m: m - 1 },
+          period: toUrlPeriod({ scale: 'month', month: key }),
           ...(type && { type }),
         })
-      }
     : undefined
 
   const setScale = useCallback(
@@ -285,7 +283,7 @@ export function Dashboard({
             monthState={
               month
                 ? month.inProgress
-                  ? 'running'
+                  ? 'inProgress'
                   : month.complete
                     ? 'complete'
                     : 'incomplete'
@@ -333,27 +331,29 @@ export function Dashboard({
             />
           </ResumenSection>
 
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-            {topMerchants.length > 0 && (
-              <TopMerchantsCard
-                topMerchants={topMerchants}
-                homeCurrency={homeCurrency}
-                period={urlPeriod}
-                onNavigateToTransactions={onNavigateToTransactions}
+          <ResumenSection title="Comercios e ingresos" period={periodLabel}>
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+              {topMerchants.length > 0 && (
+                <TopMerchantsCard
+                  topMerchants={topMerchants}
+                  homeCurrency={homeCurrency}
+                  period={urlPeriod}
+                  onNavigateToTransactions={onNavigateToTransactions}
+                />
+              )}
+              <PeriodTotals
+                income={year?.income ?? month?.income ?? 0}
+                incomeUncategorized={
+                  year?.incomeUncategorized ?? month?.incomeUncategorized ?? 0
+                }
+                spend={spend.total}
+                net={year?.net ?? month?.net ?? 0}
+                periodLabel={periodLabel}
+                currency={homeCurrency}
+                onOpenIncome={drill && (() => drill({ type: 'credit' }))}
               />
-            )}
-            <PeriodTotals
-              income={year?.income ?? month?.income ?? 0}
-              incomeUncategorized={
-                year?.incomeUncategorized ?? month?.incomeUncategorized ?? 0
-              }
-              spend={spend.total}
-              net={year?.net ?? month?.net ?? 0}
-              periodLabel={periodLabel}
-              currency={homeCurrency}
-              onOpenIncome={drill && (() => drill({ type: 'credit' }))}
-            />
-          </div>
+            </div>
+          </ResumenSection>
 
           {year && savingsMonths.length > 0 && (
             <SavingsCard

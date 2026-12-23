@@ -160,10 +160,13 @@ function App({ auth, createRepository }: AppProps) {
   // Resumen's period (`/?periodo=2025`, `/?periodo=2026-03`) is written with
   // REPLACE too. Anything unreadable or outside the data falls back inside
   // Dashboard; nothing writes the URL on mount.
-  const resumenPeriod =
-    currentView === 'overview'
-      ? resumenPeriodFromSearch(location.search)
-      : undefined
+  const resumenPeriod = useMemo(
+    () =>
+      currentView === 'overview'
+        ? resumenPeriodFromSearch(location.search)
+        : undefined,
+    [currentView, location.search]
+  )
   const handleResumenPeriodChange = useCallback(
     (period: ResumenPeriod) => {
       navigate(
