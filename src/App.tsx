@@ -27,6 +27,15 @@ import { Onboarding } from './components/Onboarding'
 import { toast } from 'sonner'
 import { Toaster } from './components/ui/sonner'
 import { TatuLogo } from './components/TatuLogo'
+import {
+  PrototypeBar,
+  useProto,
+} from './components/dashboard/prototype-resumen/PrototypeBar'
+import { ResumenNuevo } from './components/dashboard/prototype-resumen/ResumenNuevo'
+import { buildSampleTransactions } from './components/dashboard/prototype-resumen/sample-data'
+
+// PROTOTYPE (prototype/toggl-reports): the new Resumen's example history.
+const SAMPLE_TRANSACTIONS = import.meta.env.DEV ? buildSampleTransactions() : []
 import { AppSidebar, SidebarInner } from './components/AppSidebar'
 import type { View } from './components/AppSidebar'
 import {
@@ -156,6 +165,7 @@ function App({ auth, createRepository }: AppProps) {
     window.scrollTo(0, 0)
     document.title = titleForView(currentView)
   }, [currentView])
+  const proto = useProto()
   const {
     session,
     setSession,
@@ -477,21 +487,39 @@ function App({ auth, createRepository }: AppProps) {
                     userName={getFriendlyName(session) || undefined}
                   />
                 )}
-                {currentView === 'overview' && transactions.length > 0 && (
-                  <Dashboard
-                    transactions={transactions}
-                    userName={getFriendlyName(session) || undefined}
-                    onNavigateToImport={() => setImportOpen(true)}
-                    onNavigateToCategories={() => go('categories')}
-                    onNavigateToTransactions={navigateToTransactions}
-                    homeCurrency={preferredCurrency}
-                    fxRate={fxRate}
-                    onSetHomeCurrency={setPreferredCurrency}
-                    onSetFxRate={setFxRate}
-                    householdMode={householdMode}
-                    onHouseholdModeChange={handleHouseholdModeChange}
-                  />
-                )}
+                {currentView === 'overview' &&
+                  transactions.length > 0 &&
+                  proto.variant === 'nuevo' && (
+                    <ResumenNuevo
+                      key={proto.data}
+                      sample={proto.data === 'ejemplo'}
+                      transactions={
+                        proto.data === 'ejemplo'
+                          ? SAMPLE_TRANSACTIONS
+                          : transactions
+                      }
+                      homeCurrency={preferredCurrency}
+                      fxRate={fxRate}
+                      onNavigateToTransactions={navigateToTransactions}
+                    />
+                  )}
+                {currentView === 'overview' &&
+                  transactions.length > 0 &&
+                  proto.variant === 'actual' && (
+                    <Dashboard
+                      transactions={transactions}
+                      userName={getFriendlyName(session) || undefined}
+                      onNavigateToImport={() => setImportOpen(true)}
+                      onNavigateToCategories={() => go('categories')}
+                      onNavigateToTransactions={navigateToTransactions}
+                      homeCurrency={preferredCurrency}
+                      fxRate={fxRate}
+                      onSetHomeCurrency={setPreferredCurrency}
+                      onSetFxRate={setFxRate}
+                      householdMode={householdMode}
+                      onHouseholdModeChange={handleHouseholdModeChange}
+                    />
+                  )}
                 {currentView === 'transactions' &&
                   transactions.length === 0 && (
                     <div className="flex min-h-[320px] flex-col items-center justify-center gap-[16px] px-[24px] py-[48px] text-center">
@@ -633,6 +661,7 @@ function App({ auth, createRepository }: AppProps) {
       </Dialog>
 
       <Toaster />
+      {currentView === 'overview' && <PrototypeBar />}
     </div>
   )
 }
