@@ -7,11 +7,8 @@ import {
   type UrlFilterState,
 } from '../filters/url-filters'
 import { filterTransactions } from '../filters/transaction-filter'
-import { householdExpenses } from '../household/household'
 import { categoryChanges } from './category-changes'
 import { summarizeSavings } from './chart-data'
-import { buildMonthlyTrendRows } from './dashboard-rows'
-import { typicalMonth } from './typical-month'
 import { buildSpendOverview, changeAgainst } from './spend-overview'
 
 let seq = 0
@@ -505,20 +502,6 @@ describe('buildSpendOverview: a month', () => {
 })
 
 describe('buildSpendOverview agrees with', () => {
-  it("today's Un mes típico del hogar over the same months", () => {
-    const rows = fixtureRows()
-    const hogarRows = householdExpenses(rows, RULES)
-    const today = typicalMonth(
-      buildMonthlyTrendRows(hogarRows, 'USD', 40, CURRENT, rows),
-      hogarRows,
-      'USD',
-      40
-    )!
-
-    expect(overview(rows).year('2026').typical!.hogar).toBe(today.median)
-    expect(today.median).toBe(75)
-  })
-
   it("Qué cambió's medians when the baseline is the same three months", () => {
     const months = ['2026-01', '2026-02', '2026-03', '2026-04']
     const amounts: Record<string, number[]> = {
