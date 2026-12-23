@@ -518,9 +518,11 @@ a reload all agree. Split parents never match; rows that don't count toward
 totals match only with `showIgnored`; categories are compared through
 `normalizeCategoryId`, the merchant by its exact merchant key (`merchantKeyOf`,
 see Merchant key below), amounts by absolute value, search over display name +
-raw description + tags. The Hogar filter (`household`: `all` / `household`,
-`?hogar=si`; any other value reads as `all`) keeps the counted expenses
-whose `rowHouseholdView` status is household; it takes the user's category
+raw description + tags. The Hogar filter (`household`: `all` / `household` /
+`not_household`, `?hogar=si` / `?hogar=no`; any other value reads as `all`)
+keeps the counted expenses whose `rowHouseholdView` status is household, or,
+for `not_household`, the counted expenses whose status is not (Resumen's
+Personal figures open it); it takes the user's category
 rules as `options.householdRules` (callers pass
 `currentHouseholdRules()`: category defaults + merchant rules; `useTransactionFiltering` reads it at render, so
 a changed default re-filters). `sortTransactions` orders the result.
@@ -603,16 +605,15 @@ All conversion happens in the browser, at render or aggregation time, with
 `rate` means 1 USD = `rate` UYU. Stored amounts are always native: positive
 `amount` plus `currency`. Nothing converted is persisted.
 
-| Caller                                                                                                                                     | What it converts                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `chart-data.ts` (`buildCategorySpendingConverted`, `buildMonthlyTrendsConverted`, `uncategorizedIncome`, `buildMerchantSpendingConverted`) | Resumen totals, charts, account cards and "Mayores comercios" (also Insights' `topMerchants`), in the home currency          |
-| `category-changes.ts` (`categoryChanges`)                                                                                                  | "Qué cambió" month comparisons (also Insights' `categoryChanges`) and its US$ 10 noise floor                                 |
-| `spend-overview.ts` (`buildSpendOverview`)                                                                                                 | The new Resumen's Hogar / Personal spend, income and mes típico per year and month (#315; not on screen until its second PR) |
-| `insight-data.ts` (`buildInsightInput`)                                                                                                    | Every number handed to the Insights model, rounded to cents (`scope: 'hogar'` = household rows only, no income)              |
-| `Dashboard.tsx`                                                                                                                            | Recent rows                                                                                                                  |
-| `Transactions.tsx`, `TotalsStrip.tsx`                                                                                                      | Filtered-set totals; Gastos' combined `≈ US$` line (always in USD, via `sumCountedTotals(rows, 'USD', …)`)                   |
-| `TransactionTable.tsx`                                                                                                                     | The faint `≈` converted amount next to a native one                                                                          |
-| `review-queue.ts` (`toHome`)                                                                                                               | The review mode's queue order, its done total and the card's `≈` line                                                        |
+| Caller                                                                                                                                     | What it converts                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `chart-data.ts` (`buildCategorySpendingConverted`, `buildMonthlyTrendsConverted`, `uncategorizedIncome`, `buildMerchantSpendingConverted`) | "Mayores comercios", the Sin categoría nudge, Categorías and Insights' `topMerchants`, in the home currency     |
+| `category-changes.ts` (`categoryChanges`)                                                                                                  | Insights' `categoryChanges` and the US$ 10 noise floor (Resumen's Mes changes reuse it)                         |
+| `spend-overview.ts` (`buildSpendOverview`)                                                                                                 | Resumen's Hogar / Personal spend, income and mes típico per year and month (#315, ADR-0008)                     |
+| `insight-data.ts` (`buildInsightInput`)                                                                                                    | Every number handed to the Insights model, rounded to cents (`scope: 'hogar'` = household rows only, no income) |
+| `Transactions.tsx`, `TotalsStrip.tsx`                                                                                                      | Filtered-set totals; Gastos' combined `≈ US$` line (always in USD, via `sumCountedTotals(rows, 'USD', …)`)      |
+| `TransactionTable.tsx`                                                                                                                     | The faint `≈` converted amount next to a native one                                                             |
+| `review-queue.ts` (`toHome`)                                                                                                               | The review mode's queue order, its done total and the card's `≈` line                                           |
 
 The home currency (`preferredCurrency` from `useUserWorkspace`, passed down as
 `homeCurrency`) and `fxRate` (default 40.5) come from `user_preferences`.
@@ -656,47 +657,37 @@ within 3 days of its end.
   before the account's first row, after its last, or a statement skipped
   between two imported ones).
   `completeMonths` is derived from it.
-- "Qué cambió" (`categoryChanges`) and Insights' `categoryChanges` compare
-  only complete months.
-- `buildSpendOverview` (#315) takes `complete`, `missing` and `absent` from `monthCoverage` over every row; its mes típico is the median over complete months only (a year's, or up to 12 before a month), a complete month without spend counting as 0, and none before the first complete month. Its Hogar median equals `typicalMonth`'s and its category medians equal `categoryChanges`' when the months are the same (`spend-overview.test.ts`); the one difference is that today's "Un mes típico del hogar" card skips complete months whose only rows are ignored (transfers), while the spend overview counts them as 0.
-- When "Qué cambió" can't compare (fewer than 3 complete months in a row),
-  Resumen shows no card: the hero carries `ComparisonHint`, "Comparaciones
-  mes a mes: a partir de 3 meses completos seguidos (tenés N)", N being the run of
-  complete months ending at the latest one. If a month next to that run (the
-  one after it first, else the one before; with no complete month, the
-  newest) is covered by some account while another has no rows in it (a skipped
-  statement counts when another account covers the month), a
-  second line names it ("A oct. 2025 le faltan datos de Cuenta USD") with an
-  "Importar extracto" button. It names only `absent` accounts, never one
-  whose statement for the month is imported but starts after the 3rd or ends
-  early, and says "le faltan datos de" because the rule can't tell "not
-  imported" from "quiet". A month nobody covers between the first and last month with data is a gap too and names its accounts; months past the data are time. Hogar
-  mode shows the same lines (completeness reads every row).
-- "Mes a mes" draws every month but marks partial ones (`MonthlyTrendRow.complete`,
-  from `buildMonthlyTrendRows`): faded bars, "(mes incompleto)" on their
-  buttons. The savings verdict ("Mes típico", "N de M meses completos en
-  positivo") and "Promedio por mes completo con gastos" use complete months
-  only, and the verdict names the months left out (#244). Hogar's "Un mes
-  típico del hogar" (#285) uses the same complete months, $0 household months
-  included; the Promedio is Todo only (Hogar shows the card's median). The rule can't tell
-  "not imported" from "the account didn't exist yet or was quiet", so the
-  copy says only what is always true: those months lack data from some
-  account. Importing the missing statements brings them back.
+- `categoryChanges` (Insights' `categoryChanges`, and Resumen's Mes
+  category medians) compares only complete months.
+- `buildSpendOverview` (#315) takes `complete`, `missing` and `absent` from `monthCoverage` over every row; its mes típico is the median over complete months only (a year's, or up to 12 before a month), a complete month without spend counting as 0, and none before the first complete month. Its Hogar median is the median of the monthly Hogar totals (what the removed "Un mes típico del hogar" showed), and its category medians equal `categoryChanges`' when the months are the same (`spend-overview.test.ts`); a complete month whose only rows are ignored (transfers) counts as 0.
+- Resumen's notices (`PeriodNotices`) name what `monthCoverage` says. In
+  Año, one line lists the incomplete months before today's ("no entran en el
+  mes típico"), with the "Importar extracto →" button only when some listed
+  month has an `absent` account; the running month is time, not missing data,
+  and is never listed. In Mes, an incomplete month says which accounts it
+  lacks ("A ago. 2026 le faltan datos de Cuenta USD · no se compara hasta que
+  esté completo") and the running month says it hasn't ended. The copy says
+  "le faltan datos de" because the rule can't tell "not imported" from
+  "quiet"; it names `missing` accounts and offers the import only for `absent`
+  ones, never for an account whose statement is imported but starts after the
+  3rd or ends early.
+- Mes compares a month only when it is complete, against its mes típico: the
+  median of the complete months before it (up to 12; none = no comparison). An
+  incomplete or running month shows its total with no ▲ / ▼. "Mes a mes" draws
+  every month and marks partial ones (hatched bars, "mes incompleto" on their
+  buttons). The savings verdict ("Mes típico", "N de M meses completos en
+  positivo") uses complete months only, and names the months left out (#244).
 - Transacciones' month picker marks months with rows that aren't complete (a
   hollow dot, "mes incompleto"). It uses every row and today's month, like
   Resumen. Its counts come from `monthRowCounts`, so a caption equals the
   header's "N movimientos" after picking that month.
-- In Resumen's Hogar mode the rows drawn are a subset, but the months and
-  their completeness are about the statements: `buildMonthlyTrendRows` and
-  `categoryChanges` take an optional `coverage` (every row) for
-  `completeMonths`, and the trend's axis comes from it too.
 
 ## What a category id means
 
 A transaction stores a category id string. `resolveCategory(id)`
 (`src/services/categories/category-registry.ts`) is the one answer to "what
-is this category?" for every surface — badge, row icon, filter chips, donut,
-"Mayores comercios", "Qué cambió", Categorías cards, CSV export and totals
+is this category?" for every surface — badge, row icon, filter chips, Resumen's Categorías table,
+"Mayores comercios", Categorías cards, CSV export and totals
 (`isIgnored`). Its `id` always equals `normalizeCategoryId(id)`, the key rows
 are grouped and filtered under, so a label never disagrees with the group it
 labels. `getCategoryDefinitions()` (the pickable list) is built from the same
@@ -745,38 +736,56 @@ clicks equals the sum of the rows it opens. Callers never re-derive it from
 | `sumCountedTotals`                     | Income, expense and net of the counted rows, in the home currency.                                                                                                                  | The Transacciones totals strip (also its Gastos `≈ US$` combined, called with `'USD'`), each month of `buildMonthlyTrendsConverted`, `buildCurrentMonthSummary`                              |
 | `sumCountedExpenseByCurrency`          | Counted expense per native currency, never converted.                                                                                                                               | The Transacciones Gastos line (`US$ … · $U …`, only when both have expense), Hogar tile included                                                                                             |
 
-## Resumen: Todo / Hogar mode
+## Resumen: a year or a month, Hogar | Personal
 
-`Dashboard.tsx` (Resumen) has two modes, kept in the URL as `/?hogar=si`
-(`App.tsx` reads it into `householdMode` and writes it with REPLACE; any other
-value is Todo; the sidebar's Resumen link goes to `/`). Todo is the whole
-page. Hogar is one cut at the top: `householdRows` = the rows whose
-`rowHouseholdView(tx, currentHouseholdRules())` is `household` (counted
-expenses only, so income, ignored rows and split parents are out), found with
-`householdExpenses` (one pass). Every
-memo reads `rows = householdMode ? householdRows : transactions`. The
-category defaults are read at render: nothing subscribes to the category
-store, and the numbers follow a changed default because coming back from
-Categorías remounts the view (as in `useTransactionFiltering`). The map
-changes identity when a default does, so the memos re-run without the rows
-changing.
+`Dashboard.tsx` (Resumen, ADR-0008) shows one period at a time: a year (Año,
+the default) or a month (Mes). It builds one `buildSpendOverview(transactions,
+householdRules, homeCurrency, fxRate, currentMonth)` memo
+(`services/charts/spend-overview.ts`) and every figure on the page reads it.
 
-- The hero's month is always the Todo month: `buildCurrentMonthSummary` takes
-  an optional reference month, so the household summary of a month with no
-  household spend is $0 rather than another month.
+- **What the overview holds.** Per month (`OverviewMonth`): Hogar and Personal
+  spend (`PartSpend`; Personal is every counted expense that is not household,
+  Sin categoría included), income and its uncategorized part, and `complete` /
+  `missing` / `absent` from `monthCoverage` over every row. Per year
+  (`year(y)`): the same summed, the 12 months, the incomplete months and the
+  mes típico. Per month (`month(m)`): its mes típico, its `Change` against it
+  and its category lines.
+- **The mes típico** is the median of the monthly totals over complete months
+  only (a year's, or up to 12 before the month), a complete month without
+  spend counting as 0; Hogar and Personal have their own medians and the
+  parts don't sum to the total's median. With no complete month there is no
+  mes típico and no comparison. `changeAgainst(value, typical, floor)`
+  decides ▲ / ▼ / "≈ como siempre"; the US$ 10 floor (`NOISE_FLOOR_USD`)
+  lives in `category-changes.ts`.
+- **The period** is `ResumenPeriod` (`services/filters/resumen-period.ts`),
+  in the URL as `/?periodo=2025` or `/?periodo=2025-11`. `App.tsx` reads it
+  (`resumenPeriodFromSearch`) and writes it with REPLACE
+  (`resumenPeriodToSearch`); anything unreadable or outside the data reads as
+  the default (the year of the newest complete month, else of the newest
+  month with a counted row) and the default is never written on mount. A
+  stale `/?hogar=si` is ignored. Re-selecting Resumen in the sidebar drops the
+  query (`keepsQueryOnReselect` in `src/routes.ts`: only Transacciones keeps
+  its). A bar of "Mes a mes" opens its month; switching Año to Mes opens the
+  newest complete month.
+- **Drill-throughs** go through one wrapper that adds the period
+  (`toUrlPeriod`: a range for a year, a month for a month; the URL's months
+  are 0-based, `ResumenPeriod`'s are not). The Hogar part opens
+  `household: 'household'`, the Personal part `household: 'not_household'`,
+  and Personal's "sin categoría" line the uncategorized category with
+  `not_household`; a category's total carries no household key. Ingresos
+  opens `type: 'credit'`. The one exception is the Sin categoría nudge: it
+  reads all history and every row (expenses and credits) and opens them
+  without household or period, because it is the to-do, not a figure of the
+  page.
 - An uncategorized row with no choice or merchant rule is not household
-  (ADR-0007), so it is never in the household total. The "Sin categoría" nudge
-  counts all rows in both modes and opens them without the household filter.
-- "Mes a mes" has the same months as Todo's (`coverage` is every row): a
-  month with no household spend is a bar at 0, not a missing month. Which
-  months are complete reads every row too (see "Complete months").
-- The URL token (`hogar` / `si`) lives in `services/filters/url-filters.ts`
-  (`householdModeFromSearch` / `householdModeToSearch`) beside the
-  Transacciones filter's, and `App.tsx` reads it on Resumen and Insights only.
-  Re-selecting Resumen in the sidebar replaces the entry and drops the query
-  (`keepsQueryOnReselect` in `src/routes.ts`: only Transacciones keeps its).
-- Drill-throughs go through one wrapper that adds `household: 'household'`
-  (the "Sin categoría" nudge bypasses the wrapper).
+  (ADR-0007), so it is Personal here, never in the Hogar total.
+- Hogar's category defaults are read at render: nothing subscribes to the
+  category store, and the numbers follow a changed default because coming back
+  from Categorías remounts the view (as in `useTransactionFiltering`); the
+  rules value changes identity when a default does, so the memo re-runs.
+- Insights keeps the Todo / Hogar mode (`/insights?hogar=si`); the token lives
+  in `services/filters/url-filters.ts` (`householdModeFromSearch` /
+  `householdModeToSearch`) and `App.tsx` reads it on Insights only.
 
 ## Merchant key
 
@@ -860,16 +869,15 @@ rules (main; #120) and the current one detect on a Santander CSV or Tatu export
 (`scripts/fixtures/recurring-12mo.csv` is a synthetic 12-month example).
 
 **Category changes** (Insights' `categoryChanges`, #239): the same numbers
-as Resumen's "Qué cambió" card — `categoryChanges` in
+as the old "Qué cambió" card showed (ADR-0008 removed the card) — `categoryChanges` in
 `category-changes.ts`, rounded to cents — so Insights can say a category grew
 or shrank. It follows Resumen's rule exactly: today's month is in progress
 (`InsightInputOptions.now`, default the clock; tests pass it). The hashed
 input holds only results, no date, but it changes when the month rolls over,
 which is right: a new month became complete. `Insights.tsx` rebuilds the input
-when today's month rolls over (as `Dashboard.tsx` does), so the cache reads as
+when today's month rolls over, so the cache reads as
 stale on the 1st even with no data change. Hogar computes them over the
-household rows only, with completeness judged from every row (`coverage`), as
-Resumen's Hogar mode does. The model may quote
+household rows only, with completeness judged from every row (`coverage`). The model may quote
 `current`, `median` and `delta` (`knownAmounts` accepts them; a drop's
 `delta` only without its minus sign, never 0), not `pctChange`. `delta` and
 `pctChange` are computed from the rounded `current` and `median`, so the four

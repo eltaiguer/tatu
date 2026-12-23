@@ -27,7 +27,7 @@ them when present; when missing, carry on without them.
 - `doubt-driven-development` — fresh-context review of money math and
   categorization changes.
 - `frontend-ui-engineering`, `dataviz` — components, layouts, charts and KPI
-  tiles (charts live in `src/components/Dashboard.tsx`).
+  tiles (Resumen's parts live in `src/components/dashboard/`).
 - `source-driven-development` — check a Radix / Recharts / supabase-js /
   Zustand / Vite API against its docs.
 - `claude-api` — Anthropic SDK and model facts.
