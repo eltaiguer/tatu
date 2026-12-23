@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Currency, Transaction } from '../../models'
 import { categoryRules } from '../../test/household-rules'
-import { buildSpendOverview } from './spend-overview'
+import { buildSpendOverview, changeAgainst } from './spend-overview'
 
 let seq = 0
 type Account = 'usd' | 'uyu'
@@ -221,5 +221,259 @@ describe('buildSpendOverview: the months', () => {
     expect(empty.years).toEqual([])
     expect(empty.newestComplete).toBeNull()
     expect(empty.newestCounted).toBeNull()
+  })
+})
+
+const YEAR_MONTHS = ['2026-01', '2026-02', '2026-04', '2026-05']
+
+describe('buildSpendOverview: a year', () => {
+  it('has the twelve months, zeros outside the data', () => {
+    const y = overview().year('2026')
+
+    expect(y.months.map((m) => m.month)).toEqual(
+      Array.from(
+        { length: 12 },
+        (_, i) => `2026-${String(i + 1).padStart(2, '0')}`
+      )
+    )
+    for (const m of y.months.slice(5)) {
+      expect(m.inData).toBe(false)
+      expect(m.spend.total).toBe(0)
+      expect(m.complete).toBe(false)
+    }
+    expect(y.months[0].inData).toBe(true)
+  })
+
+  it('sums the year per part, with income and net', () => {
+    const y = overview().year('2026')
+
+    expect(y.total).toEqual({
+      hogar: 650,
+      personal: 500,
+      total: 1150,
+      personalUncategorized: 30,
+    })
+    expect(y.income).toBe(1010)
+    expect(y.net).toBe(-140)
+  })
+
+  it("takes the mes típico of each part as its own median over the year's complete months", () => {
+    const typical = overview().year('2026').typical!
+
+    expect(typical.months).toEqual(YEAR_MONTHS)
+    expect(typical.hogar).toBe(75)
+    expect(typical.personal).toBe(110)
+    expect(typical.total).toBe(225)
+    expect(typical.net).toBe(-185)
+    // Medians do not add up, on purpose.
+    expect(typical.hogar + typical.personal).not.toBe(typical.total)
+  })
+
+  it('counts a complete month without spend in a part as 0', () => {
+    // May has no Hogar spend: without that 0 the median would be 100.
+    expect(overview().year('2026').typical!.hogar).toBe(75)
+  })
+
+  it('takes the mean of the two middle months for an even count', () => {
+    const rows = [
+      ...anchors('usd', ['2025-11', '2025-12']),
+      row('usd', '2025-11-10', 'restaurants', 100),
+      row('usd', '2025-12-10', 'restaurants', 300),
+    ]
+    const y = overview(rows).year('2025')
+
+    expect(y.typical!.months).toEqual(['2025-11', '2025-12'])
+    expect(y.typical!.total).toBe(200)
+  })
+
+  it('has no mes típico before any complete month, but keeps the totals', () => {
+    const rows = [row('usd', '2026-05-10', 'restaurants', 40)]
+    const y = overview(rows).year('2026')
+
+    expect(y.months[4].complete).toBe(false)
+    expect(y.typical).toBeNull()
+    expect(y.total.total).toBe(40)
+    expect(y.categories).toHaveLength(1)
+    expect(y.categories[0].typical).toBeNull()
+  })
+
+  it("lists the year's incomplete months, oldest first", () => {
+    const y = overview().year('2026')
+
+    expect(y.incomplete.map((m) => m.month)).toEqual(['2026-03'])
+  })
+
+  it('lists each category with its year totals per part and its own median', () => {
+    const y = overview().year('2026')
+
+    expect(y.categories).toEqual([
+      {
+        category: 'groceries',
+        hogar: 650,
+        personal: 0,
+        total: 650,
+        typical: 75,
+      },
+      {
+        category: 'restaurants',
+        hogar: 0,
+        personal: 450,
+        total: 450,
+        typical: 100,
+      },
+      {
+        category: 'uncategorized',
+        hogar: 0,
+        personal: 30,
+        total: 30,
+        typical: 0,
+      },
+      { category: 'personal', hogar: 0, personal: 20, total: 20, typical: 0 },
+    ])
+  })
+
+  it('normalizes category ids, so one category is one line', () => {
+    const rows = [
+      ...fixtureRows(),
+      row('usd', '2026-05-13', ' Restaurants ', 0.5),
+    ]
+    const y = overview(rows).year('2026')
+
+    expect(y.categories).toHaveLength(4)
+    expect(y.categories.find((c) => c.category === 'restaurants')!.total).toBe(
+      450.5
+    )
+  })
+})
+
+describe('buildSpendOverview: a month', () => {
+  it('takes the mes típico over the complete months before it', () => {
+    const m = overview().month('2026-05')
+
+    expect(m.typical!.months).toEqual(['2026-01', '2026-02', '2026-04'])
+    expect(m.typical).toMatchObject({ hogar: 100, personal: 100, total: 250 })
+    expect(m.comparable).toBe(true)
+  })
+
+  it('uses at most the 12 newest complete months before it', () => {
+    const months: string[] = []
+    for (let i = 0; i < 15; i++) {
+      const d = new Date(Date.UTC(2025, i, 1))
+      months.push(d.toISOString().slice(0, 7))
+    }
+    const rows = [
+      ...anchors('usd', months),
+      ...months.map((m, i) =>
+        row('usd', `${m}-10`, 'restaurants', 10 * (i + 1))
+      ),
+    ]
+    const t = overview(rows).month('2026-03').typical!
+
+    expect(t.months).toEqual(months.slice(2, 14))
+    expect(t.total).toBe(85)
+  })
+
+  it('never compares an incomplete month', () => {
+    const m = overview().month('2026-03')
+
+    expect(m.complete).toBe(false)
+    expect(m.comparable).toBe(false)
+    expect(m.change).toBeNull()
+    expect(m.typical!.total).toBe(225)
+    expect(m.categories.length).toBeGreaterThan(0)
+    for (const c of m.categories) expect(c.change).toBeNull()
+  })
+
+  it('compares a complete month with the US$ 10 noise floor', () => {
+    const m = overview().month('2026-05')
+
+    expect(m.change!.total.delta).toBe(-130)
+    expect(m.change!.total.pct).toBeCloseTo(-0.52, 10)
+    expect(m.change!.total.steady).toBe(false)
+    expect(m.change!.hogar).toEqual({ delta: -100, pct: -1, steady: false })
+    expect(changeAgainst(109, 100, 10)).toEqual({
+      delta: 9,
+      pct: 0.09,
+      steady: true,
+    })
+    expect(changeAgainst(20, 5, 10)).toEqual({
+      delta: 15,
+      pct: null,
+      steady: false,
+    })
+  })
+
+  it('lists a category that stopped, at 0, and none with nothing to say', () => {
+    const lines = overview().month('2026-05').categories
+
+    expect(lines.map((c) => c.category)).toEqual([
+      'restaurants',
+      'personal',
+      'groceries',
+    ])
+    expect(lines[0]).toMatchObject({
+      total: 100,
+      typical: 100,
+      change: { delta: 0, pct: 0, steady: true },
+    })
+    expect(lines[1]).toMatchObject({
+      total: 20,
+      typical: 0,
+      change: { delta: 20, pct: null, steady: false },
+    })
+    expect(lines[2]).toMatchObject({
+      total: 0,
+      typical: 100,
+      change: { delta: -100, pct: -1, steady: false },
+    })
+  })
+
+  it('the floor follows the home currency', () => {
+    const withTransport = (may: number) => [
+      ...fixtureRows(),
+      row('usd', '2026-01-20', 'transport', 20),
+      row('usd', '2026-02-20', 'transport', 20),
+      row('usd', '2026-04-20', 'transport', 20),
+      row('usd', '2026-05-20', 'transport', may),
+    ]
+    const line = (may: number, home: Currency) =>
+      overview(withTransport(may), { home })
+        .month('2026-05')
+        .categories.find((c) => c.category === 'transport')!
+
+    // US$ 9 / $U 360 moves: noise. US$ 10 / $U 400 moves: a change.
+    expect(line(29, 'USD').change!.steady).toBe(true)
+    expect(line(30, 'USD').change!.steady).toBe(false)
+    expect(line(29, 'UYU').change!.steady).toBe(true)
+    expect(line(30, 'UYU').change!.steady).toBe(false)
+    expect(line(30, 'UYU').change!.delta).toBe(400)
+  })
+
+  it('has no typical before the first complete month', () => {
+    const m = overview().month('2026-01')
+
+    expect(m.complete).toBe(true)
+    expect(m.typical).toBeNull()
+    expect(m.comparable).toBe(false)
+    expect(m.change).toBeNull()
+  })
+
+  it('returns zeros for a month outside the data', () => {
+    const m = overview().month('2027-02')
+
+    expect(m.inData).toBe(false)
+    expect(m.complete).toBe(false)
+    expect(m.spend.total).toBe(0)
+  })
+
+  it('does not read the clock', () => {
+    const before = overview().month('2026-05')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2030-01-01T12:00:00.000Z'))
+      expect(overview().month('2026-05')).toEqual(before)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
