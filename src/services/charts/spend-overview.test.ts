@@ -314,6 +314,18 @@ describe('buildSpendOverview: a year', () => {
     expect(y.incomplete.map((m) => m.month)).toEqual(['2026-03'])
   })
 
+  it('does not list the running month as incomplete: it is time, not a missing statement', () => {
+    const rows = [
+      ...fixtureRows(),
+      row('usd', '2026-06-05', 'groceries', 10),
+      row('uyu', '2026-06-05', 'restaurants', 400),
+    ]
+    const y = overview(rows).year('2026')
+
+    expect(y.months[5]).toMatchObject({ inData: true, inProgress: true })
+    expect(y.incomplete.map((m) => m.month)).toEqual(['2026-03'])
+  })
+
   it('lists each category with its year totals per part and its own median', () => {
     const y = overview().year('2026')
 
@@ -559,7 +571,14 @@ describe('buildSpendOverview agrees with', () => {
   })
 
   it('the rows Transacciones opens for each figure', () => {
-    const rows = fixtureRows()
+    const rows = [
+      ...fixtureRows(),
+      // A refund under a Hogar category, and a split: neither may drift.
+      row('usd', '2026-02-18', 'groceries', 25, { type: 'credit' }),
+      row('usd', '2026-02-20', 'groceries', 90, { isSplitParent: true }),
+      row('usd', '2026-02-20', 'groceries', 60, { splitParentId: 'p' }),
+      row('usd', '2026-02-20', 'restaurants', 30, { splitParentId: 'p' }),
+    ]
     const o = overview(rows)
     const y = o.year('2026')
     const wholeYear = {

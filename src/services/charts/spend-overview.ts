@@ -1,3 +1,4 @@
+import { Category } from '../../models'
 import type {
   Currency,
   FileType,
@@ -13,7 +14,7 @@ import {
   isCountedIncome,
 } from '../spending/spending-rules'
 import { toMonthKey } from '../../utils/date-utils'
-import { NOISE_FLOOR_USD } from './category-changes'
+import { NOISE_FLOOR_USD, changeAgainst, type Change } from './category-changes'
 import { median } from './chart-data'
 import { monthCoverage } from './complete-months'
 
@@ -42,6 +43,9 @@ import { monthCoverage } from './complete-months'
 // | Category baseline| categoryChanges: median of up to 3 contiguous | month(m).categories[i].typical: median of ≤ 12    | m is the newest complete month with exactly  |
 // |                  | complete months before the newest complete    | complete months before m                          | 3 contiguous complete months before it       |
 // | Noise floor      | NOISE_FLOOR_USD in category-changes.ts        | the same constant                                 | always                                       |
+
+// The noise rule lives in category-changes.ts, once.
+export { changeAgainst, type Change }
 
 export const MAX_TYPICAL_MONTHS = 12
 
@@ -73,12 +77,6 @@ export interface TypicalSpend {
   net: number
 }
 
-export interface Change {
-  delta: number
-  pct: number | null
-  steady: boolean
-}
-
 export interface YearCategoryLine {
   category: string // normalizeCategoryId
   hogar: number
@@ -95,7 +93,7 @@ export interface YearOverview {
   incomeUncategorized: number
   net: number
   typical: TypicalSpend | null
-  incomplete: OverviewMonth[] // inData && !complete, oldest first
+  incomplete: OverviewMonth[] // inData, past and not complete; the running month is time, not a missing statement
   categories: YearCategoryLine[] // total > 0, by total desc then id
 }
 
@@ -124,25 +122,7 @@ export interface SpendOverview {
   month(month: string): MonthOverview
 }
 
-// The change rule `category-changes.ts` uses: a relative change only when the
-// typical value is itself above the noise floor; a move under the floor is
-// steady.
-export function changeAgainst(
-  value: number,
-  typical: number,
-  floor: number
-): Change {
-  const delta = value - typical
-  return {
-    delta,
-    pct: typical >= floor ? delta / typical : null,
-    steady: Math.abs(delta) < floor,
-  }
-}
-
-const UNCATEGORIZED = 'uncategorized'
-
-interface Cut {
+interface PartSums {
   hogar: number
   personal: number
 }
@@ -172,7 +152,7 @@ export function buildSpendOverview(
   const floor = convert(NOISE_FLOOR_USD, 'USD', homeCurrency, fxRate)
 
   // month -> category id -> the Hogar / Personal spend, in the home currency.
-  const byCategory = new Map<string, Map<string, Cut>>()
+  const byCategory = new Map<string, Map<string, PartSums>>()
   const income = new Map<string, { total: number; uncategorized: number }>()
   let newestCounted: string | null = null
   for (const tx of transactions) {
@@ -182,70 +162,73 @@ export function buildSpendOverview(
     const value = convert(tx.amount, tx.currency, homeCurrency, fxRate)
     const category = normalizeCategoryId(tx.category)
     if (isCountedExpense(tx)) {
-      const cats = byCategory.get(month) ?? new Map<string, Cut>()
-      const cut = cats.get(category) ?? { hogar: 0, personal: 0 }
-      if (household.has(tx.id)) cut.hogar += value
-      else cut.personal += value
-      cats.set(category, cut)
+      const cats = byCategory.get(month) ?? new Map<string, PartSums>()
+      const sums = cats.get(category) ?? { hogar: 0, personal: 0 }
+      if (household.has(tx.id)) sums.hogar += value
+      else sums.personal += value
+      cats.set(category, sums)
       byCategory.set(month, cats)
     } else if (isCountedIncome(tx)) {
       const part = income.get(month) ?? { total: 0, uncategorized: 0 }
       part.total += value
-      if (category === UNCATEGORIZED) part.uncategorized += value
+      if (category === Category.Uncategorized) part.uncategorized += value
       income.set(month, part)
     }
   }
 
   const spendOf = (month: string): PartSpend => {
     const spend = emptySpend()
-    for (const [category, cut] of byCategory.get(month) ?? []) {
-      spend.hogar += cut.hogar
-      spend.personal += cut.personal
-      if (category === UNCATEGORIZED)
-        spend.personalUncategorized += cut.personal
+    for (const [category, sums] of byCategory.get(month) ?? []) {
+      spend.hogar += sums.hogar
+      spend.personal += sums.personal
+      if (category === Category.Uncategorized)
+        spend.personalUncategorized += sums.personal
     }
     spend.total = spend.hogar + spend.personal
     return spend
   }
 
   const overviewMonth = (month: string): OverviewMonth => {
-    const c = coverage.find((m) => m.month === month)
+    const covered = coverage.find((m) => m.month === month)
     const spend = spendOf(month)
-    const earned = income.get(month) ?? { total: 0, uncategorized: 0 }
+    const incomeOfMonth = income.get(month) ?? { total: 0, uncategorized: 0 }
     return {
       month,
-      inData: c !== undefined,
+      inData: covered !== undefined,
       spend,
-      income: earned.total,
-      incomeUncategorized: earned.uncategorized,
-      net: earned.total - spend.total,
-      complete: c?.complete ?? false,
+      income: incomeOfMonth.total,
+      incomeUncategorized: incomeOfMonth.uncategorized,
+      net: incomeOfMonth.total - spend.total,
+      complete: covered?.complete ?? false,
       inProgress: month >= currentMonth,
-      missing: c?.missing ?? [],
-      absent: c?.absent ?? [],
+      missing: covered?.missing ?? [],
+      absent: covered?.absent ?? [],
     }
   }
 
-  const months = coverage.map((c) => overviewMonth(c.month))
+  const months = coverage.map((m) => overviewMonth(m.month))
   const completeMonths = months.filter((m) => m.complete)
 
-  const typicalOf = (used: OverviewMonth[]): TypicalSpend | null =>
-    used.length === 0
+  const typicalOf = (windowMonths: OverviewMonth[]): TypicalSpend | null =>
+    windowMonths.length === 0
       ? null
       : {
-          months: used.map((m) => m.month),
-          hogar: median(used.map((m) => m.spend.hogar)),
-          personal: median(used.map((m) => m.spend.personal)),
-          total: median(used.map((m) => m.spend.total)),
-          net: median(used.map((m) => m.net)),
+          months: windowMonths.map((m) => m.month),
+          hogar: median(windowMonths.map((m) => m.spend.hogar)),
+          personal: median(windowMonths.map((m) => m.spend.personal)),
+          total: median(windowMonths.map((m) => m.spend.total)),
+          net: median(windowMonths.map((m) => m.net)),
         }
 
   // One category's own median over the given months (a month without it is 0).
-  const categoryMedian = (category: string, used: OverviewMonth[]): number =>
+  const categoryMedian = (
+    category: string,
+    windowMonths: OverviewMonth[]
+  ): number =>
     median(
-      used.map((m) => {
-        const cut = byCategory.get(m.month)?.get(category)
-        return cut ? cut.hogar + cut.personal : 0
+      windowMonths.map((m) => {
+        const sums = byCategory.get(m.month)?.get(category)
+        return sums ? sums.hogar + sums.personal : 0
       })
     )
 
@@ -262,32 +245,34 @@ export function buildSpendOverview(
         overviewMonth(`${year}-${String(i + 1).padStart(2, '0')}`)
       )
       const total = emptySpend()
-      let earned = 0
-      let earnedUncategorized = 0
-      const lines = new Map<string, Cut>()
+      let yearIncome = 0
+      let yearIncomeUncategorized = 0
+      const lines = new Map<string, PartSums>()
       for (const m of yearMonths) {
         addSpend(total, m.spend)
-        earned += m.income
-        earnedUncategorized += m.incomeUncategorized
-        for (const [category, cut] of byCategory.get(m.month) ?? []) {
+        yearIncome += m.income
+        yearIncomeUncategorized += m.incomeUncategorized
+        for (const [category, sums] of byCategory.get(m.month) ?? []) {
           const line = lines.get(category) ?? { hogar: 0, personal: 0 }
-          line.hogar += cut.hogar
-          line.personal += cut.personal
+          line.hogar += sums.hogar
+          line.personal += sums.personal
           lines.set(category, line)
         }
       }
-      const used = yearMonths.filter((m) => m.complete)
+      const completeInYear = yearMonths.filter((m) => m.complete)
       const categories: YearCategoryLine[] = Array.from(
         lines,
-        ([category, cut]) => ({
+        ([category, sums]) => ({
           category,
-          hogar: cut.hogar,
-          personal: cut.personal,
-          total: cut.hogar + cut.personal,
-          typical: used.length ? categoryMedian(category, used) : null,
+          hogar: sums.hogar,
+          personal: sums.personal,
+          total: sums.hogar + sums.personal,
+          typical: completeInYear.length
+            ? categoryMedian(category, completeInYear)
+            : null,
         })
       )
-        .filter((c) => c.total > 0)
+        .filter((line) => line.total > 0)
         .sort(
           (a, b) => b.total - a.total || a.category.localeCompare(b.category)
         )
@@ -295,42 +280,46 @@ export function buildSpendOverview(
         year,
         months: yearMonths,
         total,
-        income: earned,
-        incomeUncategorized: earnedUncategorized,
-        net: earned - total.total,
-        typical: typicalOf(used),
-        incomplete: yearMonths.filter((m) => m.inData && !m.complete),
+        income: yearIncome,
+        incomeUncategorized: yearIncomeUncategorized,
+        net: yearIncome - total.total,
+        typical: typicalOf(completeInYear),
+        incomplete: yearMonths.filter(
+          (m) => m.inData && !m.complete && !m.inProgress
+        ),
         categories,
       }
     },
 
     month(month) {
       const base = overviewMonth(month)
-      const used = completeMonths
+      const windowOfMonth = completeMonths
         .filter((m) => m.month < month)
         .slice(-MAX_TYPICAL_MONTHS)
-      const typical = typicalOf(used)
+      const typical = typicalOf(windowOfMonth)
       const comparable = base.complete && typical !== null
 
       const ids = new Set<string>(byCategory.get(month)?.keys() ?? [])
-      for (const m of used) {
+      for (const m of windowOfMonth) {
         for (const category of byCategory.get(m.month)?.keys() ?? []) {
           ids.add(category)
         }
       }
       const categories: MonthCategoryLine[] = []
       for (const category of ids) {
-        const cut = byCategory.get(month)?.get(category) ?? {
+        const sums = byCategory.get(month)?.get(category) ?? {
           hogar: 0,
           personal: 0,
         }
-        const lineTotal = cut.hogar + cut.personal
-        const lineTypical = used.length ? categoryMedian(category, used) : null
+        const lineTotal = sums.hogar + sums.personal
+        const lineTypical = windowOfMonth.length
+          ? categoryMedian(category, windowOfMonth)
+          : null
         if (!(lineTotal > 0) && !((lineTypical ?? 0) > 0)) continue
         categories.push({
           category,
-          hogar: cut.hogar,
-          personal: cut.personal,
+          hogar: sums.hogar,
+          personal: sums.personal,
           total: lineTotal,
           typical: lineTypical,
           change:

@@ -659,7 +659,7 @@ within 3 days of its end.
   `completeMonths` is derived from it.
 - "Qué cambió" (`categoryChanges`) and Insights' `categoryChanges` compare
   only complete months.
-- `buildSpendOverview` (#315) takes `complete`, `missing` and `absent` from `monthCoverage` over every row; its mes típico is the median over complete months only (a year's, or up to 12 before a month), a complete month without spend counting as 0, and none before the first complete month. Its Hogar median equals `typicalMonth`'s and its category medians equal `categoryChanges`' when the months are the same (`spend-overview.test.ts`).
+- `buildSpendOverview` (#315) takes `complete`, `missing` and `absent` from `monthCoverage` over every row; its mes típico is the median over complete months only (a year's, or up to 12 before a month), a complete month without spend counting as 0, and none before the first complete month. Its Hogar median equals `typicalMonth`'s and its category medians equal `categoryChanges`' when the months are the same (`spend-overview.test.ts`); the one difference is that today's "Un mes típico del hogar" card skips complete months whose only rows are ignored (transfers), while the spend overview counts them as 0.
 - When "Qué cambió" can't compare (fewer than 3 complete months in a row),
   Resumen shows no card: the hero carries `ComparisonHint`, "Comparaciones
   mes a mes: a partir de 3 meses completos seguidos (tenés N)", N being the run of
