@@ -1,4 +1,4 @@
-import type { Transaction } from '../../models'
+import type { Currency, Transaction } from '../../models'
 import type {
   CategorySnapshot,
   ForgetResult,
@@ -16,7 +16,7 @@ interface BaseTransactionsProps {
   // Called with the serialized filter state whenever it changes, so the
   // parent can keep the URL in sync.
   onFiltersChange?: (search: string) => void
-  homeCurrency?: string
+  homeCurrency?: Currency
   fxRate?: number
   // Mutation handlers reject on failure and resolve with what changed; the
   // component only reports success after they resolve.

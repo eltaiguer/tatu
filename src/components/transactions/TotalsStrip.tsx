@@ -117,7 +117,7 @@ export function TotalsStrip({
   household = 'all',
 }: {
   rows: Transaction[]
-  homeCurrency: string
+  homeCurrency: Currency
   fxRate: number
   // The rules the Hogar filter used (`useHouseholdRules`).
   householdRules: HouseholdRules
@@ -125,7 +125,7 @@ export function TotalsStrip({
   // expenses already, so there is no income or balance to show.
   household?: HouseholdFilter
 }) {
-  const cur = homeCurrency as Currency
+  const cur = homeCurrency
   const totals = useMemo(
     () => sumCountedTotals(rows, cur, fxRate),
     [rows, cur, fxRate]
@@ -152,7 +152,7 @@ export function TotalsStrip({
     return (
       <StatStrip label="Totales del período">
         <StatTile
-          className="col-span-full"
+          single
           label={personal ? PERSONAL_EXPENSES_LABEL : HOGAR_EXPENSES_LABEL}
           swatch={personal ? PERSONAL_COLOR : HOGAR_COLOR}
           figure={

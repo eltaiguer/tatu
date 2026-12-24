@@ -69,17 +69,17 @@ export function StatTile({
   figure,
   sub,
   swatch,
-  className,
+  single = false,
 }: {
   label: string
   figure: ReactNode
   sub?: ReactNode
   swatch?: string
-  // E.g. `col-span-full`, for a strip of one tile.
-  className?: string
+  // The only tile of its strip: spans every column, at every width.
+  single?: boolean
 }) {
   return (
-    <div className={cn(STAT_TILE_CLASS, className)}>
+    <div className={cn(STAT_TILE_CLASS, single && 'col-span-full')}>
       <div className="flex items-center gap-2 text-small font-semibold text-muted-foreground">
         {swatch && (
           <span
