@@ -39,7 +39,7 @@ function DashboardSkeleton({ resumenScale }: { resumenScale: ResumenScale }) {
     <div className="space-y-4">
       <GastosBandSkeleton actions={RESUMEN_ACTIONS} />
 
-      <div className="space-y-6 pt-6">
+      <div className="space-y-6">
         {/* The rate line (FxLine) the loaded page opens with. */}
         <Skeleton className="h-8 w-72 rounded-md" />
         <div data-testid="stat-strip-skeleton" className={PANEL_CHROME_CLASS}>
