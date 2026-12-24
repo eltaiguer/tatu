@@ -37,7 +37,7 @@ function AccountCardSkeleton() {
 function DashboardSkeleton() {
   return (
     <div className="space-y-4">
-      <PageHeaderSkeleton action tabs />
+      <GastosBandSkeleton actions={RESUMEN_ACTIONS} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <AccountCardSkeleton />
@@ -92,7 +92,7 @@ function DashboardSkeleton() {
 export function TransactionTableSkeleton({ rows = 8 }: { rows?: number }) {
   return (
     <div className="space-y-6">
-      <PageHeaderSkeleton action tabs />
+      <GastosBandSkeleton actions={MOVIMIENTOS_ACTIONS} />
 
       {/* One card: the filters head the movements, as in the view. */}
       <Card className="overflow-hidden gap-0">
@@ -159,26 +159,53 @@ export function TransactionTableSkeleton({ rows = 8 }: { rows?: number }) {
   )
 }
 
+// The Gastos band (both tabs) as the loaded views draw it: the title row, the
+// actions (wrapping the way the real ones do, so the band is as tall loading
+// as loaded at every width) and the two tabs (own last row below xl, right
+// after the title from xl). `actions`: the sizes (w, h) of the real action
+// controls of the tab being loaded.
+function GastosBandSkeleton({ actions }: { actions: [number, number][] }) {
+  return (
+    <div className={cn(BAND_CLASS, 'items-stretch')}>
+      <div className="flex h-[65px] items-center">
+        <Skeleton className="h-7 w-24" />
+      </div>
+      <div className="order-last flex h-[52px] w-full items-center gap-5 xl:order-none xl:h-auto xl:w-auto">
+        <Skeleton data-testid="tab-skeleton" className="h-4 w-20" />
+        <Skeleton data-testid="tab-skeleton" className="h-4 w-24" />
+      </div>
+      <div className="ml-auto flex flex-wrap items-center gap-2.5 py-3">
+        {actions.map(([w, h], i) => (
+          <Skeleton
+            key={i}
+            className="rounded-md"
+            style={{ width: w, height: h }}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// Resumen's actions (the Año | Mes switch, the period steps, Importar) and
+// Movimientos' (the month picker, Exportar, Importar).
+const RESUMEN_ACTIONS: [number, number][] = [
+  [111, 37],
+  [199, 30],
+  [91, 30],
+]
+const MOVIMIENTOS_ACTIONS: [number, number][] = [
+  [254, 23],
+  [94, 30],
+  [91, 30],
+]
+
 // The header band as the loaded views draw it (same box, hairline and 24px
 // below), with a title bar and optionally an action.
-// `tabs`: the Gastos band's two tabs, placed like the loaded ones (own last
-// row below xl, after the title from xl).
-function PageHeaderSkeleton({
-  action = false,
-  tabs = false,
-}: {
-  action?: boolean
-  tabs?: boolean
-}) {
+function PageHeaderSkeleton({ action = false }: { action?: boolean }) {
   return (
     <div className={cn(BAND_CLASS, 'min-h-[65px] items-center')}>
       <Skeleton className="h-7 w-48" />
-      {tabs && (
-        <div className="order-last flex h-[var(--tabs-h,54px)] w-full items-center gap-5 xl:order-none xl:w-auto">
-          <Skeleton data-testid="tab-skeleton" className="h-4 w-20" />
-          <Skeleton data-testid="tab-skeleton" className="h-4 w-24" />
-        </div>
-      )}
       {action && <Skeleton className="ml-auto h-8 w-28 rounded-md" />}
     </div>
   )
