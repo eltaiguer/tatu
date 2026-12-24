@@ -24,6 +24,9 @@ export function getPeriodLabel(period: UrlPeriod): string {
   if (period.mode === 'recent') return `Últimos ${period.n} meses`
   if (period.mode === 'all') return 'Todo el período'
   if (period.mode === 'range') {
+    // Exactly one calendar year (what Resumen's Año carries over): its year.
+    const year = period.from.match(/^(\d{4})-01-01$/)?.[1]
+    if (year && period.to === `${year}-12-31`) return year
     const f = period.from
       ? period.from.slice(8) + '/' + period.from.slice(5, 7)
       : '…'
