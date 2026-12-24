@@ -16,7 +16,7 @@ export interface ImportSummary {
   /** Stored rows whose garbled description this import repaired (#192). */
   repaired: number
   fileType: FileType
-  // The month "Ver transacciones" opens: the newest new row's, or the file's
+  // The month "Ver movimientos" opens: the newest new row's, or the file's
   // newest when nothing was new.
   month: { y: number; m: number } | null
   // What the file covered, whatever was new (null: no rows).
@@ -224,7 +224,7 @@ export function ImportSummaryPanel({
     onViewTransactions && link && toReviewTotal > 0 && linkCount > 0
       ? () => onViewTransactions(link)
       : undefined
-  // "Ver transacciones" opens the newest month among the files that added
+  // "Ver movimientos" opens the newest month among the files that added
   // rows; only when nothing was new, among all of them.
   const monthSources = imported.some(({ summary }) => summary.added > 0)
     ? imported.filter(({ summary }) => summary.added > 0)
@@ -353,7 +353,7 @@ export function ImportSummaryPanel({
               onClick={viewAction}
               variant={nothingNew || reviewAction ? 'outline' : 'default'}
             >
-              Ver transacciones
+              Ver movimientos
             </Button>
           )}
           {reviewAction && (

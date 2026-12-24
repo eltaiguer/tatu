@@ -185,16 +185,16 @@ describe('Insights', () => {
     expect(screen.queryByText(/desactualizados/)).not.toBeInTheDocument()
   })
 
-  it('navigates to Transactions filtered by category when "Ver transacciones" is clicked', async () => {
+  it('navigates to Transactions filtered by category when "Ver movimientos" is clicked', async () => {
     cacheInsights({ stale: false })
     const onNavigateToTransactions = vi.fn()
 
     renderInsights({ onNavigateToTransactions })
 
     await waitFor(() =>
-      expect(screen.getByText('Ver transacciones →')).toBeInTheDocument()
+      expect(screen.getByText('Ver movimientos →')).toBeInTheDocument()
     )
-    fireEvent.click(screen.getByText('Ver transacciones →'))
+    fireEvent.click(screen.getByText('Ver movimientos →'))
 
     expect(onNavigateToTransactions).toHaveBeenCalledWith({
       category: Category.Restaurants,
@@ -414,7 +414,7 @@ describe('Insights', () => {
       const onNavigateToTransactions = vi.fn()
       renderInsights({ transactions: rows, onNavigateToTransactions })
 
-      fireEvent.click(await screen.findByText('Ver transacciones →'))
+      fireEvent.click(await screen.findByText('Ver movimientos →'))
 
       expect(onNavigateToTransactions).toHaveBeenCalledWith({
         merchant: merchantKeyOf(netflixRows[0]),

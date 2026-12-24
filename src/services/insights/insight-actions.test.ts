@@ -74,7 +74,7 @@ describe('insightActions: the drill', () => {
       netflix
     )
     expect(drill).toEqual({
-      label: 'Ver transacciones →',
+      label: 'Ver movimientos →',
       filter: { category: Category.Restaurants },
     })
   })
@@ -94,7 +94,7 @@ describe('insightActions: the drill', () => {
   it('links a merchant-only insight by the exact merchant key, debits only', () => {
     const { drill } = actionsFor(insight({ merchant: netflixLabel }), netflix)
     expect(drill).toEqual({
-      label: 'Ver transacciones →',
+      label: 'Ver movimientos →',
       filter: { merchant: netflixKey, type: 'debit' },
     })
   })
@@ -188,7 +188,7 @@ describe('insightActions: the drill', () => {
       const usd = tx({ id: 'u2', amount: 405 })
       const { drill } = actionsFor(anomaly, [...netflix, uyu, usd])
       expect(drill).toEqual({
-        label: 'Ver transacciones →',
+        label: 'Ver movimientos →',
         filter: { merchant: netflixKey, type: 'debit' },
       })
     })
@@ -231,7 +231,7 @@ describe('insightActions: the drill', () => {
 
     it('falls back to the plain link when none is left', () => {
       expect(actionsFor(card, netflix).drill).toEqual({
-        label: 'Ver transacciones →',
+        label: 'Ver movimientos →',
         filter: { category: unc },
       })
     })

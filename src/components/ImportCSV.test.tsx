@@ -624,7 +624,7 @@ describe('ImportCSV', () => {
     expect(summaryLine('1 nueva')).toBeInTheDocument()
     expect(summaryLine('2 duplicadas omitidas')).toBeInTheDocument()
     expect(importer).toHaveBeenCalledTimes(1)
-    // Navigating is the user's choice ("Ver transacciones"), never automatic.
+    // Navigating is the user's choice ("Ver movimientos"), never automatic.
     expect(onViewTransactions).not.toHaveBeenCalled()
   })
 
@@ -851,7 +851,7 @@ describe('ImportCSV', () => {
       expect(toastMock.success).not.toHaveBeenCalled()
     })
 
-    it('"Ver transacciones" goes to the month the import names', async () => {
+    it('"Ver movimientos" goes to the month the import names', async () => {
       const user = userEvent.setup()
       const onViewTransactions = vi.fn()
       render(
@@ -867,7 +867,7 @@ describe('ImportCSV', () => {
 
       await importFile(user)
       await user.click(
-        await screen.findByRole('button', { name: 'Ver transacciones' })
+        await screen.findByRole('button', { name: 'Ver movimientos' })
       )
 
       expect(onViewTransactions).toHaveBeenCalledTimes(1)
@@ -905,9 +905,7 @@ describe('ImportCSV', () => {
       expect(summaryLines()).toEqual(['0 nuevas', '2 duplicadas omitidas'])
 
       // Still lets the user look at the file's month.
-      await user.click(
-        screen.getByRole('button', { name: 'Ver transacciones' })
-      )
+      await user.click(screen.getByRole('button', { name: 'Ver movimientos' }))
       expect(onViewTransactions).toHaveBeenCalledWith({
         period: { mode: 'month', y: 2025, m: 10 },
       })
@@ -952,7 +950,7 @@ describe('ImportCSV', () => {
 
       expect(await screen.findByText('No se pudo importar')).toBeInTheDocument()
       expect(
-        screen.queryByRole('button', { name: 'Ver transacciones' })
+        screen.queryByRole('button', { name: 'Ver movimientos' })
       ).not.toBeInTheDocument()
       expect(onViewTransactions).not.toHaveBeenCalled()
       expect(errorSpy).toHaveBeenCalledWith('import failed:', expect.any(Error))
@@ -1065,7 +1063,7 @@ describe('ImportCSV', () => {
         await screen.findByRole('button', { name: 'Revisar 1 movimiento' })
       ).toBeInTheDocument()
       expect(
-        screen.getByRole('button', { name: 'Ver transacciones' })
+        screen.getByRole('button', { name: 'Ver movimientos' })
       ).toBeInTheDocument()
       expect(
         screen.getByRole('button', { name: 'Importar otro archivo' })
@@ -1088,7 +1086,7 @@ describe('ImportCSV', () => {
       )
       expect(screen.queryByRole('button', { name: /^Revisar/ })).toBeNull()
       expect(
-        screen.getByRole('button', { name: 'Ver transacciones' })
+        screen.getByRole('button', { name: 'Ver movimientos' })
       ).toBeInTheDocument()
     })
 
@@ -1502,7 +1500,7 @@ describe('ImportCSV', () => {
       })
     })
 
-    it('opens the newest month among the files with "Ver transacciones"', async () => {
+    it('opens the newest month among the files with "Ver movimientos"', async () => {
       const user = userEvent.setup()
       const onViewTransactions = vi.fn()
       const importer = byName({
@@ -1521,7 +1519,7 @@ describe('ImportCSV', () => {
 
       pickMany()
       await user.click(
-        await screen.findByRole('button', { name: 'Ver transacciones' })
+        await screen.findByRole('button', { name: 'Ver movimientos' })
       )
 
       expect(onViewTransactions).toHaveBeenCalledWith({
@@ -1759,7 +1757,7 @@ describe('ImportCSV', () => {
 
       pickMany(['card.csv', 'usd.csv'])
       await user.click(
-        await screen.findByRole('button', { name: 'Ver transacciones' })
+        await screen.findByRole('button', { name: 'Ver movimientos' })
       )
 
       expect(onViewTransactions).toHaveBeenCalledWith({
@@ -1784,7 +1782,7 @@ describe('ImportCSV', () => {
 
       pickMany(['card.csv', 'usd.csv'])
       await user.click(
-        await screen.findByRole('button', { name: 'Ver transacciones' })
+        await screen.findByRole('button', { name: 'Ver movimientos' })
       )
 
       expect(onViewTransactions).toHaveBeenCalledWith({
@@ -1932,9 +1930,7 @@ describe('ImportCSV', () => {
       expect(screen.getAllByText('Cuenta $U')).toHaveLength(2)
       expect(repo.rows()).toHaveLength(13)
 
-      await user.click(
-        screen.getByRole('button', { name: 'Ver transacciones' })
-      )
+      await user.click(screen.getByRole('button', { name: 'Ver movimientos' }))
       expect(onViewTransactions).toHaveBeenCalledWith({
         period: { mode: 'month', y: 2025, m: 10 },
       })

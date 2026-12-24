@@ -52,7 +52,7 @@ interface ImportCSVProps {
    * them, live, never in the import's own result (#275).
    */
   transactions: Transaction[]
-  /** "Ver transacciones" on the summary; the import itself never navigates. */
+  /** "Ver movimientos" on the summary; the import itself never navigates. */
   onViewTransactions?: (filter: TransactionsFilter) => void
   /**
    * Imports the picked file (`importStatement`, bound to the signed-in user).

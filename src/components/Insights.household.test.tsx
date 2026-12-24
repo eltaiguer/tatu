@@ -408,7 +408,7 @@ describe('Insights: Todo / Hogar mode', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Generar/ }))
     await screen.findByText('Súper domina el hogar')
 
-    fireEvent.click(screen.getByRole('button', { name: /Ver transacciones/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Ver movimientos/ }))
 
     expect(navigations).toEqual([
       { category: Category.Groceries, household: 'household' },
@@ -421,7 +421,7 @@ describe('Insights: Todo / Hogar mode', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Generar/ }))
     await screen.findByText('Restaurantes pesa')
 
-    fireEvent.click(screen.getByRole('button', { name: /Ver transacciones/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Ver movimientos/ }))
 
     expect(navigations).toEqual([{ category: Category.Restaurants }])
   })

@@ -208,7 +208,7 @@ describe('App', () => {
     await waitFor(() => expect(opener).toHaveFocus())
   })
 
-  it('keeps the import dialog open on a summary until the user picks "Ver transacciones" (#202)', async () => {
+  it('keeps the import dialog open on a summary until the user picks "Ver movimientos" (#202)', async () => {
     const user = userEvent.setup()
     renderApp()
     const opener = await screen.findByRole('button', {
@@ -230,7 +230,7 @@ describe('App', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(currentUrl()).toBe('/')
 
-    await user.click(screen.getByRole('button', { name: 'Ver transacciones' }))
+    await user.click(screen.getByRole('button', { name: 'Ver movimientos' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     // The imported month, through the same link Resumen's drill-throughs use.
@@ -342,12 +342,10 @@ describe('App', () => {
       )
     })
 
-    it('"Ver transacciones" lands on the new month', async () => {
+    it('"Ver movimientos" lands on the new month', async () => {
       const user = userEvent.setup()
       await importFromTransacciones(user)
-      await user.click(
-        screen.getByRole('button', { name: 'Ver transacciones' })
-      )
+      await user.click(screen.getByRole('button', { name: 'Ver movimientos' }))
 
       await waitFor(() =>
         expect(currentUrl()).toBe('/transacciones?periodo=2025-11')
