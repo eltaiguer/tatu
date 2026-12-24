@@ -5,6 +5,8 @@ import {
   Tag,
   Settings,
   Upload,
+  Moon,
+  Sun,
   LogOut,
 } from 'lucide-react'
 import type { AuthSession } from '../services/auth/auth-port'
@@ -31,7 +33,11 @@ interface NavGroup {
 interface AppSidebarProps {
   view: View
   onNavigate: (v: View) => void
+  // Whether the screen is dark now; the switch offers the other theme.
+  // Interim: leaves with commit 3, when Importar moves to the page headers.
   onImport: () => void
+  isDark: boolean
+  onToggleTheme: () => void
   onSignOut: () => void
   session: AuthSession | null
   // Transactions without a category (shown as a badge on Transacciones).
@@ -44,7 +50,7 @@ interface SidebarInnerProps extends AppSidebarProps {
 }
 
 // Keyboard focus: a brand ring offset from the sidebar surface so it reads on
-// the filled Importar button and the tinted active item alike.
+// the tinted active item and the plain buttons alike.
 const FOCUS_RING =
   // outline-hidden, not outline-none: a transparent outline that forced-colors
   // (high-contrast) mode turns visible, since it drops box-shadow rings.
@@ -83,6 +89,8 @@ export function SidebarInner({
   view,
   onNavigate,
   onImport,
+  isDark,
+  onToggleTheme,
   onSignOut,
   session,
   uncategorizedCount,
@@ -91,7 +99,7 @@ export function SidebarInner({
 }: SidebarInnerProps) {
   const groups: NavGroup[] = [
     {
-      label: 'General',
+      label: 'Analizar',
       items: [
         { id: 'overview', label: 'Resumen', icon: Home },
         {
@@ -105,13 +113,72 @@ export function SidebarInner({
       ],
     },
     {
-      label: 'Gestión',
-      items: [
-        { id: 'categories', label: 'Categorías', icon: Tag },
-        { id: 'settings', label: 'Configuración', icon: Settings },
-      ],
+      label: 'Gestionar',
+      items: [{ id: 'categories', label: 'Categorías', icon: Tag }],
     },
   ]
+  const settingsGroup: NavGroup = {
+    label: 'Ajustes',
+    items: [{ id: 'settings', label: 'Configuración', icon: Settings }],
+  }
+
+  const renderGroup = (group: NavGroup, className = 'mt-[22px]') => (
+    <nav key={group.label} className={className} aria-label={group.label}>
+      <div className="px-[10px] pt-0 pb-[6px] text-[12px] font-semibold text-[var(--text-faint)]">
+        {group.label}
+      </div>
+      {group.items.map((item, i) => {
+        const Icon = item.icon
+        const isActive = view === item.id
+        return (
+          <button
+            key={item.id}
+            onClick={() => {
+              onNavigate(item.id)
+              onClose?.()
+            }}
+            aria-current={isActive ? 'page' : undefined}
+            className={`relative flex w-full cursor-pointer items-center gap-[11px] rounded-[var(--radius-sm)] border-none px-[10px] py-[9px] text-left font-[family-name:var(--font-sans)] text-[14px] [transition:background_0.13s,color_0.13s] ${FOCUS_RING} ${
+              isActive
+                ? 'bg-brand-soft font-semibold text-brand-text'
+                : 'font-medium text-text-muted hover:bg-surface-2 hover:text-text'
+            } ${i > 0 ? 'mt-[2px]' : 'mt-0'}`}
+          >
+            {isActive && (
+              <span
+                aria-hidden="true"
+                className="absolute top-[50%] left-[-16px] h-[20px] w-[3px] rounded-[0_3px_3px_0] bg-[var(--brand)] [transform:translateY(-50%)]"
+              />
+            )}
+            <span aria-hidden="true">
+              <Icon size={17} strokeWidth={isActive ? 2.2 : 1.8} />
+            </span>
+            <span className="flex-1">{item.label}</span>
+            {item.count != null && (
+              <span
+                aria-hidden="true"
+                title={item.countTitle}
+                className={`rounded-[999px] px-[7px] py-[1px] font-[family-name:var(--font-mono)] text-[11px] ${
+                  isActive
+                    ? 'text-[var(--brand-text)]'
+                    : 'text-[var(--text-faint)]'
+                }`}
+                // Inline: the CSS minifier rewrites oklch(1 0 0 / 0.35)
+                // as #ffffff59 (alpha 0.349), not a byte-identical color.
+                style={{
+                  background: isActive
+                    ? 'oklch(1 0 0 / 0.35)'
+                    : 'var(--surface-2)',
+                }}
+              >
+                {item.count}
+              </span>
+            )}
+          </button>
+        )
+      })}
+    </nav>
+  )
 
   const userEmail = session?.user?.email ?? ''
   const userName =
@@ -124,17 +191,12 @@ export function SidebarInner({
       {/* Brand row */}
       <div className="flex items-center gap-[11px] px-[8px] pt-[4px] pb-[22px]">
         <BrandMark />
-        <div>
-          <div className="font-[family-name:var(--font-display)] text-[22px] leading-[1.1] font-semibold tracking-[-0.02em]">
-            Tatú
-          </div>
-          <div className="text-[11px] font-semibold tracking-[0.04em] text-[var(--text-faint)] uppercase">
-            Gastos · Uruguay
-          </div>
+        <div className="font-[family-name:var(--font-display)] text-[19px] leading-[1.1] font-semibold tracking-[-0.02em]">
+          Tatú
         </div>
       </div>
 
-      {/* Import button */}
+      {/* Import button (interim, see props) */}
       <button
         onClick={() => {
           onImport()
@@ -148,67 +210,28 @@ export function SidebarInner({
         Importar
       </button>
 
-      {/* Nav groups */}
-      {groups.map((group) => (
-        <nav key={group.label} className="mt-[22px]" aria-label={group.label}>
-          <div className="px-[10px] pt-0 pb-[8px] text-[11px] font-bold tracking-[0.09em] text-[var(--text-faint)] uppercase">
-            {group.label}
-          </div>
-          {group.items.map((item, i) => {
-            const Icon = item.icon
-            const isActive = view === item.id
-            return (
-              <button
-                key={item.id}
-                onClick={() => {
-                  onNavigate(item.id)
-                  onClose?.()
-                }}
-                aria-current={isActive ? 'page' : undefined}
-                className={`relative flex w-full cursor-pointer items-center gap-[11px] rounded-[var(--radius-sm)] border-none px-[10px] py-[9px] text-left font-[family-name:var(--font-sans)] text-[14px] [transition:background_0.13s,color_0.13s] ${FOCUS_RING} ${
-                  isActive
-                    ? 'bg-brand-soft font-semibold text-brand-text'
-                    : 'font-medium text-text-muted hover:bg-surface-2 hover:text-text'
-                } ${i > 0 ? 'mt-[2px]' : 'mt-0'}`}
-              >
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-[50%] left-[-16px] h-[20px] w-[3px] rounded-[0_3px_3px_0] bg-[var(--brand)] [transform:translateY(-50%)]"
-                  />
-                )}
-                <span aria-hidden="true">
-                  <Icon size={17} strokeWidth={isActive ? 2.2 : 1.8} />
-                </span>
-                <span className="flex-1">{item.label}</span>
-                {item.count != null && (
-                  <span
-                    aria-hidden="true"
-                    title={item.countTitle}
-                    className={`rounded-[999px] px-[7px] py-[1px] font-[family-name:var(--font-mono)] text-[11px] ${
-                      isActive
-                        ? 'text-[var(--brand-text)]'
-                        : 'text-[var(--text-faint)]'
-                    }`}
-                    // Inline: the CSS minifier rewrites oklch(1 0 0 / 0.35)
-                    // as #ffffff59 (alpha 0.349), not a byte-identical color.
-                    style={{
-                      background: isActive
-                        ? 'oklch(1 0 0 / 0.35)'
-                        : 'var(--surface-2)',
-                    }}
-                  >
-                    {item.count}
-                  </span>
-                )}
-              </button>
-            )
-          })}
-        </nav>
-      ))}
+      {groups.map((group) => renderGroup(group))}
+
+      {/* Pinned at the bottom: theme switch, Ajustes, then the user row. */}
+      <div className="mt-auto pt-[16px]">
+        <button
+          onClick={onToggleTheme}
+          className={`flex w-full cursor-pointer items-center gap-[11px] rounded-[var(--radius-sm)] border-none bg-transparent px-[10px] py-[9px] text-left font-[family-name:var(--font-sans)] text-[14px] font-medium text-text-muted [transition:background_0.13s,color_0.13s] hover:bg-surface-2 hover:text-text ${FOCUS_RING}`}
+        >
+          <span aria-hidden="true">
+            {isDark ? (
+              <Sun size={17} strokeWidth={1.8} />
+            ) : (
+              <Moon size={17} strokeWidth={1.8} />
+            )}
+          </span>
+          {isDark ? 'Tema claro' : 'Tema oscuro'}
+        </button>
+        {renderGroup(settingsGroup, 'mt-[10px]')}
+      </div>
 
       {/* Footer user row: flat under a hairline, not a box (one surface). */}
-      <div className="mt-auto pt-[16px]">
+      <div className="pt-[10px]">
         <div className="flex items-center gap-[10px] border-t px-[10px] pt-[14px]">
           <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[8px] bg-[var(--accent-soft)] text-[13px] font-bold text-[var(--accent)]">
             {avatarInitial}
@@ -241,7 +264,7 @@ export function SidebarInner({
 
 export function AppSidebar(props: AppSidebarProps) {
   return (
-    <aside className="fixed inset-[0_auto_0_0] z-40 hidden w-[var(--sidebar-w,252px)] border-r border-r-[var(--border)] bg-[var(--surface)] md:block">
+    <aside className="fixed inset-[0_auto_0_0] z-40 hidden w-[var(--sidebar-w,220px)] border-r border-r-[var(--border)] bg-[var(--surface)] md:block">
       <SidebarInner {...props} />
     </aside>
   )

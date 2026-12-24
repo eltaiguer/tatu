@@ -612,6 +612,27 @@ describe('App', () => {
     )
   })
 
+  it('switches the theme from the sidebar and Configuración follows', async () => {
+    renderApp()
+    fireEvent.click(await screen.findByRole('button', { name: 'Tema oscuro' }))
+
+    await waitFor(() =>
+      expect(document.documentElement.classList.contains('dark')).toBe(true)
+    )
+    expect(
+      screen.getByRole('button', { name: 'Tema claro' })
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Configuración' }))
+    expect(await screen.findByRole('radio', { name: 'Oscuro' })).toBeChecked()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tema claro' }))
+    await waitFor(() =>
+      expect(document.documentElement.classList.contains('dark')).toBe(false)
+    )
+    expect(screen.getByRole('radio', { name: 'Claro' })).toBeChecked()
+  })
+
   it('sidebar nav items are visible and functional', async () => {
     renderApp()
     await waitFor(() =>

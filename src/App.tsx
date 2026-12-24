@@ -244,6 +244,7 @@ function App({ auth, createRepository }: AppProps) {
     status: syncStatus,
     refetch,
     theme,
+    isDark,
     setTheme,
     preferredCurrency,
     setPreferredCurrency,
@@ -261,6 +262,13 @@ function App({ auth, createRepository }: AppProps) {
     paused: authMode === 'reset' || leaving,
     onHydrateStart: clearMessagesForLoad,
   })
+
+  // The sidebar switch offers the opposite of what is showing, whatever the
+  // saved choice (even 'auto').
+  const toggleTheme = useCallback(
+    () => setTheme(isDark ? 'light' : 'dark'),
+    [isDark, setTheme]
+  )
 
   // Signs out and goes back to the sign-in screen. If the request fails but
   // the session is gone from this device, leave anyway and say the server
@@ -417,6 +425,8 @@ function App({ auth, createRepository }: AppProps) {
         view={currentView}
         onNavigate={(v) => go(v)}
         onImport={() => setImportOpen(true)}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
         onSignOut={() => {
           void handleSignOut()
         }}
@@ -445,6 +455,8 @@ function App({ auth, createRepository }: AppProps) {
               setImportOpen(true)
               setMobileMenuOpen(false)
             }}
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
             onSignOut={() => {
               void handleSignOut()
               setMobileMenuOpen(false)
@@ -460,7 +472,7 @@ function App({ auth, createRepository }: AppProps) {
       <main
         id="main"
         tabIndex={-1}
-        className="ml-[var(--sidebar-w,252px)] min-w-0 flex-1 outline-none"
+        className="ml-[var(--sidebar-w,220px)] min-w-0 flex-1 outline-none"
       >
         {/* Mobile sticky header */}
         <header className="md:hidden sticky top-0 z-40 flex items-center gap-3 h-[56px] px-[16px] py-0 bg-[var(--surface)] border-b border-b-[var(--border)]">
