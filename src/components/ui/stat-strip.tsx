@@ -1,5 +1,6 @@
 import { Children, useId, type CSSProperties, type ReactNode } from 'react'
 import { PANEL_CHROME_CLASS } from './panel'
+import { cn } from './utils'
 
 // A row of figures in one panel: tiles side by side, split by hairlines, with
 // an optional footer under them (e.g. a share bar). Wraps to 2 columns below
@@ -68,14 +69,17 @@ export function StatTile({
   figure,
   sub,
   swatch,
+  className,
 }: {
   label: string
   figure: ReactNode
   sub?: ReactNode
   swatch?: string
+  // E.g. `col-span-full`, for a strip of one tile.
+  className?: string
 }) {
   return (
-    <div className={STAT_TILE_CLASS}>
+    <div className={cn(STAT_TILE_CLASS, className)}>
       <div className="flex items-center gap-2 text-small font-semibold text-muted-foreground">
         {swatch && (
           <span

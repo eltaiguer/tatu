@@ -1718,7 +1718,7 @@ describe('App', () => {
       await screen.findByText('1 de 3')
       await user.click(screen.getByRole('button', { name: 'Salir' }))
 
-      const totals = await screen.findByRole('group', {
+      const totals = await screen.findByRole('region', {
         name: 'Totales del período',
       })
       expect(

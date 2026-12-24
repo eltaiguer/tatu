@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { TotalsStrip } from './TotalsStrip'
-import { fitMonoFontSize } from '../../utils/formatting'
-import type { Transaction } from '../../models'
+import { buildSpendOverview } from '../../services/charts/spend-overview'
+import { fitMonoFontSize, formatCurrency } from '../../utils/formatting'
+import { categoryRules } from '../../test/household-rules'
+import type { Currency, HouseholdRules, Transaction } from '../../models'
 
 function tx(id: string, type: 'debit' | 'credit', amount: number) {
   return {
@@ -17,88 +19,143 @@ function tx(id: string, type: 'debit' | 'credit', amount: number) {
   } as Transaction
 }
 
-// The amount element of a tile, found by its label.
-function amount(label: string): HTMLElement {
-  const group = screen.getByRole('group', { name: 'Totales del período' })
-  const tile = within(group).getByText(label).closest('.\\@container')
-  return tile!.querySelector(':scope > .font-mono') as HTMLElement
+// Nothing household by default; a test that needs a Hogar row passes its own.
+const NO_RULES: HouseholdRules = categoryRules([['groceries', true]])
+
+function strip(
+  props: Partial<React.ComponentProps<typeof TotalsStrip>> & {
+    rows: Transaction[]
+  }
+) {
+  return render(
+    <TotalsStrip
+      homeCurrency="UYU"
+      fxRate={40}
+      householdRules={NO_RULES}
+      {...props}
+    />
+  )
 }
 
-describe('TotalsStrip phone sizes (#284)', () => {
-  it('sizes Gastos to its own figure, not to the longest of the three', () => {
-    render(
-      <TotalsStrip
-        rows={[tx('a', 'debit', 50), tx('b', 'credit', 12345678.9)]}
-        homeCurrency="UYU"
-        fxRate={40}
-      />
-    )
+const region = () => screen.getByRole('region', { name: 'Totales del período' })
 
-    const gastos = amount('Gastos')
-    expect(gastos.textContent).toBe('$U 50,00')
-    expect(gastos.style.getPropertyValue('--amt-sm')).toBe(
-      fitMonoFontSize('$U 50,00', 22)
+// The tile of a label (the label's parent is the tile).
+function tile(label: string): HTMLElement {
+  return within(region()).getByText(label).parentElement as HTMLElement
+}
+
+const figureOf = (label: string) =>
+  tile(label).querySelector('[data-amount]') as HTMLElement
+
+const labels = () =>
+  within(region())
+    .getAllByText(
+      /^(Gastos|Hogar|Personal|Ingresos|Balance|Gastos del hogar|Gastos personales)$/
     )
-    // From sm the three share one size.
-    const long = ['Ingresos', 'Gastos', 'Balance']
-      .map((l) => amount(l).textContent!)
-      .reduce((a, b) => (b.length > a.length ? b : a))
-    expect(gastos.style.getPropertyValue('--amt-lg')).toBe(
-      fitMonoFontSize(long, 22)
+    .map((el) => el.textContent)
+
+describe('TotalsStrip tiles', () => {
+  const rows = [
+    { ...tx('super', 'debit', 4000), category: 'groceries' },
+    { ...tx('cena', 'debit', 2000), category: 'restaurants' },
+    { ...tx('sueldo', 'credit', 8000), category: 'income' },
+  ]
+
+  it('lists Gastos, Hogar, Personal, Ingresos, Balance, in that order', () => {
+    strip({ rows })
+    expect(labels()).toEqual([
+      'Gastos',
+      'Hogar',
+      'Personal',
+      'Ingresos',
+      'Balance',
+    ])
+  })
+
+  it('splits the counted expense into Hogar and Personal', () => {
+    strip({ rows })
+    expect(figureOf('Gastos').textContent).toBe('$U 6.000,00')
+    expect(figureOf('Hogar').textContent).toBe('$U 4.000,00')
+    expect(figureOf('Personal').textContent).toBe('$U 2.000,00')
+    expect(figureOf('Ingresos').textContent).toBe('$U 8.000,00')
+    expect(figureOf('Balance').textContent).toBe('+$U 2.000,00')
+  })
+
+  it('signs a negative Balance', () => {
+    strip({ rows: [tx('a', 'debit', 50)] })
+    expect(figureOf('Balance').textContent).toBe('−$U 50,00')
+  })
+
+  it('sizes every figure alike, from the longest', () => {
+    strip({ rows: [tx('a', 'debit', 50), tx('b', 'credit', 12345678.9)] })
+    const sizes = ['Gastos', 'Hogar', 'Personal', 'Ingresos', 'Balance'].map(
+      (l) => figureOf(l).style.getPropertyValue('--amt')
+    )
+    expect(new Set(sizes).size).toBe(1)
+    expect(sizes[0]).toBe(fitMonoFontSize('+$U 12.345.628,90', 26))
+  })
+
+  it('has the same figures as Resumen for the same rows', () => {
+    const month = [
+      { ...tx('super', 'debit', 4000), category: 'groceries' },
+      {
+        ...tx('farmacia', 'debit', 50),
+        category: 'restaurants',
+        currency: 'USD',
+        household: true,
+      },
+      { ...tx('cena', 'debit', 999), category: 'restaurants' },
+      { ...tx('movido', 'debit', 777), category: 'internal_transfer' },
+      { ...tx('sueldo', 'credit', 5000), category: 'income', currency: 'USD' },
+    ] as Transaction[]
+    const home: Currency = 'USD'
+    strip({ rows: month, homeCurrency: home })
+
+    const overview = buildSpendOverview(
+      month,
+      NO_RULES,
+      home,
+      40,
+      '2026-02'
+    ).month('2026-01')
+    const money = (v: number) => formatCurrency(v, home)
+    expect(figureOf('Gastos').textContent).toBe(money(overview.spend.total))
+    expect(figureOf('Hogar').textContent).toBe(money(overview.spend.hogar))
+    expect(figureOf('Personal').textContent).toBe(
+      money(overview.spend.personal)
+    )
+    expect(figureOf('Ingresos').textContent).toBe(money(overview.income))
+    // Hogar + Personal = Gastos.
+    expect(overview.spend.hogar + overview.spend.personal).toBeCloseTo(
+      overview.spend.total
     )
   })
 
-  it('sizes Ingresos and Balance together, at most 16px', () => {
-    render(
-      <TotalsStrip
-        rows={[tx('a', 'debit', 50), tx('b', 'credit', 12345678.9)]}
-        homeCurrency="UYU"
-        fxRate={40}
-      />
-    )
-    const income = amount('Ingresos')
-    const balance = amount('Balance')
-    const longer =
-      income.textContent!.length > balance.textContent!.length
-        ? income.textContent!
-        : balance.textContent!
-    expect(income.style.getPropertyValue('--amt-sm')).toBe(
-      fitMonoFontSize(longer, 16)
-    )
-    expect(balance.style.getPropertyValue('--amt-sm')).toBe(
-      fitMonoFontSize(longer, 16)
-    )
-  })
-
-  it('keeps the one-tile Hogar strip as it was', () => {
-    render(
-      <TotalsStrip
-        rows={[tx('a', 'debit', 50)]}
-        homeCurrency="UYU"
-        fxRate={40}
-        household="household"
-      />
-    )
-    const tile = screen
-      .getByText('Gastos del hogar')
-      .closest('.\\@container') as HTMLElement
-    expect(tile.className).toMatch(/(^| )py-2( |$)/)
-    expect(tile.className).not.toMatch(/py-1\.5/)
+  it('keeps the strip named for its region', () => {
+    strip({ rows })
+    expect(region()).toBeInTheDocument()
   })
 })
 
-describe('TotalsStrip Personal', () => {
-  it('names the Personal strip Gastos personales', () => {
-    render(
-      <TotalsStrip
-        rows={[tx('a', 'debit', 50)]}
-        homeCurrency="UYU"
-        fxRate={40}
-        household="not_household"
-      />
-    )
-    expect(screen.getByText('Gastos personales')).toBeInTheDocument()
-    expect(screen.queryByText('Gastos del hogar')).toBeNull()
+describe.each([
+  ['household', 'Gastos del hogar'],
+  ['not_household', 'Gastos personales'],
+] as const)('TotalsStrip under the %s filter', (household, label) => {
+  it('is one tile with the count, no Ingresos or Balance', () => {
+    strip({ rows: [tx('a', 'debit', 50), tx('b', 'debit', 10)], household })
+    expect(labels()).toEqual([label])
+    expect(within(region()).getByText('2 gastos')).toBeInTheDocument()
+    expect(figureOf(label).textContent).toBe('$U 60,00')
+  })
+
+  it('says "1 gasto" for one row', () => {
+    strip({ rows: [tx('a', 'debit', 50)], household })
+    expect(within(region()).getByText('1 gasto')).toBeInTheDocument()
+  })
+
+  it('spans the whole strip at every width', () => {
+    strip({ rows: [tx('a', 'debit', 50)], household })
+    expect(tile(label).className).toMatch(/col-span-full/)
   })
 })
 
@@ -111,36 +168,27 @@ describe('TotalsStrip Gastos by currency', () => {
   ]
 
   function split(tileLabel: string): string {
-    const tile = screen.getByText(tileLabel).closest('.\\@container')!
-    return within(tile as HTMLElement).getByTestId('gastos-por-moneda')
-      .textContent!
+    return within(tile(tileLabel)).getByTestId('gastos-por-moneda').textContent!
   }
 
   it('shows each currency native and the combined total in US$', () => {
-    render(<TotalsStrip rows={rows} homeCurrency="UYU" fxRate={40} />)
+    strip({ rows })
 
-    expect(amount('Gastos').textContent).toBe('$U 1.400,00')
+    expect(figureOf('Gastos').textContent).toBe('$U 1.400,00')
     expect(split('Gastos')).toBe(
       'Gastos por moneda: US$ 10,00 · $U 1.000,00 · total ≈ US$ 35,00'
     )
   })
 
   it('leaves the combined out when the big figure is already in US$', () => {
-    render(<TotalsStrip rows={rows} homeCurrency="USD" fxRate={40} />)
+    strip({ rows, homeCurrency: 'USD' })
 
-    expect(amount('Gastos').textContent).toBe('US$ 35,00')
+    expect(figureOf('Gastos').textContent).toBe('US$ 35,00')
     expect(split('Gastos')).toBe('Gastos por moneda: US$ 10,00 · $U 1.000,00')
   })
 
   it('splits the Hogar total too', () => {
-    render(
-      <TotalsStrip
-        rows={rows.slice(0, 2)}
-        homeCurrency="UYU"
-        fxRate={40}
-        household="household"
-      />
-    )
+    strip({ rows: rows.slice(0, 2), household: 'household' })
 
     expect(split('Gastos del hogar')).toBe(
       'Gastos por moneda: US$ 10,00 · $U 1.000,00 · total ≈ US$ 35,00'
@@ -148,32 +196,17 @@ describe('TotalsStrip Gastos by currency', () => {
   })
 
   it('shows only the US$ total when one currency has all the expense', () => {
-    render(
-      <TotalsStrip
-        rows={[tx('uyu', 'debit', 1000)]}
-        homeCurrency="UYU"
-        fxRate={40}
-      />
-    )
+    strip({ rows: [tx('uyu', 'debit', 1000)] })
 
     expect(split('Gastos')).toBe('Gastos por moneda: total ≈ US$ 25,00')
   })
 
   it('has no line when it would only repeat the US$ figure or there is no expense', () => {
-    const { unmount } = render(
-      <TotalsStrip rows={rows.slice(1, 3)} homeCurrency="USD" fxRate={40} />
-    )
+    const { unmount } = strip({ rows: rows.slice(1, 3), homeCurrency: 'USD' })
     expect(screen.queryByTestId('gastos-por-moneda')).toBeNull()
     unmount()
 
-    render(<TotalsStrip rows={[]} homeCurrency="UYU" fxRate={40} />)
+    strip({ rows: [] })
     expect(screen.queryByTestId('gastos-por-moneda')).toBeNull()
-  })
-
-  it('keeps the Gastos amount beside its label on phones', () => {
-    render(<TotalsStrip rows={rows} homeCurrency="UYU" fxRate={40} />)
-    const label = screen.getByText('Gastos').parentElement!
-    expect(label.className).toMatch(/max-sm:basis-0/)
-    expect(label.className).toMatch(/max-sm:flex-1/)
   })
 })

@@ -348,6 +348,7 @@ export function useTransactionFiltering({
 
   return {
     filters,
+    householdRules,
     update,
     clear,
     setDateBound,

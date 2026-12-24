@@ -94,6 +94,7 @@ export function Transactions({
     sortField,
     sortDirection,
     handleSort,
+    householdRules,
     allFilteredTransactions,
     filteredTransactions,
     ignoredCount,
@@ -443,6 +444,7 @@ export function Transactions({
         homeCurrency={homeCurrency}
         fxRate={fxRate}
         household={filters.household}
+        householdRules={householdRules}
       />
 
       {/* Floating bulk bar — rendered before table so DOM order puts it first for a11y queries */}

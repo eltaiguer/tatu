@@ -1,85 +1,56 @@
 import { Fragment, useMemo } from 'react'
-import { House, TrendingDown, TrendingUp, User, Wallet } from 'lucide-react'
-import type { Currency, HouseholdFilter, Transaction } from '../../models'
+import type {
+  Currency,
+  HouseholdFilter,
+  HouseholdRules,
+  Transaction,
+} from '../../models'
 import {
   HOGAR_EXPENSES_LABEL,
+  HOGAR_LABEL,
   PERSONAL_EXPENSES_LABEL,
+  PERSONAL_LABEL,
 } from '../../services/household/household-copy'
+import { householdExpenses } from '../../services/household/household'
 import { fitMonoFontSize, formatCurrency } from '../../utils/formatting'
 import {
+  isCountedExpense,
   sumCountedExpenseByCurrency,
   sumCountedTotals,
 } from '../../services/spending/spending-rules'
+import { StatStrip, StatTile } from '../ui/stat-strip'
+import { HOGAR_COLOR, PERSONAL_COLOR } from '../dashboard/part-colors'
 
-/* ---- TotalsStrip ---- */
-function TotalTile({
-  label,
-  value,
-  fitTo,
-  accent,
-  icon,
-  note,
-  phoneFit,
-  className = '',
+const FIGURE_MAX_PX = 26
+
+// A figure that shrinks to its tile instead of wrapping: the wrapper is the
+// size container, `fit` one size for the whole strip (from its longest text).
+function Figure({
+  text,
+  fit,
+  color,
 }: {
-  label: string
-  value: string
-  // Size the amount as if it were this string, so a row of tiles shares one
-  // font size (that of its longest value).
-  fitTo: string
-  accent?: string
-  icon: React.ReactNode
-  // A short line under the amount (the one-tile Hogar strip).
-  note?: React.ReactNode
-  // Phones only: size the amount as if it were this string, at that size.
-  phoneFit?: { text: string; size: number }
-  // Phone layout of the tile in the strip's grid (borders, span, order).
-  className?: string
+  text: string
+  fit: string
+  color?: string
 }) {
   return (
-    // Phones: Gastos on a line of its own (label left, amount right), then
-    // Ingresos | Balance side by side, label above amount (three columns
-    // would shrink long peso totals to ~11px). From sm: three columns.
-    <div
-      className={`@container min-w-0 py-2 sm:py-1 ${className} flex items-baseline justify-between gap-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-[3px] sm:px-4 sm:first:pl-0 sm:last:pr-0${
-        // A note (Gastos, Hogar) drops to its own row on phones; label and
-        // amount stay on one row (the label ellipsizes).
-        note ? ' flex-wrap sm:flex-nowrap' : ''
-      }`}
-    >
-      <div
-        className={`flex min-w-0 items-center gap-[6px]${
-          // A tile with a note may wrap: a zero-basis label keeps the amount
-          // beside it on phones and leaves the next row to the note.
-          note ? ' max-sm:flex-1 max-sm:basis-0' : ''
-        }`}
-      >
-        <span className="grid shrink-0 text-[var(--text-muted)]">{icon}</span>
-        <span className="overflow-hidden text-[11px] font-semibold tracking-[0.05em] text-ellipsis whitespace-nowrap text-[var(--text-muted)] uppercase">
-          {label}
+    <div style={{ containerType: 'inline-size' }}>
+      <div className="py-0.5">
+        <span
+          data-amount
+          className="font-mono font-semibold whitespace-nowrap tabular-nums"
+          style={
+            {
+              '--amt': fit,
+              fontSize: 'var(--amt)',
+              ...(color && { color }),
+            } as React.CSSProperties
+          }
+        >
+          {text}
         </span>
       </div>
-      <div
-        className="font-mono font-semibold tracking-[-0.02em] whitespace-nowrap text-[length:var(--amt-sm)] sm:text-[length:var(--amt-lg)]"
-        style={
-          {
-            // Data-driven: sized to the row's longest value; color per tile.
-            '--amt-sm': fitMonoFontSize(
-              phoneFit?.text ?? fitTo,
-              phoneFit?.size ?? 22
-            ),
-            '--amt-lg': fitMonoFontSize(fitTo, 22),
-            color: accent ?? 'var(--text)',
-          } as React.CSSProperties
-        }
-      >
-        {value}
-      </div>
-      {note && (
-        <div className="basis-full text-[12px] text-[var(--text-muted)] sm:basis-auto">
-          {note}
-        </div>
-      )}
     </div>
   )
 }
@@ -128,118 +99,121 @@ function ExpenseByCurrency({
   )
 }
 
-// The period's money in three figures, on the page rather than in tiles. The
-// ignored-row count lives in the Filtros panel's toggle and the table
-// toolbar's hint.
+// The period's money as one stat strip, the same figures and order as
+// Resumen's Mes strip (Gastos, Hogar, Personal, Ingresos, Balance), computed
+// the same way over the rows the filters leave. The ignored-row count lives in
+// the Filtros panel's toggle and the table toolbar's hint.
 export function TotalsStrip({
   rows,
   homeCurrency,
   fxRate,
+  householdRules,
   household = 'all',
 }: {
   rows: Transaction[]
   homeCurrency: string
   fxRate: number
+  // The rules the Hogar filter used (`useHouseholdRules`).
+  householdRules: HouseholdRules
   // Under the Hogar filter the strip is one total: the rows are counted
   // expenses already, so there is no income or balance to show.
   household?: HouseholdFilter
 }) {
-  const totals = useMemo(
-    () => sumCountedTotals(rows, homeCurrency as Currency, fxRate),
-    [rows, homeCurrency, fxRate]
-  )
-
   const cur = homeCurrency as Currency
+  const totals = useMemo(
+    () => sumCountedTotals(rows, cur, fxRate),
+    [rows, cur, fxRate]
+  )
+  // Hogar and Personal are summed apart, as Resumen sums them (a difference
+  // would drift a cent from its figures on a half-cent).
+  const parts = useMemo(() => {
+    const inHogar = new Set(householdExpenses(rows, householdRules))
+    const sum = (part: Transaction[]) =>
+      sumCountedTotals(part, cur, fxRate).expense
+    return {
+      hogar: sum(rows.filter((tx) => inHogar.has(tx))),
+      personal: sum(
+        rows.filter((tx) => !inHogar.has(tx) && isCountedExpense(tx))
+      ),
+    }
+  }, [rows, householdRules, cur, fxRate])
+
   if (household !== 'all') {
     // Under the Hogar filter every row is a counted expense.
     const count = rows.length
     const value = formatCurrency(totals.expense, cur)
+    const personal = household === 'not_household'
     return (
-      <div
-        role="group"
-        aria-label="Totales del período"
-        className="mb-4 grid grid-cols-1 divide-y divide-[var(--border)]"
-      >
-        <TotalTile
-          label={
-            household === 'not_household'
-              ? PERSONAL_EXPENSES_LABEL
-              : HOGAR_EXPENSES_LABEL
+      <StatStrip label="Totales del período">
+        <StatTile
+          className="col-span-full"
+          label={personal ? PERSONAL_EXPENSES_LABEL : HOGAR_EXPENSES_LABEL}
+          swatch={personal ? PERSONAL_COLOR : HOGAR_COLOR}
+          figure={
+            <Figure text={value} fit={fitMonoFontSize(value, FIGURE_MAX_PX)} />
           }
-          icon={
-            household === 'not_household' ? (
-              <User size={14} />
-            ) : (
-              <House size={14} />
-            )
+          sub={
+            <>
+              <div>{`${count} ${count === 1 ? 'gasto' : 'gastos'}`}</div>
+              <ExpenseByCurrency
+                rows={rows}
+                homeCurrency={cur}
+                fxRate={fxRate}
+              />
+            </>
           }
-          value={value}
-          fitTo={value}
-          note={[
-            <div key="count">{`${count} ${count === 1 ? 'gasto' : 'gastos'}`}</div>,
-            <ExpenseByCurrency
-              key="currencies"
-              rows={rows}
-              homeCurrency={cur}
-              fxRate={fxRate}
-            />,
-          ]}
         />
-      </div>
+      </StatStrip>
     )
   }
+
+  const money = (value: number) => formatCurrency(value, cur)
   const net = totals.net
-  const incomeText = formatCurrency(totals.income, cur)
-  const expenseText = formatCurrency(totals.expense, cur)
-  const netText = `${net >= 0 ? '+' : '−'}${formatCurrency(Math.abs(net), cur)}`
-  const fitTo = [incomeText, expenseText, netText].reduce((a, b) =>
-    b.length > a.length ? b : a
+  const texts = {
+    expense: money(totals.expense),
+    hogar: money(parts.hogar),
+    personal: money(parts.personal),
+    income: money(totals.income),
+    net: `${net >= 0 ? '+' : '−'}${money(Math.abs(net))}`,
+  }
+  const fit = fitMonoFontSize(
+    Object.values(texts).reduce((a, b) => (b.length > a.length ? b : a)),
+    FIGURE_MAX_PX
   )
 
-  // Phones read Gastos first, then Ingresos | Balance, while the DOM keeps
-  // Ingresos, Gastos, Balance (the desktop order): `order-first` + `col-span-2`.
-  const sideFit = {
-    text: incomeText.length > netText.length ? incomeText : netText,
-    size: 16,
-  }
-  const sideTile =
-    'max-sm:flex-col max-sm:items-stretch max-sm:justify-start max-sm:gap-[3px]'
-
   return (
-    <div
-      role="group"
-      aria-label="Totales del período"
-      className="mb-4 grid grid-cols-2 sm:grid-cols-3 sm:divide-x sm:divide-[var(--border)]"
-    >
-      <TotalTile
-        label="Ingresos"
-        icon={<TrendingUp size={14} />}
-        value={incomeText}
-        fitTo={fitTo}
-        phoneFit={sideFit}
-        className={`${sideTile} max-sm:py-1.5 max-sm:border-r max-sm:border-[var(--border)] max-sm:pr-3`}
-        accent="var(--pos)"
-      />
-      <TotalTile
+    <StatStrip label="Totales del período">
+      <StatTile
         label="Gastos"
-        icon={<TrendingDown size={14} />}
-        value={expenseText}
-        fitTo={fitTo}
-        phoneFit={{ text: expenseText, size: 22 }}
-        note={
+        figure={<Figure text={texts.expense} fit={fit} />}
+        sub={
           <ExpenseByCurrency rows={rows} homeCurrency={cur} fxRate={fxRate} />
         }
-        className="order-first col-span-2 max-sm:py-1.5 border-b border-[var(--border)] sm:order-none sm:col-span-1 sm:border-b-0"
       />
-      <TotalTile
+      <StatTile
+        label={HOGAR_LABEL}
+        swatch={HOGAR_COLOR}
+        figure={<Figure text={texts.hogar} fit={fit} />}
+      />
+      <StatTile
+        label={PERSONAL_LABEL}
+        swatch={PERSONAL_COLOR}
+        figure={<Figure text={texts.personal} fit={fit} />}
+      />
+      <StatTile
+        label="Ingresos"
+        figure={<Figure text={texts.income} fit={fit} color="var(--pos)" />}
+      />
+      <StatTile
         label="Balance"
-        icon={<Wallet size={14} />}
-        value={netText}
-        fitTo={fitTo}
-        phoneFit={sideFit}
-        className={`${sideTile} max-sm:py-1.5 max-sm:pl-3`}
-        accent={net >= 0 ? 'var(--pos)' : 'var(--neg)'}
+        figure={
+          <Figure
+            text={texts.net}
+            fit={fit}
+            color={net >= 0 ? 'var(--pos)' : 'var(--neg)'}
+          />
+        }
       />
-    </div>
+    </StatStrip>
   )
 }

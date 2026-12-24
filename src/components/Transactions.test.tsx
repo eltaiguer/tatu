@@ -156,12 +156,14 @@ describe('Transactions', () => {
       />
     )
 
-    const totals = screen.getByRole('group', { name: 'Totales del período' })
+    const totals = screen.getByRole('region', { name: 'Totales del período' })
     expect(
       within(totals)
-        .getAllByText(/^(Ingresos|Gastos|Balance|Transferencias)$/)
+        .getAllByText(
+          /^(Ingresos|Gastos|Hogar|Personal|Balance|Transferencias)$/
+        )
         .map((el) => el.textContent)
-    ).toEqual(['Ingresos', 'Gastos', 'Balance'])
+    ).toEqual(['Gastos', 'Hogar', 'Personal', 'Ingresos', 'Balance'])
     // The toolbar says rows are hidden without opening anything.
     expect(screen.getByText('1 movimiento oculto')).toBeInTheDocument()
     const panel = await openFilters()
@@ -202,7 +204,7 @@ describe('Transactions', () => {
       },
     ]
     const strip = () =>
-      screen.getByRole('group', { name: 'Totales del período' })
+      screen.getByRole('region', { name: 'Totales del período' })
     const view = (household: 'all' | 'household') =>
       render(
         <Transactions
@@ -228,13 +230,13 @@ describe('Transactions', () => {
       }
     })
 
-    it('keeps the three tiles without the filter', () => {
+    it('keeps the five tiles without the filter', () => {
       view('all')
       expect(
         within(strip())
-          .getAllByText(/^(Ingresos|Gastos|Balance)$/)
+          .getAllByText(/^(Ingresos|Gastos|Hogar|Personal|Balance)$/)
           .map((el) => el.textContent)
-      ).toEqual(['Ingresos', 'Gastos', 'Balance'])
+      ).toEqual(['Gastos', 'Hogar', 'Personal', 'Ingresos', 'Balance'])
     })
   })
 
