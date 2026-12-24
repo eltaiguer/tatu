@@ -17,6 +17,7 @@ stays readable. For how the system works today, see
 | [0006](0006-separate-household-scope.md)           | A separate "apply to" for the household choice in the edit dialog     | Proposed. Partially superseded by [0007](0007-simplify-household-flag.md)                                                                                              | 2026-11-15 |
 | [0007](0007-simplify-household-flag.md)            | Simplify the household flag to Hogar / No and one "remember" checkbox | Accepted                                                                                                                                                               | 2026-11-16 |
 | [0008](0008-resumen-year-month-hogar-personal.md)  | Resumen by year and month, with Hogar and Personal side by side       | Accepted                                                                                                                                                               | 2026-12-23 |
+| [0009](0009-gastos-page.md)                        | Resumen and Movimientos as two tabs of one Gastos page                | Accepted                                                                                                                                                               | 2026-12-24 |
 
 ADR-0002 replaced 0001's per-period navigation, per-period cache key and
 `deltaVsPriorPeriod`. ADR-0001's client-side BYO-key pattern, its model choice
@@ -26,7 +27,7 @@ stand.
 ## Adding an ADR
 
 1. Copy [`template.md`](template.md) to `<NNNN>-<short-kebab-title>.md`, using the
-   next free number with four digits (the next one is `0009`).
+   next free number with four digits (the next one is `0010`).
 2. Fill in every section. Start with status `Proposed` and change it to
    `Accepted` when the change merges.
 3. Add a row to the index above in the same PR.
