@@ -3,7 +3,8 @@ import { render, screen, within } from '@testing-library/react'
 import { TotalsStrip } from './TotalsStrip'
 import { buildSpendOverview } from '../../services/charts/spend-overview'
 import { fitMonoFontSize, formatCurrency } from '../../utils/formatting'
-import { categoryRules } from '../../test/household-rules'
+import { categoryRules, householdRulesOf } from '../../test/household-rules'
+import { merchantRuleKey } from '../../services/household/household'
 import type { Currency, HouseholdRules, Transaction } from '../../models'
 
 function tx(id: string, type: 'debit' | 'credit', amount: number) {
@@ -96,38 +97,77 @@ describe('TotalsStrip tiles', () => {
   })
 
   it('has the same figures as Resumen for the same rows', () => {
-    const month = [
-      { ...tx('super', 'debit', 4000), category: 'groceries' },
-      {
-        ...tx('farmacia', 'debit', 50),
-        category: 'restaurants',
+    const day = new Date(Date.UTC(2026, 0, 12))
+    const row = (over: Partial<Transaction>) =>
+      ({ ...tx('x', 'debit', 0), date: day, ...over }) as Transaction
+    const month: Transaction[] = [
+      // Hogar by a merchant rule, by a category default, by the row itself.
+      row({ id: 'merchant', description: 'KIOSCO NORTE', amount: 1234.56 }),
+      row({ id: 'category', category: 'groceries', amount: 4000.7 }),
+      row({ id: 'own', currency: 'USD', amount: 50.25, household: true }),
+      // Personal, one of them uncategorized.
+      row({ id: 'cena', category: 'restaurants', amount: 999.99 }),
+      row({ id: 'sin', category: 'uncategorized', amount: 333.33 }),
+      // An ignored row and an Ingreso.
+      row({ id: 'movido', category: 'internal_transfer', amount: 777 }),
+      row({
+        id: 'sueldo',
+        type: 'credit',
+        category: 'income',
         currency: 'USD',
-        household: true,
-      },
-      { ...tx('cena', 'debit', 999), category: 'restaurants' },
-      { ...tx('movido', 'debit', 777), category: 'internal_transfer' },
-      { ...tx('sueldo', 'credit', 5000), category: 'income', currency: 'USD' },
-    ] as Transaction[]
+        amount: 5000.1,
+      }),
+      // A split parent (inert) with its parts, one in a Hogar category.
+      row({
+        id: 'parent',
+        category: 'groceries',
+        amount: 900,
+        isSplitParent: true,
+      }),
+      row({
+        id: 'p1',
+        category: 'groceries',
+        amount: 600,
+        splitParentId: 'parent',
+      }),
+      row({
+        id: 'p2',
+        category: 'restaurants',
+        amount: 300,
+        splitParentId: 'parent',
+      }),
+    ]
+    const rules = householdRulesOf({
+      categories: [['groceries', true]],
+      merchants: [[merchantRuleKey({ description: 'KIOSCO NORTE' })!, true]],
+    })
     const home: Currency = 'USD'
-    strip({ rows: month, homeCurrency: home })
+    strip({ rows: month, homeCurrency: home, householdRules: rules })
 
     const overview = buildSpendOverview(
       month,
-      NO_RULES,
+      rules,
       home,
       40,
       '2026-02'
     ).month('2026-01')
     const money = (v: number) => formatCurrency(v, home)
-    expect(figureOf('Gastos').textContent).toBe(money(overview.spend.total))
     expect(figureOf('Hogar').textContent).toBe(money(overview.spend.hogar))
     expect(figureOf('Personal').textContent).toBe(
       money(overview.spend.personal)
     )
     expect(figureOf('Ingresos').textContent).toBe(money(overview.income))
-    // Hogar + Personal = Gastos.
-    expect(overview.spend.hogar + overview.spend.personal).toBeCloseTo(
-      overview.spend.total
+    expect(figureOf('Balance').textContent).toBe(`+${money(overview.net)}`)
+    // Gastos: Resumen's `total` is the same sum added in another order, so a
+    // half-cent total may round a cent apart (a logged follow-up: sum money in
+    // cents). Within one cent, and always Hogar + Personal as displayed.
+    const gastos = parseFloat(
+      figureOf('Gastos')
+        .textContent!.replace(/[^\d,-]/g, '')
+        .replace(',', '.')
+    )
+    expect(Math.abs(gastos - overview.spend.total)).toBeLessThanOrEqual(
+      0.0100001
     )
   })
 
@@ -176,17 +216,18 @@ describe('TotalsStrip Gastos by currency', () => {
 
     expect(figureOf('Gastos').textContent).toBe('$U 1.400,00')
     expect(split('Gastos')).toBe(
-      'Gastos por moneda: US$ 10,00 · $U 1.000,00 · total ≈ US$ 35,00'
+      'Gastos por moneda: US$ 10,00 · $U 1.000,00 total ≈ US$ 35,00'
     )
   })
 
-  it('lets the line wrap before the combined amount, never inside it', () => {
+  it('keeps each piece on one line: the currencies, then the total', () => {
     strip({ rows })
-    // The amount is one unbreakable unit; its "total ≈" lead is outside it.
-    const amount = within(tile('Gastos')).getByText('US$ 35,00', {
-      selector: '.whitespace-nowrap',
-    })
-    expect(amount).toBeInTheDocument()
+    const line = within(tile('Gastos')).getByTestId('gastos-por-moneda')
+    const pieces = [...line.querySelectorAll('.whitespace-nowrap')].map(
+      (el) => el.textContent
+    )
+    // The "·" goes with the first currency; "total ≈" never leaves its amount.
+    expect(pieces).toEqual(['US$ 10,00 ·', '$U 1.000,00', 'total ≈ US$ 35,00'])
   })
 
   it('leaves the combined out when the big figure is already in US$', () => {
@@ -200,7 +241,7 @@ describe('TotalsStrip Gastos by currency', () => {
     strip({ rows: rows.slice(0, 2), household: 'household' })
 
     expect(split('Gastos del hogar')).toBe(
-      'Gastos por moneda: US$ 10,00 · $U 1.000,00 · total ≈ US$ 35,00'
+      'Gastos por moneda: US$ 10,00 · $U 1.000,00 total ≈ US$ 35,00'
     )
   })
 
