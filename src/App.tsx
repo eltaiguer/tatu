@@ -97,6 +97,11 @@ function App({ auth, createRepository }: AppProps) {
   // The URL is the source of truth for the view (refresh, back/forward and
   // links all work).
   const currentView = viewFromPath(location.pathname)
+  // The review mode (`?modo=revisar`) has its own band: its loading shape
+  // draws no Gastos tabs.
+  const inReviewMode =
+    currentView === 'transactions' &&
+    parseFilterParams(location.search).reviewMode
   const [importOpen, setImportOpen] = useState(false)
   // The summary closed into the review mode: its card owns focus, not the
   // opener the dialog would return it to (#305).
@@ -110,8 +115,8 @@ function App({ auth, createRepository }: AppProps) {
   // the view's query where that holds filters (`keepsQueryOnReselect`), and
   // otherwise drops it (Resumen's period and Insights' Hogar mode go back to
   // their defaults).
-  // `push` forces a PUSH even from the same view, so Transacciones remounts
-  // and re-reads the link (the import dialog's, opened from Transacciones).
+  // `push` forces a PUSH even from the same view, so Movimientos remounts
+  // and re-reads the link (the import dialog's, opened from Movimientos).
   function go(view: View, search = '', push = false) {
     const reselect = view === currentView
     const sameQuery = search
@@ -123,7 +128,7 @@ function App({ auth, createRepository }: AppProps) {
     })
   }
 
-  // Transacciones writes its filters into the URL with REPLACE; only other
+  // Movimientos writes its filters into the URL with REPLACE; only other
   // navigations (links from other views, back/forward) remount it so it
   // re-reads the filters from the URL.
   const transactionsKeyRef = useRef(location.key)
@@ -141,9 +146,9 @@ function App({ auth, createRepository }: AppProps) {
   )
 
   // Insights' Hogar mode is `/insights?hogar=si`, written with REPLACE like
-  // the Transacciones filters; any other value reads as Todo. Read on Insights
+  // the Movimientos filters; any other value reads as Todo. Read on Insights
   // only: Resumen has no mode (its Hogar | Personal split is always shown) and
-  // Transacciones' own `hogar` filter is another thing.
+  // Movimientos' own `hogar` filter is another thing.
   const householdMode =
     currentView === 'insights' && householdModeFromSearch(location.search)
 
@@ -490,7 +495,7 @@ function App({ auth, createRepository }: AppProps) {
           )}
 
           {syncStatus === 'loading' ? (
-            <ViewSkeleton view={currentView} />
+            <ViewSkeleton view={currentView} reviewMode={inReviewMode} />
           ) : syncStatus === 'error' ? (
             <div className="pt-6">
               <ConnectionLostState onRetry={refetch} />
@@ -500,7 +505,11 @@ function App({ auth, createRepository }: AppProps) {
               resetKey={currentView}
               onReset={resetFailedViews}
             >
-              <Suspense fallback={<ViewSkeleton view={currentView} />}>
+              <Suspense
+                fallback={
+                  <ViewSkeleton view={currentView} reviewMode={inReviewMode} />
+                }
+              >
                 {currentView === 'overview' && transactions.length === 0 && (
                   <div className="pt-6">
                     <Onboarding

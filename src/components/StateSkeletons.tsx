@@ -2,6 +2,7 @@ import type { View } from './AppSidebar'
 import { Card } from './ui/card'
 import { Skeleton } from './ui/skeleton'
 import { BAND_CLASS } from './ui/page-header'
+import { TABS_BELOW_ACTIONS_CLASS } from './ui/page-tabs'
 import { cn } from './ui/utils'
 
 /**
@@ -89,10 +90,21 @@ function DashboardSkeleton() {
   )
 }
 
-export function TransactionTableSkeleton({ rows = 8 }: { rows?: number }) {
+// `reviewMode`: the review mode's band has no tabs.
+export function TransactionTableSkeleton({
+  rows = 8,
+  reviewMode = false,
+}: {
+  rows?: number
+  reviewMode?: boolean
+}) {
   return (
     <div className="space-y-6">
-      <GastosBandSkeleton actions={MOVIMIENTOS_ACTIONS} />
+      {reviewMode ? (
+        <PageHeaderSkeleton action />
+      ) : (
+        <GastosBandSkeleton actions={MOVIMIENTOS_ACTIONS} />
+      )}
 
       {/* One card: the filters head the movements, as in the view. */}
       <Card className="overflow-hidden gap-0">
@@ -170,7 +182,12 @@ function GastosBandSkeleton({ actions }: { actions: [number, number][] }) {
       <div className="flex h-[65px] items-center">
         <Skeleton className="h-7 w-24" />
       </div>
-      <div className="order-last flex h-[52px] w-full items-center gap-5 xl:order-none xl:h-auto xl:w-auto">
+      <div
+        className={cn(
+          TABS_BELOW_ACTIONS_CLASS,
+          'flex h-[52px] items-center gap-5 xl:h-auto'
+        )}
+      >
         <Skeleton data-testid="tab-skeleton" className="h-4 w-20" />
         <Skeleton data-testid="tab-skeleton" className="h-4 w-24" />
       </div>
@@ -261,9 +278,11 @@ function CategoriesSkeleton() {
   )
 }
 
-const SHAPES: Record<View, () => JSX.Element> = {
+const SHAPES: Record<View, (props: { reviewMode: boolean }) => JSX.Element> = {
   overview: DashboardSkeleton,
-  transactions: () => <TransactionTableSkeleton />,
+  transactions: ({ reviewMode }) => (
+    <TransactionTableSkeleton reviewMode={reviewMode} />
+  ),
   insights: SectionsSkeleton,
   categories: CategoriesSkeleton,
   settings: SectionsSkeleton,
@@ -274,12 +293,19 @@ const SHAPES: Record<View, () => JSX.Element> = {
  * busy status. The wrapper is a plain block so the shape's own layout is
  * untouched.
  */
-export function ViewSkeleton({ view }: { view: View }) {
+export function ViewSkeleton({
+  view,
+  reviewMode = false,
+}: {
+  view: View
+  // Movimientos opened in the review mode: its band has no Gastos tabs.
+  reviewMode?: boolean
+}) {
   const Shape = SHAPES[view]
   return (
     <div role="status" aria-busy="true">
       <span className="sr-only">Cargando…</span>
-      <Shape />
+      <Shape reviewMode={reviewMode} />
     </div>
   )
 }

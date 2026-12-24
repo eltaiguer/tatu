@@ -40,4 +40,9 @@ describe('ViewSkeleton tabs placeholders', () => {
       expect(screen.queryAllByTestId('tab-skeleton')).toHaveLength(0)
     }
   )
+
+  it('draws the plain band, without tabs, for the review mode', () => {
+    render(<ViewSkeleton view="transactions" reviewMode />)
+    expect(screen.queryAllByTestId('tab-skeleton')).toHaveLength(0)
+  })
 })

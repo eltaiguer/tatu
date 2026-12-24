@@ -17,26 +17,33 @@ export interface PageTab {
 // `replace` (default) rewrites the history entry: the tabs are modes of one
 // page (Insights). Pass `replace={false}` when they are pages of different
 // kinds, so Back returns to the other tab (Gastos). The current tab never
-// navigates either way. `withActions`: the band also holds actions, so the
-// tabs stay on their own last row until `xl` (title, actions, tabs) instead of
-// sitting beside the title from `sm`.
+// navigates on a plain click (a modified or middle click still opens it in a
+// new tab). `belowActions`: the band also holds actions, so the tabs stay on
+// their own last row until `xl` (title, actions, tabs) instead of sitting
+// beside the title from `sm`; the loading skeleton uses the same classes.
+// Where the tabs sit in a band that has actions: its last row, then right
+// after the title from `xl`. Shared with the loading skeleton.
+export const TABS_BELOW_ACTIONS_CLASS =
+  'order-last w-full xl:order-none xl:w-auto'
+const TABS_BESIDE_TITLE_CLASS = 'order-last w-full sm:order-none sm:w-auto'
+
 export function PageTabs({
   label,
   items,
   replace = true,
-  withActions = false,
+  belowActions = false,
 }: {
   label: string
   items: PageTab[]
   replace?: boolean
-  withActions?: boolean
+  belowActions?: boolean
 }) {
   return (
     <nav
       aria-label={label}
       className={cn(
-        'order-last flex w-full items-stretch gap-5 overflow-x-auto',
-        withActions ? 'xl:order-none xl:w-auto' : 'sm:order-none sm:w-auto'
+        'flex items-stretch gap-5 overflow-x-auto',
+        belowActions ? TABS_BELOW_ACTIONS_CLASS : TABS_BESIDE_TITLE_CLASS
       )}
     >
       {items.map((tab) => (
@@ -45,7 +52,15 @@ export function PageTabs({
           to={tab.to}
           replace={replace}
           onClick={(event) => {
-            if (tab.current) event.preventDefault()
+            const plain =
+              event.button === 0 &&
+              !(
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              )
+            if (tab.current && plain) event.preventDefault()
           }}
           aria-current={tab.current ? 'page' : undefined}
           className={cn(

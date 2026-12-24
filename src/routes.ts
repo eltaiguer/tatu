@@ -20,9 +20,11 @@ export function pathForView(view: View): string {
   return VIEW_PATHS[view]
 }
 
-// Re-selecting the current view in the sidebar keeps its query only where the
-// query holds the user's filters (Transacciones); Resumen's is a period and
-// Insights' a mode, so they go back to their defaults.
+// Re-selecting the current view keeps its query only where the query holds
+// the user's filters (Movimientos); Resumen's is a period and Insights' a
+// mode, so they go back to their defaults. The sidebar never reselects
+// Movimientos (its Gastos entry opens Resumen), but a link with no filters
+// (`go('transactions', '')`) from Movimientos itself still must not clear them.
 export function keepsQueryOnReselect(view: View): boolean {
   return view === 'transactions'
 }

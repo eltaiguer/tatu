@@ -998,7 +998,7 @@ describe('App', () => {
         },
       ],
     })
-    renderApp()
+    renderApp('/transacciones')
     await waitFor(() =>
       expect(
         screen.getByRole('button', { name: /abrir menú/i })
@@ -1028,6 +1028,8 @@ describe('App', () => {
       fireEvent.click(transaccionesBtn!)
     })
 
+    // From Movimientos this is a real navigation, to the Resumen tab.
+    expect(currentUrl()).toBe('/')
     expect(hamburger).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByRole('heading', { name: 'Gastos' })).toBeInTheDocument()
   })

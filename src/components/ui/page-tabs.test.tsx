@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import {
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation, useNavigationType } from 'react-router-dom'
 import { ROUTER_FUTURE } from '../../router-future'
@@ -92,5 +98,21 @@ describe('PageTabs navigation', () => {
     renderPair(false)
     await userEvent.click(screen.getByRole('link', { name: 'Aquí' }))
     expect(screen.getByTestId('at')).toHaveTextContent('/a?x=1 POP')
+  })
+
+  it('leaves a modified or middle click on the current tab to the browser', () => {
+    renderPair(false)
+    const link = screen.getByRole('link', { name: 'Aquí' })
+    for (const init of [
+      { ctrlKey: true },
+      { metaKey: true },
+      { shiftKey: true },
+      { altKey: true },
+      { button: 1 },
+    ]) {
+      const event = createEvent.click(link, init)
+      fireEvent(link, event)
+      expect(event.defaultPrevented).toBe(false)
+    }
   })
 })

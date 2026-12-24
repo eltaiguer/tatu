@@ -10,7 +10,8 @@ function split(to: string) {
 describe('gastosTabs', () => {
   it('sends the Resumen year to Movimientos as its range', () => {
     const { pathname, params } = split(
-      gastosTabs({ resumen: { scale: 'year', year: '2025' } }).movimientos
+      gastosTabs({ from: 'resumen', period: { scale: 'year', year: '2025' } })
+        .movimientos
     )
     expect(pathname).toBe('/transacciones')
     expect(params.get('desde')).toBe('2025-01-01')
@@ -20,7 +21,10 @@ describe('gastosTabs', () => {
 
   it('sends the Resumen month to Movimientos as its month', () => {
     const { pathname, params } = split(
-      gastosTabs({ resumen: { scale: 'month', month: '2025-11' } }).movimientos
+      gastosTabs({
+        from: 'resumen',
+        period: { scale: 'month', month: '2025-11' },
+      }).movimientos
     )
     expect(pathname).toBe('/transacciones')
     expect(params.get('periodo')).toBe('2025-11')
@@ -29,7 +33,10 @@ describe('gastosTabs', () => {
 
   it("carries Movimientos' month to Resumen", () => {
     const { pathname, params } = split(
-      gastosTabs({ movimientos: { mode: 'month', y: 2025, m: 2 } }).resumen
+      gastosTabs({
+        from: 'movimientos',
+        period: { mode: 'month', y: 2025, m: 2 },
+      }).resumen
     )
     expect(pathname).toBe('/')
     expect(params.get('periodo')).toBe('2025-03')
@@ -38,29 +45,33 @@ describe('gastosTabs', () => {
   it('carries a full-year range to Resumen as the year', () => {
     const { params } = split(
       gastosTabs({
-        movimientos: { mode: 'range', from: '2025-01-01', to: '2025-12-31' },
+        from: 'movimientos',
+        period: { mode: 'range', from: '2025-01-01', to: '2025-12-31' },
       }).resumen
     )
     expect(params.get('periodo')).toBe('2025')
   })
 
   it('leaves Resumen on its default for any other Movimientos period', () => {
-    for (const movimientos of [
+    for (const period of [
       { mode: 'recent', n: 3 },
       { mode: 'all' },
       undefined,
     ] as const) {
-      expect(gastosTabs({ movimientos }).resumen).toBe('/')
+      expect(gastosTabs({ from: 'movimientos', period }).resumen).toBe('/')
     }
   })
 
   it('opens Movimientos with no period when Resumen has none to carry', () => {
-    expect(gastosTabs({}).movimientos).toBe('/transacciones')
+    expect(gastosTabs({ from: 'resumen' }).movimientos).toBe('/transacciones')
   })
 
   it('produces a link Movimientos reads back as the same period', () => {
     const { params } = split(
-      gastosTabs({ resumen: { scale: 'month', month: '2024-02' } }).movimientos
+      gastosTabs({
+        from: 'resumen',
+        period: { scale: 'month', month: '2024-02' },
+      }).movimientos
     )
     expect(parseFilterParams(`?${params}`).period).toEqual({
       mode: 'month',

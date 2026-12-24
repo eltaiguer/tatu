@@ -107,7 +107,7 @@ export function Dashboard({
     [onNavigateToTransactions, urlPeriod]
   )
 
-  // Mayores comercios of the period, by the merchant key the Transacciones
+  // Mayores comercios of the period, by the merchant key the Movimientos
   // filter matches on.
   const topMerchants = useMemo(
     () =>
@@ -219,7 +219,7 @@ export function Dashboard({
     <div className="space-y-10">
       <PageHeader
         title="Gastos"
-        tabs={<GastosTabs current="resumen" period={shown ?? undefined} />}
+        tabs={<GastosTabs from="resumen" period={shown ?? undefined} />}
         actions={
           <>
             {showData && (

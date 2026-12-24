@@ -13,7 +13,7 @@ import { MonthNav } from './MonthNav'
 type MonthNavProps = Parameters<typeof MonthNav>[0]
 
 /**
- * The Transacciones page header: the count line, the period picker, the
+ * The Movimientos page header: the count line, the period picker, the
  * export, the merchant chip, and whatever the view adds under it (children).
  */
 export function TransactionsHeader({
@@ -43,7 +43,7 @@ export function TransactionsHeader({
     <>
       <PageHeader
         title="Gastos"
-        tabs={<GastosTabs current="movimientos" period={period} />}
+        tabs={<GastosTabs from="movimientos" period={period} />}
         actions={
           <>
             <MonthNav period={period} setPeriod={setPeriod} {...monthNav} />
