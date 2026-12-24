@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { keepsQueryOnReselect, pathForView, viewFromPath } from './routes'
+import {
+  keepsQueryOnReselect,
+  pathForView,
+  titleForView,
+  viewFromPath,
+} from './routes'
 
 describe('routes', () => {
   it('maps every view to a path and back', () => {
@@ -22,6 +27,12 @@ describe('routes', () => {
   it('falls back to Resumen for unknown paths', () => {
     expect(viewFromPath('/reset')).toBe('overview')
     expect(viewFromPath('')).toBe('overview')
+  })
+
+  it('titles the two Gastos tabs after the page and the tab', () => {
+    expect(titleForView('overview')).toBe('Gastos · Tatú')
+    expect(titleForView('transactions')).toBe('Movimientos · Gastos · Tatú')
+    expect(titleForView('insights')).toBe('Insights · Tatú')
   })
 
   it('keeps the query on re-select only where it holds filters', () => {

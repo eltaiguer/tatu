@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, useLocation, useNavigationType } from 'react-router-dom'
 import { ROUTER_FUTURE } from '../../router-future'
 import { PageTabs } from './page-tabs'
 
@@ -46,5 +47,50 @@ describe('PageTabs', () => {
     expect(
       screen.getByRole('link', { name: 'Todos tus gastos' })
     ).not.toHaveAttribute('aria-current')
+  })
+})
+
+function Probe() {
+  const location = useLocation()
+  return (
+    <output data-testid="at">
+      {location.pathname + location.search} {useNavigationType()}
+    </output>
+  )
+}
+
+function renderPair(replace?: boolean) {
+  render(
+    <MemoryRouter initialEntries={['/a?x=1']} future={ROUTER_FUTURE}>
+      <PageTabs
+        label="Páginas"
+        replace={replace}
+        items={[
+          { label: 'Aquí', to: '/a', current: true },
+          { label: 'Allá', to: '/b', current: false },
+        ]}
+      />
+      <Probe />
+    </MemoryRouter>
+  )
+}
+
+describe('PageTabs navigation', () => {
+  it('replaces the history entry by default (modes of one page)', async () => {
+    renderPair()
+    await userEvent.click(screen.getByRole('link', { name: 'Allá' }))
+    expect(screen.getByTestId('at')).toHaveTextContent('/b REPLACE')
+  })
+
+  it('pushes when replace is false (pages of different kinds)', async () => {
+    renderPair(false)
+    await userEvent.click(screen.getByRole('link', { name: 'Allá' }))
+    expect(screen.getByTestId('at')).toHaveTextContent('/b PUSH')
+  })
+
+  it('never navigates when the current tab is clicked', async () => {
+    renderPair(false)
+    await userEvent.click(screen.getByRole('link', { name: 'Aquí' }))
+    expect(screen.getByTestId('at')).toHaveTextContent('/a?x=1 POP')
   })
 })

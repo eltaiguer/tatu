@@ -21,3 +21,23 @@ describe('ViewSkeleton', () => {
     expect(status).toHaveTextContent('Cargando…')
   })
 })
+
+// The two Gastos views keep their band's tabs while loading, so the band does
+// not change height when the real header replaces the skeleton.
+describe('ViewSkeleton tabs placeholders', () => {
+  it.each(['overview', 'transactions'] as const)(
+    'holds two tab bars in the %s band',
+    (view) => {
+      render(<ViewSkeleton view={view} />)
+      expect(screen.getAllByTestId('tab-skeleton')).toHaveLength(2)
+    }
+  )
+
+  it.each(['insights', 'categories', 'settings'] as const)(
+    'has none in the %s band',
+    (view) => {
+      render(<ViewSkeleton view={view} />)
+      expect(screen.queryAllByTestId('tab-skeleton')).toHaveLength(0)
+    }
+  )
+})

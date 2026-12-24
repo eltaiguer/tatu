@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { render } from '../../test/render-with-router'
 import { useStore } from 'zustand'
 import userEvent from '@testing-library/user-event'
 import { Toaster, toast } from 'sonner'

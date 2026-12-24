@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
+import { render } from '../test/render-with-router'
 import userEvent from '@testing-library/user-event'
 import { Transactions } from './Transactions'
 import type { Transaction } from '../models'

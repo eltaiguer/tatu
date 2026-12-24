@@ -421,9 +421,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Transacciones' }))
 
     expect(await screen.findByText(/movimiento.*·/)).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: 'Transacciones' })
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Gastos' })).toBeInTheDocument()
   })
 
   it('auto-categorizes selected transactions from the transactions view', async () => {
@@ -585,7 +583,7 @@ describe('App', () => {
     )
 
     expect(
-      await screen.findByRole('heading', { name: 'Transacciones' })
+      await screen.findByRole('heading', { name: 'Gastos' })
     ).toBeInTheDocument()
   })
 
@@ -617,8 +615,8 @@ describe('App', () => {
       })
 
     it.each([
-      ['Resumen', '/', 'Resumen'],
-      ['Transacciones', '/transacciones', 'Transacciones'],
+      ['Resumen', '/', 'Gastos'],
+      ['Movimientos', '/transacciones', 'Gastos'],
     ])('opens the import dialog from the %s header', async (_n, path, h1) => {
       const user = userEvent.setup()
       seedOne()
@@ -1033,9 +1031,7 @@ describe('App', () => {
     })
 
     expect(hamburger).toHaveAttribute('aria-expanded', 'false')
-    expect(
-      screen.getByRole('heading', { name: 'Transacciones' })
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Gastos' })).toBeInTheDocument()
   })
 
   it('a token refresh (new session object, same user) keeps the repository: Insights does not refetch its cache', async () => {
@@ -1846,5 +1842,130 @@ describe('App', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  describe('the Gastos page: Resumen | Movimientos tabs (ADR-0009)', () => {
+    function seedTwoPeriods() {
+      seed({
+        transactions: [
+          tx('mar', '2025-03-10T12:00:00.000Z', 'Devoto Marzo', 'groceries'),
+          tx(
+            'nov',
+            '2025-11-10T12:00:00.000Z',
+            'Cantina Noviembre',
+            'restaurants'
+          ),
+        ],
+      })
+    }
+
+    it('takes the Resumen month to Movimientos', async () => {
+      seedTwoPeriods()
+      renderApp('/?periodo=2025-11')
+
+      fireEvent.click(await screen.findByRole('link', { name: 'Movimientos' }))
+
+      await waitFor(() =>
+        expect(currentUrl()).toBe('/transacciones?periodo=2025-11')
+      )
+      expect(await screen.findAllByText('Cantina Noviembre')).not.toHaveLength(
+        0
+      )
+      expect(screen.queryByText('Devoto Marzo')).not.toBeInTheDocument()
+      expect(document.title).toBe('Movimientos · Gastos · Tatú')
+    })
+
+    it('takes the Resumen year (the default one) to Movimientos as its range', async () => {
+      seedTwoPeriods()
+      renderApp('/')
+
+      fireEvent.click(await screen.findByRole('link', { name: 'Movimientos' }))
+
+      await waitFor(() =>
+        expect(currentUrl()).toBe(
+          '/transacciones?desde=2025-01-01&hasta=2025-12-31'
+        )
+      )
+      expect(await screen.findAllByText('Devoto Marzo')).not.toHaveLength(0)
+      expect(screen.getAllByText('Cantina Noviembre')).not.toHaveLength(0)
+    })
+
+    it('takes the Movimientos month to Resumen, and no other filter', async () => {
+      seedTwoPeriods()
+      renderApp('/transacciones?periodo=2025-03&categoria=groceries')
+      await screen.findAllByText('Devoto Marzo')
+
+      fireEvent.click(screen.getByRole('link', { name: 'Resumen' }))
+
+      await waitFor(() => expect(currentUrl()).toBe('/?periodo=2025-03'))
+      expect(document.title).toBe('Gastos · Tatú')
+    })
+
+    it('leaves Resumen on its default for a Movimientos period it cannot show', async () => {
+      seedTwoPeriods()
+      renderApp('/transacciones?periodo=ultimos-3')
+      await screen.findByRole('link', { name: 'Resumen' })
+
+      fireEvent.click(screen.getByRole('link', { name: 'Resumen' }))
+
+      await waitFor(() => expect(currentUrl()).toBe('/'))
+    })
+
+    it('carries the period Movimientos shows by default, not only the URL one', async () => {
+      seedTwoPeriods()
+      renderApp('/transacciones')
+      await screen.findAllByText('Cantina Noviembre')
+
+      // No `periodo` in the URL: Movimientos opened on its newest month.
+      expect(screen.getByRole('link', { name: 'Resumen' })).toHaveAttribute(
+        'href',
+        '/?periodo=2025-11'
+      )
+    })
+
+    it('goes back to the other tab with Back', async () => {
+      seedTwoPeriods()
+      renderApp('/?periodo=2025-11')
+      fireEvent.click(await screen.findByRole('link', { name: 'Movimientos' }))
+      await waitFor(() =>
+        expect(currentUrl()).toBe('/transacciones?periodo=2025-11')
+      )
+
+      fireEvent.click(screen.getByRole('button', { name: 'test-back' }))
+
+      await waitFor(() => expect(currentUrl()).toBe('/?periodo=2025-11'))
+      expect(
+        await screen.findByRole('link', { name: 'Movimientos' })
+      ).toBeInTheDocument()
+    })
+
+    it('does nothing when the current Movimientos tab is clicked', async () => {
+      seedTwoPeriods()
+      renderApp('/?periodo=2025-03')
+      fireEvent.click(await screen.findByRole('link', { name: 'Movimientos' }))
+      await screen.findAllByText('Devoto Marzo')
+      fireEvent.change(screen.getByPlaceholderText(/Buscar por comercio/), {
+        target: { value: 'devoto' },
+      })
+      await waitFor(() => expect(currentUrl()).toContain('q=devoto'))
+      const before = currentUrl()
+
+      fireEvent.click(screen.getByRole('link', { name: 'Movimientos' }))
+
+      expect(currentUrl()).toBe(before)
+      expect(screen.getAllByText('Devoto Marzo')).not.toHaveLength(0)
+      // No history entry was added: one Back returns to Resumen.
+      fireEvent.click(screen.getByRole('button', { name: 'test-back' }))
+      await waitFor(() => expect(currentUrl()).toBe('/?periodo=2025-03'))
+    })
+
+    it('does nothing when the current Resumen tab is clicked', async () => {
+      seedTwoPeriods()
+      renderApp('/?periodo=2025')
+
+      fireEvent.click(await screen.findByRole('link', { name: 'Resumen' }))
+
+      expect(currentUrl()).toBe('/?periodo=2025')
+    })
   })
 })

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { render } from '../test/render-with-router'
 import { Dashboard } from './Dashboard'
 import type { Transaction } from '../models'
 import { Category } from '../models'
@@ -1052,13 +1053,51 @@ describe('Dashboard — the page', () => {
     ).toHaveClass('text-primary-foreground')
   })
 
-  it('is titled Resumen, without a greeting or subtitle', () => {
+  it('is titled Gastos, without a greeting or subtitle', () => {
     show(yearRows())
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Resumen' })
+      screen.getByRole('heading', { level: 1, name: 'Gastos' })
     ).toBeInTheDocument()
     expect(screen.queryByText(/Hola/)).toBeNull()
     expect(screen.queryByText(/Tus gastos, en/)).toBeNull()
+  })
+
+  it('has the Gastos tabs in the band, Resumen current', () => {
+    show(yearRows())
+    const header = screen.getByRole('heading', { level: 1 }).closest('header')!
+    const tabs = within(header).getByRole('navigation', { name: 'Gastos' })
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map((a) => a.textContent)
+    ).toEqual(['Resumen', 'Movimientos'])
+    expect(within(tabs).getByRole('link', { name: 'Resumen' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+    expect(
+      within(tabs).getByRole('link', { name: 'Movimientos' })
+    ).not.toHaveAttribute('aria-current')
+  })
+
+  it('carries the period it shows to the Movimientos tab, default included', () => {
+    show(yearRows())
+    const href = screen
+      .getByRole('link', { name: 'Movimientos' })
+      .getAttribute('href')!
+    const [path, query] = href.split('?')
+    expect(path).toBe('/transacciones')
+    const params = new URLSearchParams(query)
+    expect(params.get('desde')).toBe('2026-01-01')
+    expect(params.get('hasta')).toBe('2026-12-31')
+  })
+
+  it('carries a month shown to the Movimientos tab as that month', () => {
+    show(yearRows(), { period: { scale: 'month', month: '2026-02' } })
+    expect(screen.getByRole('link', { name: 'Movimientos' })).toHaveAttribute(
+      'href',
+      '/transacciones?periodo=2026-02'
+    )
   })
 })
 

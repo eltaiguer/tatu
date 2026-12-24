@@ -37,7 +37,7 @@ function AccountCardSkeleton() {
 function DashboardSkeleton() {
   return (
     <div className="space-y-4">
-      <PageHeaderSkeleton action />
+      <PageHeaderSkeleton action tabs />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <AccountCardSkeleton />
@@ -92,7 +92,7 @@ function DashboardSkeleton() {
 export function TransactionTableSkeleton({ rows = 8 }: { rows?: number }) {
   return (
     <div className="space-y-6">
-      <PageHeaderSkeleton action />
+      <PageHeaderSkeleton action tabs />
 
       {/* One card: the filters head the movements, as in the view. */}
       <Card className="overflow-hidden gap-0">
@@ -161,10 +161,24 @@ export function TransactionTableSkeleton({ rows = 8 }: { rows?: number }) {
 
 // The header band as the loaded views draw it (same box, hairline and 24px
 // below), with a title bar and optionally an action.
-function PageHeaderSkeleton({ action = false }: { action?: boolean }) {
+// `tabs`: the Gastos band's two tabs, placed like the loaded ones (own last
+// row below xl, after the title from xl).
+function PageHeaderSkeleton({
+  action = false,
+  tabs = false,
+}: {
+  action?: boolean
+  tabs?: boolean
+}) {
   return (
     <div className={cn(BAND_CLASS, 'min-h-[65px] items-center')}>
       <Skeleton className="h-7 w-48" />
+      {tabs && (
+        <div className="order-last flex h-[var(--tabs-h,54px)] w-full items-center gap-5 xl:order-none xl:w-auto">
+          <Skeleton data-testid="tab-skeleton" className="h-4 w-20" />
+          <Skeleton data-testid="tab-skeleton" className="h-4 w-24" />
+        </div>
+      )}
       {action && <Skeleton className="ml-auto h-8 w-28 rounded-md" />}
     </div>
   )

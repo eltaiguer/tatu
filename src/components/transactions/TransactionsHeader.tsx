@@ -7,6 +7,7 @@ import { currentHouseholdRules } from '../../services/household/household'
 import { Button } from '../ui/button'
 import { PageHeader } from '../ui/page-header'
 import { ImportButton } from '../ImportButton'
+import { GastosTabs } from '../GastosTabs'
 import { MonthNav } from './MonthNav'
 
 type MonthNavProps = Parameters<typeof MonthNav>[0]
@@ -41,7 +42,8 @@ export function TransactionsHeader({
   return (
     <>
       <PageHeader
-        title="Transacciones"
+        title="Gastos"
+        tabs={<GastosTabs current="movimientos" period={period} />}
         actions={
           <>
             <MonthNav period={period} setPeriod={setPeriod} {...monthNav} />

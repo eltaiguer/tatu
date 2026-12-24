@@ -9,8 +9,8 @@ const VIEW_PATHS: Record<View, string> = {
 }
 
 const VIEW_TITLES: Record<View, string> = {
-  overview: 'Resumen',
-  transactions: 'Transacciones',
+  overview: 'Gastos',
+  transactions: 'Movimientos · Gastos',
   insights: 'Insights',
   categories: 'Categorías',
   settings: 'Configuración',
