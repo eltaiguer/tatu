@@ -36,34 +36,33 @@ export function TransactionsHeader({
   children?: ReactNode
 }) {
   return (
-    <PageHeader
-      title="Transacciones"
-      subtitle={
-        <>
-          {rows.length} movimiento{rows.length !== 1 ? 's' : ''}
-          {filtered ? ' · filtrado' : ''} · {getPeriodLabel(period)}
-        </>
-      }
-      actions={
-        <>
-          <MonthNav period={period} setPeriod={setPeriod} {...monthNav} />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              exportTransactions(rows, {
-                format: 'csv',
-                householdRules: currentHouseholdRules(),
-              })
-            }
-            className="gap-[6px]"
-          >
-            <Download size={15} />
-            Exportar
-          </Button>
-        </>
-      }
-    >
+    <>
+      <PageHeader
+        title="Transacciones"
+        actions={
+          <>
+            <MonthNav period={period} setPeriod={setPeriod} {...monthNav} />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                exportTransactions(rows, {
+                  format: 'csv',
+                  householdRules: currentHouseholdRules(),
+                })
+              }
+              className="gap-[6px]"
+            >
+              <Download size={15} />
+              Exportar
+            </Button>
+          </>
+        }
+      />
+      <p className="m-0 text-body text-muted-foreground">
+        {rows.length} movimiento{rows.length !== 1 ? 's' : ''}
+        {filtered ? ' · filtrado' : ''} · {getPeriodLabel(period)}
+      </p>
       {merchantLabel && (
         <button
           type="button"
@@ -76,6 +75,6 @@ export function TransactionsHeader({
         </button>
       )}
       {children}
-    </PageHeader>
+    </>
   )
 }

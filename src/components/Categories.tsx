@@ -259,8 +259,7 @@ export function Categories({
     <div className="space-y-8">
       {/* Page header */}
       <PageHeader
-        title="Categorías y reglas"
-        subtitle="Personalizá cómo Tatú clasifica tus movimientos"
+        title="Categorías"
         actions={
           <Button
             onClick={openNewForm}

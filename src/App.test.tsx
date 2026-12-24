@@ -533,7 +533,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Categorías' }))
 
     expect(
-      await screen.findByRole('heading', { name: 'Categorías y reglas' })
+      await screen.findByRole('heading', { name: 'Categorías' })
     ).toBeInTheDocument()
   })
 
@@ -1040,14 +1040,14 @@ describe('App', () => {
     it('opens the view named by the URL on a direct load', async () => {
       renderApp('/categorias')
       expect(
-        await screen.findByRole('heading', { name: 'Categorías y reglas' })
+        await screen.findByRole('heading', { name: 'Categorías' })
       ).toBeInTheDocument()
     })
 
     it('tolerates a trailing slash and capitals in shared links', async () => {
       renderApp('/Categorias/')
       expect(
-        await screen.findByRole('heading', { name: 'Categorías y reglas' })
+        await screen.findByRole('heading', { name: 'Categorías' })
       ).toBeInTheDocument()
     })
 
@@ -1293,7 +1293,7 @@ describe('App', () => {
 
         expect(
           await screen.findByText(
-            'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
+            'Solo los gastos del hogar · toda tu historia'
           )
         ).toBeInTheDocument()
         expect(
@@ -1310,9 +1310,7 @@ describe('App', () => {
           within(group()).getByRole('radio', { name: 'Todo' })
         ).toBeChecked()
         expect(
-          screen.queryByText(
-            'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
-          )
+          screen.queryByText('Solo los gastos del hogar · toda tu historia')
         ).not.toBeInTheDocument()
       })
 
@@ -1325,16 +1323,14 @@ describe('App', () => {
         await waitFor(() => expect(currentUrl()).toBe('/insights?hogar=si'))
         expect(
           await screen.findByText(
-            'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
+            'Solo los gastos del hogar · toda tu historia'
           )
         ).toBeVisible()
 
         fireEvent.click(within(group()).getByRole('radio', { name: 'Todo' }))
         await waitFor(() => expect(currentUrl()).toBe('/insights'))
         expect(
-          screen.queryByText(
-            'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
-          )
+          screen.queryByText('Solo los gastos del hogar · toda tu historia')
         ).not.toBeInTheDocument()
 
         fireEvent.click(screen.getByRole('button', { name: 'test-back' }))
@@ -1448,17 +1444,13 @@ describe('App', () => {
       it('the sidebar’s Insights opens Todo', async () => {
         seedInsights()
         renderApp('/insights?hogar=si')
-        await screen.findByText(
-          'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
-        )
+        await screen.findByText('Solo los gastos del hogar · toda tu historia')
 
         fireEvent.click(screen.getByRole('button', { name: 'Insights' }))
 
         await waitFor(() => expect(currentUrl()).toBe('/insights'))
         expect(
-          screen.queryByText(
-            'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
-          )
+          screen.queryByText('Solo los gastos del hogar · toda tu historia')
         ).not.toBeInTheDocument()
       })
     })

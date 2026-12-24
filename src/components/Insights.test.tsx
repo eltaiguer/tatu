@@ -165,6 +165,7 @@ describe('Insights', () => {
       ).toBeInTheDocument()
     )
     expect(screen.getByText('¿Dónde se fue tu dinero?')).toBeInTheDocument()
+    expect(screen.getByText('Toda tu historia')).toBeInTheDocument()
     expect(screen.getByText('US$ 100,00')).toBeInTheDocument()
     expect(screen.queryByText(/desactualizados/)).not.toBeInTheDocument()
   })

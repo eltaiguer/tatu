@@ -489,38 +489,52 @@ function App({ auth, createRepository }: AppProps) {
           </span>
         </header>
 
-        <div className="px-4 pt-5 pb-20 md:px-11 md:pt-10 max-w-[1180px] mx-auto my-0">
+        <div className="px-4 pb-20 md:px-6 max-w-[1600px] mx-auto my-0">
           {authError && (
-            <p className="text-sm mb-4 text-[var(--neg)]" role="alert">
+            <p className="text-sm mt-6 mb-4 text-[var(--neg)]" role="alert">
               {authError}
             </p>
           )}
           {authNotice && (
-            <p className="text-sm mb-4 text-[var(--text-muted)]" role="status">
+            <p
+              className="text-sm mt-6 mb-4 text-[var(--text-muted)]"
+              role="status"
+            >
               {authNotice}
             </p>
           )}
 
           {syncStatus === 'loading' ? (
-            <ViewSkeleton view={currentView} />
+            <div className="pt-6">
+              <ViewSkeleton view={currentView} />
+            </div>
           ) : syncStatus === 'error' ? (
-            <ConnectionLostState onRetry={refetch} />
+            <div className="pt-6">
+              <ConnectionLostState onRetry={refetch} />
+            </div>
           ) : (
             <ViewErrorBoundary
               resetKey={currentView}
               onReset={resetFailedViews}
             >
-              <Suspense fallback={<ViewSkeleton view={currentView} />}>
+              <Suspense
+                fallback={
+                  <div className="pt-6">
+                    <ViewSkeleton view={currentView} />
+                  </div>
+                }
+              >
                 {currentView === 'overview' && transactions.length === 0 && (
-                  <Onboarding
-                    onImport={() => setImportOpen(true)}
-                    userName={getFriendlyName(session) || undefined}
-                  />
+                  <div className="pt-6">
+                    <Onboarding
+                      onImport={() => setImportOpen(true)}
+                      userName={getFriendlyName(session) || undefined}
+                    />
+                  </div>
                 )}
                 {currentView === 'overview' && transactions.length > 0 && (
                   <Dashboard
                     transactions={transactions}
-                    userName={getFriendlyName(session) || undefined}
                     onNavigateToImport={() => setImportOpen(true)}
                     onNavigateToCategories={() => go('categories')}
                     onNavigateToTransactions={navigateToTransactions}
@@ -534,7 +548,7 @@ function App({ auth, createRepository }: AppProps) {
                 )}
                 {currentView === 'transactions' &&
                   transactions.length === 0 && (
-                    <div className="flex min-h-[320px] flex-col items-center justify-center gap-[16px] px-[24px] py-[48px] text-center">
+                    <div className="flex min-h-[320px] flex-col items-center justify-center gap-[16px] px-[24px] pt-[72px] pb-[48px] text-center">
                       <Upload size={40} className="text-[var(--text-faint)]" />
                       <div>
                         <p className="mb-[6px] text-[16px] font-semibold">

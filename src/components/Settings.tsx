@@ -172,10 +172,7 @@ export function Settings({
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Configuración"
-        subtitle="Apariencia, cuenta y tus datos"
-      />
+      <PageHeader title="Configuración" />
 
       {/* Apariencia */}
       <SectionCard title="Apariencia">

@@ -252,7 +252,6 @@ export function ReviewMode({
     >
       <PageHeader
         title="Revisar movimientos"
-        subtitle="Uno por uno, el más grande primero"
         actions={
           <Button
             variant="outline"

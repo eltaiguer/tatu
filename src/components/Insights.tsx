@@ -270,19 +270,7 @@ export function Insights({
   return (
     <div className="flex flex-col gap-[24px]">
       <PageHeader
-        icon={
-          <Sparkles
-            size={22}
-            className="text-[var(--accent)]"
-            aria-hidden="true"
-          />
-        }
         title="Insights"
-        subtitle={
-          householdMode
-            ? 'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
-            : '¿Dónde se fue tu dinero? ¿Cómo podés gastar menos? — toda tu historia, de un vistazo.'
-        }
         actions={
           hasTransactions &&
           onHouseholdModeChange && (
@@ -293,6 +281,12 @@ export function Insights({
           )
         }
       />
+
+      <p className="m-0 text-body text-muted-foreground">
+        {householdMode
+          ? 'Solo los gastos del hogar · toda tu historia'
+          : 'Toda tu historia'}
+      </p>
 
       {error && (
         <p role="alert" className="text-[13px] text-[var(--neg)]">

@@ -43,7 +43,6 @@ import { todayAsUtcDate, toMonthKey } from '../utils/date-utils'
 
 interface DashboardProps {
   transactions: Transaction[]
-  userName?: string
   onNavigateToImport?: () => void
   onNavigateToCategories?: () => void
   onNavigateToTransactions?: (filter: TransactionsFilter) => void
@@ -60,7 +59,6 @@ interface DashboardProps {
 
 export function Dashboard({
   transactions,
-  userName,
   onNavigateToImport,
   onNavigateToCategories,
   onNavigateToTransactions,
@@ -211,7 +209,6 @@ export function Dashboard({
     />
   )
 
-  const greeting = userName ? `Hola, ${userName} 👋` : 'Hola 👋'
   const showData = hasTransactions && !allIgnored && shown !== null
   const spend = year?.total ?? month?.spend
   const typical = year?.typical ?? month?.typical ?? null
@@ -219,8 +216,7 @@ export function Dashboard({
   return (
     <div className="space-y-10">
       <PageHeader
-        title={greeting}
-        subtitle={`Tus gastos, en ${homeCurrency === 'USD' ? 'dólares' : 'pesos'}`}
+        title="Resumen"
         actions={
           showData && (
             <PeriodNav
@@ -235,18 +231,16 @@ export function Dashboard({
             />
           )
         }
-      >
-        {showData && (
-          <div className="mt-1.5">
-            <FxLine
-              fxRate={fxRate}
-              homeCurrency={homeCurrency}
-              onSetFxRate={onSetFxRate}
-              onSetHomeCurrency={onSetHomeCurrency}
-            />
-          </div>
-        )}
-      </PageHeader>
+      />
+
+      {showData && (
+        <FxLine
+          fxRate={fxRate}
+          homeCurrency={homeCurrency}
+          onSetFxRate={onSetFxRate}
+          onSetHomeCurrency={onSetHomeCurrency}
+        />
+      )}
 
       {!hasTransactions && (
         <NoTransactionsState onNavigateToImport={onNavigateToImport} />
