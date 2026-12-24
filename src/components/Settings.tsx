@@ -15,6 +15,7 @@ import { AiPatternAnalysis } from './dev/AiPatternAnalysis'
 import { CategorizerEval } from './dev/CategorizerEval'
 import { Card } from './ui/card'
 import { Panel } from './ui/panel'
+import { ImportButton } from './ImportButton'
 import { IconTile } from './ui/icon-tile'
 import { SegmentedToggle } from './ui/segmented-toggle'
 import { useConfirm } from './ConfirmDialog'
@@ -35,6 +36,8 @@ interface BaseSettingsProps {
   repository?: Repository | null
   supabaseEnabled: boolean
   onSignOut: () => void
+  // Opens the import dialog (the Datos row).
+  onImport?: () => void
   transactions: Transaction[]
   onResetAllData?: () => Promise<void> | void
   claudeApiKey: string
@@ -114,6 +117,7 @@ export function Settings({
   repository = null,
   supabaseEnabled,
   onSignOut,
+  onImport,
   transactions,
   onResetAllData,
   claudeApiKey,
@@ -402,6 +406,13 @@ export function Settings({
 
       {/* Datos */}
       <Panel title="Datos">
+        {onImport && (
+          <SettingRow
+            label="Importar extractos"
+            description="Archivos CSV de Santander: tarjeta, caja en dólares y en pesos"
+            control={<ImportButton onClick={onImport} />}
+          />
+        )}
         <SettingRow
           label="Exportar todo como CSV"
           description={`${transactions.length} transacciones`}

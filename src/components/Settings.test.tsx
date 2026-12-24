@@ -443,6 +443,34 @@ describe('Settings', () => {
       )
     }
 
+    it('imports statements from Datos', () => {
+      const onImport = vi.fn()
+      render(
+        <Settings
+          theme="light"
+          onSetTheme={() => {}}
+          preferredCurrency="UYU"
+          onSetCurrency={() => {}}
+          session={mockSession}
+          supabaseEnabled
+          onSignOut={() => {}}
+          transactions={[]}
+          onImport={onImport}
+          {...defaultAiProps}
+        />
+      )
+
+      const datos = screen.getByRole('region', { name: 'Datos' })
+      expect(within(datos).getByText('Importar extractos')).toBeInTheDocument()
+      expect(
+        within(datos).getByText(
+          'Archivos CSV de Santander: tarjeta, caja en dólares y en pesos'
+        )
+      ).toBeInTheDocument()
+      fireEvent.click(within(datos).getByRole('button', { name: 'Importar' }))
+      expect(onImport).toHaveBeenCalledTimes(1)
+    })
+
     it('titles each section with a level-2 heading that names its region', () => {
       renderSettings()
 

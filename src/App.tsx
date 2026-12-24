@@ -457,7 +457,7 @@ function App({ auth, createRepository }: AppProps) {
       <main
         id="main"
         tabIndex={-1}
-        className="ml-[var(--sidebar-w,220px)] min-w-0 flex-1 outline-none"
+        className="ml-[var(--sidebar-w,220px)] min-w-0 flex-1 overflow-x-clip outline-none"
       >
         {/* Mobile sticky header */}
         <header className="md:hidden sticky top-0 z-40 flex items-center gap-3 h-[56px] px-[16px] py-0 bg-[var(--surface)] border-b border-b-[var(--border)]">
@@ -619,6 +619,7 @@ function App({ auth, createRepository }: AppProps) {
                     onSignOut={() => {
                       void handleSignOut()
                     }}
+                    onImport={() => setImportOpen(true)}
                     transactions={transactions}
                     onResetAllData={handleResetAllData}
                     onBulkDelete={handleBulkDeleteTransactions}

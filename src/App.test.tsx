@@ -236,6 +236,9 @@ describe('App', () => {
     await waitFor(() =>
       expect(currentUrl()).toBe('/transacciones?periodo=2025-11')
     )
+    // The opener (first-run button) is gone with the old view: focus goes to
+    // the page's main region, not <body>.
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus())
   })
 
   it('opens the review mode on what the import leaves to review from "Revisar N" on the summary (#275, #305)', async () => {
@@ -603,6 +606,49 @@ describe('App', () => {
     expect(
       screen.getByText('Arrastrá tus archivos CSV aquí')
     ).toBeInTheDocument()
+  })
+
+  describe('Importar from the page headers and Configuración', () => {
+    const seedOne = () =>
+      seed({
+        transactions: [
+          tx('seed', '2026-03-10T12:00:00.000Z', 'Devoto', 'groceries'),
+        ],
+      })
+
+    it.each([
+      ['Resumen', '/', 'Resumen'],
+      ['Transacciones', '/transacciones', 'Transacciones'],
+    ])('opens the import dialog from the %s header', async (_n, path, h1) => {
+      const user = userEvent.setup()
+      seedOne()
+      renderApp(path)
+      const title = await screen.findByRole('heading', {
+        level: 1,
+        name: h1,
+      })
+      await user.click(
+        within(title.closest('header')!).getByRole('button', {
+          name: 'Importar',
+        })
+      )
+
+      expect(
+        await screen.findByRole('heading', { name: 'Importar transacciones' })
+      ).toBeInTheDocument()
+    })
+
+    it('opens the import dialog from Configuración › Datos', async () => {
+      const user = userEvent.setup()
+      seedOne()
+      renderApp('/configuracion')
+      const datos = await screen.findByRole('region', { name: 'Datos' })
+      await user.click(within(datos).getByRole('button', { name: 'Importar' }))
+
+      expect(
+        await screen.findByRole('heading', { name: 'Importar transacciones' })
+      ).toBeInTheDocument()
+    })
   })
 
   it('applies dark theme when user preferences return dark', async () => {
