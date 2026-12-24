@@ -4,6 +4,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { PageHeader } from './ui/page-header'
+import { Panel } from './ui/panel'
 import { GastosTabs } from './GastosTabs'
 import { ImportButton } from './ImportButton'
 import type { Currency, Transaction, TransactionsFilter } from '../models'
@@ -29,13 +30,12 @@ import { countsTowardTotals } from '../services/spending/spending-rules'
 import { householdExpenses } from '../services/household/household'
 import { useHouseholdRules } from '../hooks/useHouseholdRules'
 import { AllIgnoredState, NoTransactionsState } from './dashboard/EmptyStates'
-import { CategoryTable } from './dashboard/CategoryTable'
+import { CategoriesPanel } from './dashboard/CategoriesPanel'
 import { FxLine } from './dashboard/FxLine'
 import { MonthBars } from './dashboard/MonthBars'
 import { PeriodNav } from './dashboard/PeriodNav'
 import { PeriodNotices } from './dashboard/PeriodNotices'
 import { ResumenStats } from './dashboard/ResumenStats'
-import { ResumenSection } from './dashboard/ResumenSection'
 import { SavingsCard, type SavingsMonth } from './dashboard/SavingsCard'
 import { SpendNudge } from './dashboard/SpendNudge'
 import { TopMerchantsCard } from './dashboard/TopMerchantsCard'
@@ -262,86 +262,101 @@ export function Dashboard({
       )}
 
       {showData && spend && barsYear && (
-        <>
-          <div className="space-y-3">
-            <PeriodNotices
+        <div className="space-y-6">
+          <div className="space-y-4">
+            <div className="space-y-3 empty:hidden">
+              <PeriodNotices
+                scale={shown.scale}
+                currentMonth={currentMonth}
+                incomplete={
+                  year
+                    ? year.incomplete
+                    : month && !month.complete
+                      ? [month]
+                      : []
+                }
+                onImport={onNavigateToImport}
+              />
+              {nudge}
+            </div>
+
+            <ResumenStats
               scale={shown.scale}
-              currentMonth={currentMonth}
-              incomplete={
-                year ? year.incomplete : month && !month.complete ? [month] : []
-              }
-              onImport={onNavigateToImport}
-            />
-            {nudge}
-          </div>
-
-          <ResumenStats
-            scale={shown.scale}
-            periodLabel={periodLabel}
-            currency={homeCurrency}
-            spend={spend}
-            typical={typical}
-            change={month?.change ?? null}
-            monthState={
-              month
-                ? month.inProgress
-                  ? 'inProgress'
-                  : month.complete
-                    ? 'complete'
-                    : 'incomplete'
-                : null
-            }
-            income={year?.income ?? month?.income ?? 0}
-            incomeUncategorized={
-              year?.incomeUncategorized ?? month?.incomeUncategorized ?? 0
-            }
-            net={year?.net ?? month?.net ?? 0}
-            onOpen={drill}
-            noHouseholdEver={noHouseholdEver}
-            onNavigateToCategories={onNavigateToCategories}
-          />
-
-          <ResumenSection title="Mes a mes" period={barsYear.year}>
-            <MonthBars
-              months={barsYear.months}
-              reference={typical?.total ?? null}
-              referenceLabel="mes típico"
-              selected={month?.month}
-              currency={homeCurrency}
-              onPick={(key) => changePeriod({ scale: 'month', month: key })}
-            />
-          </ResumenSection>
-
-          <ResumenSection title="Categorías" period={periodLabel}>
-            <CategoryTable
-              lines={year ? year.categories : (month?.categories ?? [])}
-              scale={shown.scale}
-              comparable={month?.comparable ?? false}
               periodLabel={periodLabel}
               currency={homeCurrency}
+              spend={spend}
+              typical={typical}
+              change={month?.change ?? null}
+              monthState={
+                month
+                  ? month.inProgress
+                    ? 'inProgress'
+                    : month.complete
+                      ? 'complete'
+                      : 'incomplete'
+                  : null
+              }
+              income={year?.income ?? month?.income ?? 0}
+              incomeUncategorized={
+                year?.incomeUncategorized ?? month?.incomeUncategorized ?? 0
+              }
+              net={year?.net ?? month?.net ?? 0}
               onOpen={drill}
+              noHouseholdEver={noHouseholdEver}
+              onNavigateToCategories={onNavigateToCategories}
             />
-          </ResumenSection>
+          </div>
 
-          {topMerchants.length > 0 && (
-            <ResumenSection title="Comercios" period={periodLabel}>
-              <TopMerchantsCard
-                topMerchants={topMerchants}
-                homeCurrency={homeCurrency}
-                period={urlPeriod}
-                onNavigateToTransactions={onNavigateToTransactions}
+          <Panel title="Mes a mes" aside={barsYear.year}>
+            <div className="p-6">
+              <MonthBars
+                months={barsYear.months}
+                reference={typical?.total ?? null}
+                referenceLabel="mes típico"
+                selected={month?.month}
+                currency={homeCurrency}
+                onPick={(key) => changePeriod({ scale: 'month', month: key })}
               />
-            </ResumenSection>
-          )}
+            </div>
+          </Panel>
 
-          {year && savingsMonths.length > 0 && (
-            <SavingsCard
-              monthlyTrend={savingsMonths}
-              homeCurrency={homeCurrency}
-              openMonth={openMonth}
-            />
+          <CategoriesPanel
+            lines={year ? year.categories : (month?.categories ?? [])}
+            scale={shown.scale}
+            comparable={month?.comparable ?? false}
+            periodLabel={periodLabel}
+            currency={homeCurrency}
+            onOpen={drill}
+          />
+
+          {(topMerchants.length > 0 || (year && savingsMonths.length > 0)) && (
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+              {topMerchants.length > 0 && (
+                <Panel title="Mayores comercios" aside={periodLabel}>
+                  <TopMerchantsCard
+                    topMerchants={topMerchants}
+                    homeCurrency={homeCurrency}
+                    period={urlPeriod}
+                    onNavigateToTransactions={onNavigateToTransactions}
+                  />
+                </Panel>
+              )}
+              {year && savingsMonths.length > 0 && (
+                <Panel
+                  title="¿Estás ahorrando?"
+                  aside={barsYear.year}
+                  className={topMerchants.length === 0 ? 'lg:col-span-2' : ''}
+                >
+                  <SavingsCard
+                    monthlyTrend={savingsMonths}
+                    homeCurrency={homeCurrency}
+                    openMonth={openMonth}
+                  />
+                </Panel>
+              )}
+            </div>
           )}
-        </>
+        </div>
       )}
     </div>
   )

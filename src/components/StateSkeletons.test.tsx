@@ -58,3 +58,18 @@ describe('ViewSkeleton tabs placeholders', () => {
     expect(screen.queryByTestId('table-skeleton')).toBeNull()
   })
 })
+
+// Resumen loads as the panels it becomes: the strip, Mes a mes, Categorías.
+describe('ViewSkeleton overview body', () => {
+  it('is a stat strip panel, then the bars panel and the table panel', () => {
+    render(<ViewSkeleton view="overview" />)
+    const shapes = screen
+      .getAllByTestId(/^(stat-strip|bars|categories)-skeleton$/)
+      .map((el) => el.dataset.testid)
+    expect(shapes).toEqual([
+      'stat-strip-skeleton',
+      'bars-skeleton',
+      'categories-skeleton',
+    ])
+  })
+})

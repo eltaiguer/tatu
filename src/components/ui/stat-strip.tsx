@@ -1,10 +1,11 @@
-import { Children, type CSSProperties, type ReactNode } from 'react'
+import { Children, useId, type CSSProperties, type ReactNode } from 'react'
 import { cn } from './utils'
 
 // A row of figures in one panel: tiles side by side, split by hairlines, with
 // an optional footer under them (e.g. a share bar). Wraps to 2 columns below
 // `sm`, 3 from `sm`, and puts every tile in one row from `xl`. A named region,
-// like Panel, but with no header: the page gives it a name (`label`).
+// like Panel, but with no visible header: its `label` is a visually hidden
+// level-2 heading, so the outline still runs page h1 → h2.
 //
 // Hairlines: each tile draws its top and left edge and the grid is pulled up
 // and left by 1px inside an overflow-hidden box, so a line shows only between
@@ -21,14 +22,18 @@ export function StatStrip({
   className?: string
 }) {
   const columns = Children.toArray(children).length
+  const id = useId()
   return (
     <section
-      aria-label={label}
+      aria-labelledby={id}
       className={cn(
         'overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-card text-card-foreground shadow-[var(--shadow-sm)]',
         className
       )}
     >
+      <h2 id={id} className="sr-only">
+        {label}
+      </h2>
       <div className="overflow-hidden">
         <div
           className="-mt-px -ml-px grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-[repeat(var(--stat-columns),minmax(0,1fr))]"

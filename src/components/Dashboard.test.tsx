@@ -993,16 +993,63 @@ describe('Dashboard — Mayores comercios', () => {
 })
 
 describe('Dashboard — the page', () => {
-  it('renders the section headings', () => {
+  it('reads page h1, then one level-2 panel per section', () => {
     show(yearRows())
+    const h2s = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((h) => h.textContent)
+    expect(h2s).toEqual([
+      // The strip's own (visually hidden) heading names the period it sums.
+      'Resumen de 2026',
+      'Mes a mes',
+      'Categorías',
+      'Mayores comercios',
+      '¿Estás ahorrando?',
+    ])
     for (const name of [
       'Mes a mes',
       'Categorías',
       'Mayores comercios',
       '¿Estás ahorrando?',
     ]) {
-      expect(screen.getByRole('heading', { name })).toBeInTheDocument()
+      expect(screen.getByRole('region', { name })).toBeInTheDocument()
     }
+  })
+
+  it('puts the Categorías view toggle in that panel and nowhere else', () => {
+    show(yearRows())
+    const toggles = screen.getAllByRole('radiogroup', {
+      name: 'Categorías: ver',
+    })
+    expect(toggles).toHaveLength(1)
+    expect(
+      within(screen.getByRole('region', { name: 'Categorías' })).getByRole(
+        'radiogroup',
+        { name: 'Categorías: ver' }
+      )
+    ).toBe(toggles[0])
+  })
+
+  it('shows Mes a mes with its year beside the title', () => {
+    show(yearRows())
+    const bars = screen.getByRole('region', { name: 'Mes a mes' })
+    expect(within(bars).getByText('2026')).toBeInTheDocument()
+  })
+
+  it('has Mayores comercios and ¿Estás ahorrando? side by side, and the savings panel takes the row without merchants', () => {
+    const { unmount } = show(yearRows())
+    expect(
+      screen.getByRole('region', { name: '¿Estás ahorrando?' })
+    ).not.toHaveClass('lg:col-span-2')
+    unmount()
+
+    show([usd('in', '2026-01-12', Category.Income, 1000, { type: 'credit' })])
+    expect(
+      screen.queryByRole('region', { name: 'Mayores comercios' })
+    ).toBeNull()
+    expect(
+      screen.getByRole('region', { name: '¿Estás ahorrando?' })
+    ).toHaveClass('lg:col-span-2')
   })
 
   it('shows empty state with import CTA when there are no transactions', () => {

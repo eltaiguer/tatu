@@ -1,4 +1,5 @@
-// ¿Estás ahorrando? — 258px verdict + diverging net-per-month bars.
+// ¿Estás ahorrando? — 258px verdict + diverging net-per-month bars. The body
+// of its panel (Dashboard owns the panel and its title).
 
 import {
   BarChart,
@@ -19,7 +20,6 @@ import type {
 import type { Currency } from '../../models'
 import { summarizeSavings, niceTicks } from '../../services/charts/chart-data'
 import { formatCurrency, formatCurrencyShort } from '../../utils/formatting'
-import { Card } from '../ui/card'
 import { MonthButtons } from './MonthButtons'
 import { PartialMonthsNote } from './PartialMonthsNote'
 
@@ -106,14 +106,10 @@ export function SavingsCard({
   }
 
   return (
-    <Card className="p-6">
+    <div className="p-6">
       <div className="grid grid-cols-1 lg:grid-cols-[258px_1fr] gap-8 items-center">
-        {/* Verdict text */}
+        {/* Verdict text. The panel's heading names the card. */}
         <div>
-          {/* The section heading above names the months covered. */}
-          <h3 className="m-0 mb-[10px] text-title font-semibold">
-            ¿Estás ahorrando?
-          </h3>
           {completeMonths.length === 0 ? (
             <p className="mt-[4px] text-[14px] leading-[1.5]">
               Todavía no tenés ningún mes importado entero en todas tus cuentas,
@@ -220,6 +216,6 @@ export function SavingsCard({
           />
         )}
       </div>
-    </Card>
+    </div>
   )
 }
