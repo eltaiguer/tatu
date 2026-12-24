@@ -123,11 +123,17 @@ describe('ViewSkeleton transactions body', () => {
 
   it('gives only the first tile lines under its figure, as the loaded strip does', () => {
     render(<ViewSkeleton view="transactions" />)
-    const lines = screen
+    const subs = screen
       .getAllByTestId('stat-tile-skeleton')
-      .map((tile) => tile.children.length)
-    // Label + figure, plus Gastos' sub-lines on the first.
-    expect(lines).toEqual([4, 2, 2, 2, 2])
+      .map((tile) => tile.querySelector('[data-testid=stat-sub-skeleton]'))
+    expect(subs.map((sub) => sub?.children.length ?? 0)).toEqual([
+      4, 0, 0, 0, 0,
+    ])
+  })
+
+  it('gives the one Hogar tile three', () => {
+    render(<ViewSkeleton view="transactions" householdFilter />)
+    expect(screen.getByTestId('stat-sub-skeleton').children.length).toBe(3)
   })
 
   it('has no strip in the review mode', () => {

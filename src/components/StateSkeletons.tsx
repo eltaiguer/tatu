@@ -42,12 +42,13 @@ function StatStripSkeleton({
   tiles,
   footer = false,
   single = false,
-  subLines = () => 1,
+  subLines,
 }: {
   tiles: number
   footer?: boolean
   single?: boolean
-  // How many quiet lines the loaded tile `i` has under its figure.
+  // Movimientos: how many lines the loaded tile `i` has under its figure.
+  // Absent: one short bar on every tile (Resumen's).
   subLines?: (tile: number) => number
 }) {
   return (
@@ -65,9 +66,20 @@ function StatStripSkeleton({
           >
             <Skeleton className="h-2.5 w-20" />
             <Skeleton className="h-6 w-3/5" />
-            {Array.from({ length: subLines(i) }).map((_, line) => (
-              <Skeleton key={line} className="h-2.5 w-2/5" />
-            ))}
+            {subLines === undefined ? (
+              <Skeleton className="h-2.5 w-2/5" />
+            ) : (
+              subLines(i) > 0 && (
+                // Lines as tall as the loaded tile's small text.
+                <div data-testid="stat-sub-skeleton" className="space-y-0.5">
+                  {Array.from({ length: subLines(i) }).map((_, line) => (
+                    <div key={line} className="flex h-5 items-center">
+                      <Skeleton className="h-2.5 w-2/5" />
+                    </div>
+                  ))}
+                </div>
+              )
+            )}
           </div>
         ))}
       </StatGrid>
@@ -175,8 +187,8 @@ export function TransactionTableSkeleton({
             single={householdFilter}
             // Only the first tile has lines under its figure when loaded:
             // Gastos' native amounts and total (the Hogar tile: the count
-            // and the same).
-            subLines={(i) => (i === 0 ? 2 : 0)}
+            // and the same). Heights measured at 375, 768 and 1440.
+            subLines={(i) => (i === 0 ? (householdFilter ? 3 : 4) : 0)}
           />
           {/* One card: the filters head the movements, as in the view. */}
           <Card
