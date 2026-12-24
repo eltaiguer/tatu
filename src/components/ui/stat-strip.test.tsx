@@ -41,11 +41,11 @@ describe('StatTile', () => {
     const { container, rerender } = render(
       <StatTile label="Hogar" swatch="#123456" figure="1" />
     )
-    const swatch = container.querySelector('[data-swatch]')
-    expect(swatch).toHaveAttribute('aria-hidden', 'true')
+    // The swatch is decoration: its only trace is an aria-hidden box.
+    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1)
 
     rerender(<StatTile label="Hogar" figure="1" />)
-    expect(container.querySelector('[data-swatch]')).toBeNull()
+    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0)
   })
 
   it('renders its sub lines under the figure', () => {

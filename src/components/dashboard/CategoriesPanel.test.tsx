@@ -45,7 +45,10 @@ describe('CategoriesPanel', () => {
     const group = within(region).getByRole('radiogroup', {
       name: 'Categorías: ver',
     })
-    expect(group.closest('[data-panel-head]')).not.toBeNull()
+    // In the header, not in the table below it.
+    expect(
+      within(within(region).getByRole('table')).queryByRole('radiogroup')
+    ).toBeNull()
     const rows = () => within(region).getAllByRole('row').slice(1)
 
     expect(rows()).toHaveLength(2)

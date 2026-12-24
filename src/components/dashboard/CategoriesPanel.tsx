@@ -9,7 +9,11 @@ import {
 } from '../../services/household/household-copy'
 import { Panel } from '../ui/panel'
 import { SegmentedToggle } from '../ui/segmented-toggle'
-import { CategoryTable, type CategoryView } from './CategoryTable'
+import {
+  CategoryTable,
+  type CategoryTableProps,
+  type CategoryView,
+} from './CategoryTable'
 
 const VIEWS = [
   { value: 'all', label: 'Todo' },
@@ -17,9 +21,7 @@ const VIEWS = [
   { value: 'personal', label: `Solo ${PERSONAL_LABEL}` },
 ] as const
 
-type TableProps = Omit<Parameters<typeof CategoryTable>[0], 'view'>
-
-export function CategoriesPanel(props: TableProps) {
+export function CategoriesPanel(props: Omit<CategoryTableProps, 'view'>) {
   const [view, setView] = useState<CategoryView>('all')
   return (
     <Panel

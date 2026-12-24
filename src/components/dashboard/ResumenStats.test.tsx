@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { fitMonoFontSize } from '../../utils/formatting'
-import { ResumenStats } from './ResumenStats'
+import { ResumenStats, type ResumenStatsProps } from './ResumenStats'
 
-type Props = Parameters<typeof ResumenStats>[0]
+type Props = ResumenStatsProps
 const base: Props = {
   scale: 'year',
   periodLabel: '2025',
@@ -18,9 +18,7 @@ const base: Props = {
   },
   change: null,
   monthState: null,
-  income: 2000,
-  incomeUncategorized: 0,
-  net: 1000,
+  summary: { income: 2000, incomeUncategorized: 0, net: 1000 },
   noHouseholdEver: false,
 }
 const show = (over: Partial<Props> = {}) =>
@@ -103,8 +101,7 @@ describe('ResumenStats — Año', () => {
     show({
       spend: { hogar: 0, personal: 0, total: 0, personalUncategorized: 0 },
       typical: null,
-      income: 0,
-      net: 0,
+      summary: { income: 0, incomeUncategorized: 0, net: 0 },
       onOpen: () => {},
     })
     expect(screen.queryByRole('button')).toBeNull()
@@ -298,9 +295,16 @@ describe('ResumenStats — Hogar | Personal', () => {
     expect(screen.queryByText(/del gasto/)).toBeNull()
   })
 
-  it('names Personal as everything that is not Hogar', () => {
+  it('names Personal as everything that is not Hogar, after its mes típico', () => {
     show()
-    expect(screen.getByText(/todo lo que no es Hogar/)).toBeInTheDocument()
+    const definition = screen.getByText(/todo lo que no es Hogar/)
+    expect(definition).toBeInTheDocument()
+    const personal = definition.closest('div')!.parentElement!
+    const typical = within(personal).getByText('mes típico')
+    expect(
+      typical.compareDocumentPosition(definition) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
   })
 
   it('opens the Sin categoría part of Personal', () => {
@@ -370,7 +374,7 @@ describe('ResumenStats — Ingresos y Balance', () => {
   })
 
   it('signs a negative balance', () => {
-    show({ net: -250 })
+    show({ summary: { income: 2000, incomeUncategorized: 0, net: -250 } })
     expect(screen.getByText('−US$ 250,00')).toBeInTheDocument()
   })
 
@@ -386,7 +390,10 @@ describe('ResumenStats — Ingresos y Balance', () => {
   })
 
   it('says how much of the income is still Sin categoría', () => {
-    show({ incomeUncategorized: 12, onOpen: () => {} })
+    show({
+      summary: { income: 2000, incomeUncategorized: 12, net: 1000 },
+      onOpen: () => {},
+    })
     const income = screen.getByRole('button', {
       name: 'Ver los ingresos de 2025, incluye US$ 12,00 sin categoría',
     })
@@ -394,15 +401,14 @@ describe('ResumenStats — Ingresos y Balance', () => {
   })
 
   it('leaves the caption out when the amount rounds to zero cents', () => {
-    show({ incomeUncategorized: 0.004 })
+    show({ summary: { income: 2000, incomeUncategorized: 0.004, net: 1000 } })
     expect(screen.queryByText(/incluye US\$ 0,00/)).toBeNull()
   })
 
   it('shrinks the figures to their tile with one size, from the longest', () => {
     const { container } = show({
       currency: 'UYU',
-      income: 1234567.89,
-      net: -1234567.89,
+      summary: { income: 1234567.89, incomeUncategorized: 0, net: -1234567.89 },
       spend: {
         hogar: 1,
         personal: 1234566.89,

@@ -1,6 +1,10 @@
 import { useId, type ReactNode } from 'react'
 import { cn } from './utils'
 
+// The look of a panel's box, shared by StatStrip and the loading skeletons.
+export const PANEL_CHROME_CLASS =
+  'overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-card text-card-foreground shadow-[var(--shadow-sm)]'
+
 // A bordered card whose head sits inside it: a display-font h2, a hairline,
 // then the content (rows) edge to edge. A
 // named region, like Section, so the outline runs page h1 → panel h2.
@@ -21,17 +25,8 @@ export function Panel({
 }) {
   const id = useId()
   return (
-    <section
-      aria-labelledby={id}
-      className={cn(
-        'overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-card text-card-foreground shadow-[var(--shadow-sm)]',
-        className
-      )}
-    >
-      <div
-        data-panel-head
-        className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--border)] px-6 py-4"
-      >
+    <section aria-labelledby={id} className={cn(PANEL_CHROME_CLASS, className)}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--border)] px-6 py-4">
         <h2
           id={id}
           className="m-0 font-display text-subhead leading-tight font-semibold tracking-[-0.01em]"

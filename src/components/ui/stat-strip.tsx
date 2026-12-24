@@ -1,5 +1,5 @@
 import { Children, useId, type CSSProperties, type ReactNode } from 'react'
-import { cn } from './utils'
+import { PANEL_CHROME_CLASS } from './panel'
 
 // A row of figures in one panel: tiles side by side, split by hairlines, with
 // an optional footer under them (e.g. a share bar). Wraps to 2 columns below
@@ -14,23 +14,15 @@ export function StatStrip({
   label,
   children,
   footer,
-  className,
 }: {
   label: string
   children: ReactNode
   footer?: ReactNode
-  className?: string
 }) {
   const columns = Children.toArray(children).length
   const id = useId()
   return (
-    <section
-      aria-labelledby={id}
-      className={cn(
-        'overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-card text-card-foreground shadow-[var(--shadow-sm)]',
-        className
-      )}
-    >
+    <section aria-labelledby={id} className={PANEL_CHROME_CLASS}>
       <h2 id={id} className="sr-only">
         {label}
       </h2>
@@ -69,7 +61,6 @@ export function StatTile({
       <div className="flex items-center gap-2 text-small font-semibold text-muted-foreground">
         {swatch && (
           <span
-            data-swatch
             aria-hidden="true"
             className="h-[9px] w-[9px] shrink-0 rounded-[2px]"
             style={{ background: swatch }}

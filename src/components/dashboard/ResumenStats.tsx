@@ -13,6 +13,7 @@ import type {
   TypicalSpend,
 } from '../../services/charts/spend-overview'
 import type { ResumenScale } from '../../services/filters/resumen-period'
+import type { OverviewMonth } from '../../services/charts/spend-overview'
 import {
   HOGAR_LABEL,
   PERSONAL_DEFINITION,
@@ -72,15 +73,17 @@ function Figure({
   return (
     <div style={{ containerType: 'inline-size' }}>
       {label ? (
+        // The hit area is 4px wider than the text on each side; the text
+        // itself lines up with the tile's other lines.
         <DrillTarget
           onOpen={onOpen}
           label={label}
-          className="w-auto px-1 py-0.5"
+          className="-mx-1 w-auto px-1 py-0.5"
         >
           {content}
         </DrillTarget>
       ) : (
-        <div className="px-1 py-0.5">{content}</div>
+        <div className="py-0.5">{content}</div>
       )}
     </div>
   )
@@ -88,21 +91,30 @@ function Figure({
 
 type Part = 'hogar' | 'personal'
 
-export function ResumenStats({
-  scale,
-  periodLabel,
-  currency,
-  spend,
-  typical,
-  change,
-  monthState,
-  income,
-  incomeUncategorized,
-  net,
-  onOpen,
-  noHouseholdEver,
-  onNavigateToCategories,
-}: {
+// What differs between the two parts, in one place.
+const PARTS: Record<
+  Part,
+  {
+    name: string
+    color: string
+    patch: TransactionsFilter
+    definition?: string
+  }
+> = {
+  hogar: {
+    name: HOGAR_LABEL,
+    color: HOGAR_COLOR,
+    patch: { type: 'debit', household: 'household' },
+  },
+  personal: {
+    name: PERSONAL_LABEL,
+    color: PERSONAL_COLOR,
+    patch: { type: 'debit', household: 'not_household' },
+    definition: PERSONAL_DEFINITION,
+  },
+}
+
+export type ResumenStatsProps = {
   scale: ResumenScale
   periodLabel: string
   currency: Currency
@@ -113,14 +125,28 @@ export function ResumenStats({
   change: { total: Change; hogar: Change; personal: Change } | null
   // Null in Año.
   monthState: 'complete' | 'inProgress' | 'incomplete' | null
-  income: number
-  incomeUncategorized: number
-  net: number
+  // The period's income side (a year's or a month's).
+  summary: Pick<OverviewMonth, 'income' | 'incomeUncategorized' | 'net'>
   // The caller adds the period.
   onOpen?: (patch: TransactionsFilter) => void
   noHouseholdEver: boolean
   onNavigateToCategories?: () => void
-}) {
+}
+
+export function ResumenStats({
+  scale,
+  periodLabel,
+  currency,
+  spend,
+  typical,
+  change,
+  monthState,
+  summary,
+  onOpen,
+  noHouseholdEver,
+  onNavigateToCategories,
+}: ResumenStatsProps) {
+  const { income, incomeUncategorized, net } = summary
   const money = (value: number) => formatCurrency(value, currency)
   const opener = (patch: TransactionsFilter, value: number) =>
     onOpen && showsAsMoney(value) ? () => onOpen(patch) : undefined
@@ -151,146 +177,114 @@ export function ResumenStats({
     FIGURE_MAX_PX
   )
 
-  const patchOf = (part: Part): TransactionsFilter => ({
-    type: 'debit',
-    household: part === 'hogar' ? 'household' : 'not_household',
-  })
+  const uncategorizedDrill = showsAsMoney(spend.personalUncategorized) && (
+    <DrillTarget
+      onOpen={opener(
+        { ...PARTS.personal.patch, categories: ['uncategorized'] },
+        spend.personalUncategorized
+      )}
+      label={personalUncategorizedDrillLabel(periodLabel)}
+      className="-mx-1 w-auto px-1 py-0.5 text-small text-[var(--text-faint)]"
+    >
+      incluye{' '}
+      <span className="font-mono tabular-nums">
+        {money(spend.personalUncategorized)}
+      </span>{' '}
+      sin categoría
+    </DrillTarget>
+  )
+  const hogarHint = noHouseholdEver && (
+    <div className="flex flex-wrap items-center gap-x-3">
+      <span>Elegí en Categorías cuáles son del hogar</span>
+      {onNavigateToCategories && (
+        <button
+          type="button"
+          onClick={onNavigateToCategories}
+          className="font-semibold text-[var(--brand)] hover:underline"
+        >
+          Ir a Categorías
+        </button>
+      )}
+    </div>
+  )
+  const extras: Record<Part, ReactNode> = {
+    hogar: hogarHint,
+    personal: uncategorizedDrill,
+  }
 
-  const partTile = (part: Part, name: string, color: string) => {
+  const partTile = (part: Part) => {
+    const { name, color, patch, definition } = PARTS[part]
     const value = spend[part]
     const drillLabel = householdDrillLabel(part, periodLabel)
-    const open = opener(patchOf(part), value)
-    const shareLine = shares && <div>{shares[part]} del gasto</div>
-    const personalExtras = part === 'personal' && (
-      <>
-        <div>{PERSONAL_DEFINITION}</div>
-      </>
-    )
-    const uncategorized = part === 'personal' &&
-      showsAsMoney(spend.personalUncategorized) && (
-        <DrillTarget
-          onOpen={opener(
-            {
-              categories: ['uncategorized'],
-              type: 'debit',
-              household: 'not_household',
-            },
-            spend.personalUncategorized
-          )}
-          label={personalUncategorizedDrillLabel(periodLabel)}
-          className="w-auto px-1 py-0.5 text-small text-[var(--text-faint)]"
-        >
-          incluye{' '}
-          <span className="font-mono tabular-nums">
-            {money(spend.personalUncategorized)}
-          </span>{' '}
-          sin categoría
-        </DrillTarget>
+    const open = opener(patch, value)
+    // The median's qualifier sits right under the figure.
+    const typicalLine = showMedianFirst ? (
+      <div>mes típico</div>
+    ) : (
+      scale === 'month' &&
+      typical !== null && (
+        <div className="flex flex-wrap items-center gap-x-3">
+          <span>
+            mes típico{' '}
+            <span className="font-mono tabular-nums">
+              {money(typical[part])}
+            </span>
+          </span>
+          {change && <Delta change={change[part]} currency={currency} />}
+        </div>
       )
-    const hogarHint = part === 'hogar' && noHouseholdEver && (
-      <div className="flex flex-wrap items-center gap-x-3">
-        <span>Elegí en Categorías cuáles son del hogar</span>
-        {onNavigateToCategories && (
-          <button
-            type="button"
-            onClick={onNavigateToCategories}
-            className="font-semibold text-[var(--brand)] hover:underline"
-          >
-            Ir a Categorías
-          </button>
-        )}
-      </div>
     )
-
-    if (showMedianFirst) {
-      return (
-        <StatTile
-          label={name}
-          swatch={color}
-          figure={<Figure text={money(typical[part])} fit={fit} />}
-          sub={
-            <>
-              {personalExtras}
-              <div>mes típico</div>
-              {shareLine}
-              <DrillTarget
-                onOpen={open}
-                label={drillLabel}
-                className="w-auto px-1 py-0.5 text-small text-muted-foreground"
-              >
-                <span className="font-mono tabular-nums">{money(value)}</span>{' '}
-                en {periodLabel}
-              </DrillTarget>
-              {uncategorized}
-              {hogarHint}
-            </>
-          }
-        />
-      )
-    }
     return (
       <StatTile
         label={name}
         swatch={color}
         figure={
-          <Figure
-            text={money(value)}
-            fit={fit}
-            onOpen={open}
-            label={drillLabel}
-          />
+          showMedianFirst ? (
+            <Figure text={money(typical[part])} fit={fit} />
+          ) : (
+            <Figure
+              text={money(value)}
+              fit={fit}
+              onOpen={open}
+              label={drillLabel}
+            />
+          )
         }
         sub={
           <>
-            {personalExtras}
-            {scale === 'month' && typical !== null && (
-              <div className="flex flex-wrap items-center gap-x-3">
-                <span>
-                  mes típico{' '}
-                  <span className="font-mono tabular-nums">
-                    {money(typical[part])}
-                  </span>
-                </span>
-                {change && <Delta change={change[part]} currency={currency} />}
-              </div>
+            {typicalLine}
+            {definition && <div>{definition}</div>}
+            {shares && <div>{shares[part]} del gasto</div>}
+            {showMedianFirst && (
+              <DrillTarget
+                onOpen={open}
+                label={drillLabel}
+                className="-mx-1 w-auto px-1 py-0.5 text-small text-muted-foreground"
+              >
+                <span className="font-mono tabular-nums">{money(value)}</span>{' '}
+                en {periodLabel}
+              </DrillTarget>
             )}
-            {shareLine}
-            {uncategorized}
-            {hogarHint}
+            {extras[part]}
           </>
         }
       />
     )
   }
 
-  const totalLabel = `Ver todos los gastos de ${periodLabel}`
-  const totalOpen = opener({ type: 'debit' }, spend.total)
-
-  const spendTile =
-    scale === 'year' ? (
-      <StatTile
-        label={`Gasto de ${periodLabel}`}
-        figure={
-          <Figure
-            text={money(spend.total)}
-            fit={fit}
-            onOpen={totalOpen}
-            label={totalLabel}
-          />
-        }
-      />
-    ) : (
-      <StatTile
-        label={`Gasto de ${periodLabel}`}
-        figure={
-          <Figure
-            text={money(spend.total)}
-            fit={fit}
-            onOpen={totalOpen}
-            label={totalLabel}
-          />
-        }
-        sub={
+  const spendTile = (
+    <StatTile
+      label={`Gasto de ${periodLabel}`}
+      figure={
+        <Figure
+          text={money(spend.total)}
+          fit={fit}
+          onOpen={opener({ type: 'debit' }, spend.total)}
+          label={`Ver todos los gastos de ${periodLabel}`}
+        />
+      }
+      sub={
+        scale === 'month' && (
           <>
             {monthState === 'inProgress' && <div>hasta ahora</div>}
             {monthState === 'incomplete' && <div>incompleto</div>}
@@ -309,9 +303,10 @@ export function ResumenStats({
                 : `Todavía no hay meses completos antes de ${periodLabel} para comparar`}
             </div>
           </>
-        }
-      />
-    )
+        )
+      }
+    />
+  )
 
   const typicalTile = scale === 'year' && (
     <StatTile
@@ -373,8 +368,8 @@ export function ResumenStats({
     <StatStrip label={`Resumen de ${periodLabel}`} footer={footer || undefined}>
       {spendTile}
       {typicalTile}
-      {partTile('hogar', HOGAR_LABEL, HOGAR_COLOR)}
-      {partTile('personal', PERSONAL_LABEL, PERSONAL_COLOR)}
+      {partTile('hogar')}
+      {partTile('personal')}
       <StatTile
         label="Ingresos"
         figure={
@@ -382,11 +377,7 @@ export function ResumenStats({
             text={money(income)}
             fit={fit}
             className="text-[var(--pos)]"
-            onOpen={
-              showsAsMoney(income) && onOpen
-                ? () => onOpen({ type: 'credit' })
-                : undefined
-            }
+            onOpen={opener({ type: 'credit' }, income)}
             label={
               incomeNote
                 ? `${incomeLabel}, incluye ${incomeNote} sin categoría`
@@ -394,7 +385,7 @@ export function ResumenStats({
             }
             note={
               incomeNote && (
-                <span className="block text-caption font-normal text-[var(--text-faint)]">
+                <span className="block text-small font-normal text-[var(--text-faint)]">
                   incluye{' '}
                   <span className="font-mono tabular-nums">{incomeNote}</span>{' '}
                   sin categoría

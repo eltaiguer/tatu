@@ -32,13 +32,25 @@ interface Line {
   change?: Change | null
 }
 
+export interface CategoryTableProps {
+  lines: readonly Line[]
+  scale: ResumenScale
+  comparable: boolean
+  periodLabel: string
+  currency: Currency
+  view: CategoryView
+  // The caller adds the period.
+  onOpen?: (patch: TransactionsFilter) => void
+}
+
 export type CategoryView = 'all' | 'hogar' | 'personal'
 
 // One grid for the header and every row: name + one amount below `sm` (the
 // total, or the part in Solo Hogar / Solo Personal; the other cells are
-// hidden there), five columns from it.
+// hidden there); from `sm` one amount (same rule) and the mes típico; five
+// columns from `lg`.
 const GRID =
-  'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,2.2fr)_repeat(3,minmax(0,1fr))_minmax(0,1.5fr)]'
+  'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,8rem)] lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))_minmax(0,1.1fr)]'
 
 export function CategoryTable({
   lines,
@@ -48,16 +60,7 @@ export function CategoryTable({
   currency,
   view,
   onOpen,
-}: {
-  lines: readonly Line[]
-  scale: ResumenScale
-  comparable: boolean
-  periodLabel: string
-  currency: Currency
-  view: CategoryView
-  // The caller adds the period.
-  onOpen?: (patch: TransactionsFilter) => void
-}) {
+}: CategoryTableProps) {
   let shown = [...lines]
   if (scale === 'month' && !comparable) {
     shown = shown.filter((line) => showsAsMoney(line.total))
@@ -72,22 +75,31 @@ export function CategoryTable({
   // Below `sm` exactly one amount shows: the total in Todo, the chosen part's
   // in Solo Hogar / Solo Personal. From `sm` all of them do.
   const cellClass = (onPhone: boolean) =>
-    onPhone ? 'sm:block' : 'hidden sm:block'
+    onPhone ? 'sm:block' : 'hidden lg:block'
 
   return (
     <div role="table" aria-label={`Categorías de ${periodLabel}`}>
       <div
         role="row"
-        className={`hidden border-b border-border px-6 pb-2 text-label text-muted-foreground sm:grid ${GRID}`}
+        className={`hidden border-b border-border px-6 pt-3 pb-2 text-label text-muted-foreground sm:grid ${GRID}`}
       >
         <span role="columnheader">Categoría</span>
-        <span role="columnheader" className="text-right">
+        <span
+          role="columnheader"
+          className={`text-right ${cellClass(view === 'hogar')}`}
+        >
           {HOGAR_LABEL}
         </span>
-        <span role="columnheader" className="text-right">
+        <span
+          role="columnheader"
+          className={`text-right ${cellClass(view === 'personal')}`}
+        >
           {PERSONAL_LABEL}
         </span>
-        <span role="columnheader" className="text-right">
+        <span
+          role="columnheader"
+          className={`text-right ${cellClass(view === 'all')}`}
+        >
           {scale === 'year' ? 'En el año' : 'Total'}
         </span>
         <span role="columnheader" className="text-right">
@@ -105,7 +117,7 @@ export function CategoryTable({
             <DrillTarget
               onOpen={onOpen && (() => onOpen(patch))}
               label={label}
-              className="w-auto px-1 py-0.5 text-right font-mono tabular-nums sm:ml-auto"
+              className="w-auto px-1 py-0.5 text-right font-mono whitespace-nowrap tabular-nums sm:ml-auto"
             >
               {money(value)}
             </DrillTarget>
@@ -119,7 +131,7 @@ export function CategoryTable({
           <div
             key={line.category}
             role="row"
-            className={`border-b border-border px-6 py-2.5 text-body ${GRID}`}
+            className={`border-b border-border px-6 py-2.5 text-body last:border-b-0 ${GRID}`}
           >
             <div role="rowheader" className="flex min-w-0 items-center gap-3">
               <IconTile size="sm" color={def.color}>
@@ -130,7 +142,7 @@ export function CategoryTable({
                 <div
                   data-mobile-summary
                   aria-hidden="true"
-                  className="text-caption text-muted-foreground sm:hidden"
+                  className="text-caption text-muted-foreground lg:hidden"
                 >
                   {`${HOGAR_LABEL} ${money(line.hogar)} · ${PERSONAL_LABEL} ${money(line.personal)}${
                     typicalText ? ` · típico ${typicalText}` : ''

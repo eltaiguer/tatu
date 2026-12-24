@@ -10,7 +10,7 @@ import { formatCurrency } from '../../utils/formatting'
 import { IconTile } from '../ui/icon-tile'
 import { DrillTarget } from './DrillTarget'
 
-interface TopMerchantsCardProps {
+interface TopMerchantsProps {
   topMerchants: MerchantSpendDatum[]
   homeCurrency: Currency
   // The period the merchants were summed over, so the drill opens the same rows.
@@ -18,12 +18,12 @@ interface TopMerchantsCardProps {
   onNavigateToTransactions?: (filter: TransactionsFilter) => void
 }
 
-export function TopMerchantsCard({
+export function TopMerchants({
   topMerchants,
   homeCurrency,
   period,
   onNavigateToTransactions,
-}: TopMerchantsCardProps) {
+}: TopMerchantsProps) {
   return (
     <div className="flex flex-col px-6 pb-2">
       {topMerchants.map((m, i) => {
@@ -41,7 +41,7 @@ export function TopMerchantsCard({
                 }))
             }
             label={`Ver los gastos en ${m.label}`}
-            className="flex items-center gap-3 border-b border-border py-[10px]"
+            className="flex items-center gap-3 border-b border-border py-[10px] last:border-b-0"
           >
             <span className="font-mono w-[16px] text-[12px] text-muted-foreground">
               {i + 1}

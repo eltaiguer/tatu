@@ -35,18 +35,18 @@ export interface SavingsMonth {
   complete: boolean
 }
 
-interface SavingsCardProps {
+interface SavingsProps {
   monthlyTrend: SavingsMonth[]
   homeCurrency: Currency
   // Opens one month's rows; undefined when there is nowhere to navigate.
   openMonth?: (key: string, type?: 'credit' | 'debit') => void
 }
 
-export function SavingsCard({
+export function Savings({
   monthlyTrend,
   homeCurrency,
   openMonth,
-}: SavingsCardProps) {
+}: SavingsProps) {
   // ¿Estás ahorrando? values — headline is the median month so a single
   // one-off inflow can't make a mostly-losing year read as "saving". Only
   // complete months count: a statement imported up to the 10th would read
@@ -106,8 +106,10 @@ export function SavingsCard({
   }
 
   return (
-    <div className="p-6">
-      <div className="grid grid-cols-1 lg:grid-cols-[258px_1fr] gap-8 items-center">
+    // A container: the verdict sits beside the chart when the panel itself is
+    // wide enough, whatever the viewport (the panel may be half a row).
+    <div className="@container p-6">
+      <div className="grid grid-cols-1 items-center gap-8 @[34rem]:grid-cols-[258px_1fr]">
         {/* Verdict text. The panel's heading names the card. */}
         <div>
           {completeMonths.length === 0 ? (

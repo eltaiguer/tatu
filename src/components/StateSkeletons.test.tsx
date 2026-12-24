@@ -72,4 +72,13 @@ describe('ViewSkeleton overview body', () => {
       'categories-skeleton',
     ])
   })
+
+  it('draws a tile per figure: six in Año, five in Mes', () => {
+    const tiles = () => screen.getAllByTestId('stat-tile-skeleton').length
+    const { unmount } = render(<ViewSkeleton view="overview" />)
+    expect(tiles()).toBe(6)
+    unmount()
+    render(<ViewSkeleton view="overview" resumenScale="month" />)
+    expect(tiles()).toBe(5)
+  })
 })

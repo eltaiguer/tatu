@@ -36,9 +36,9 @@ import { MonthBars } from './dashboard/MonthBars'
 import { PeriodNav } from './dashboard/PeriodNav'
 import { PeriodNotices } from './dashboard/PeriodNotices'
 import { ResumenStats } from './dashboard/ResumenStats'
-import { SavingsCard, type SavingsMonth } from './dashboard/SavingsCard'
+import { Savings, type SavingsMonth } from './dashboard/Savings'
 import { SpendNudge } from './dashboard/SpendNudge'
-import { TopMerchantsCard } from './dashboard/TopMerchantsCard'
+import { TopMerchants } from './dashboard/TopMerchants'
 import { todayAsUtcDate, toMonthKey } from '../utils/date-utils'
 
 interface DashboardProps {
@@ -211,7 +211,10 @@ export function Dashboard({
 
   const showData = hasTransactions && !allIgnored && shown !== null
   const spend = year?.total ?? month?.spend
+  const showSavings = year !== null && savingsMonths.length > 0
   const typical = year?.typical ?? month?.typical ?? null
+  // The income side of the shown period (both have it).
+  const summary = year ?? month
 
   return (
     <div className="space-y-10">
@@ -261,7 +264,7 @@ export function Dashboard({
         />
       )}
 
-      {showData && spend && barsYear && (
+      {showData && spend && summary && barsYear && (
         <div className="space-y-6">
           <div className="space-y-4">
             <div className="space-y-3 empty:hidden">
@@ -296,11 +299,7 @@ export function Dashboard({
                       : 'incomplete'
                   : null
               }
-              income={year?.income ?? month?.income ?? 0}
-              incomeUncategorized={
-                year?.incomeUncategorized ?? month?.incomeUncategorized ?? 0
-              }
-              net={year?.net ?? month?.net ?? 0}
+              summary={summary}
               onOpen={drill}
               noHouseholdEver={noHouseholdEver}
               onNavigateToCategories={onNavigateToCategories}
@@ -329,11 +328,15 @@ export function Dashboard({
             onOpen={drill}
           />
 
-          {(topMerchants.length > 0 || (year && savingsMonths.length > 0)) && (
+          {(topMerchants.length > 0 || showSavings) && (
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
               {topMerchants.length > 0 && (
-                <Panel title="Mayores comercios" aside={periodLabel}>
-                  <TopMerchantsCard
+                <Panel
+                  title="Mayores comercios"
+                  aside={periodLabel}
+                  className={showSavings ? '' : 'lg:col-span-2'}
+                >
+                  <TopMerchants
                     topMerchants={topMerchants}
                     homeCurrency={homeCurrency}
                     period={urlPeriod}
@@ -341,13 +344,13 @@ export function Dashboard({
                   />
                 </Panel>
               )}
-              {year && savingsMonths.length > 0 && (
+              {showSavings && (
                 <Panel
                   title="¿Estás ahorrando?"
                   aside={barsYear.year}
                   className={topMerchants.length === 0 ? 'lg:col-span-2' : ''}
                 >
-                  <SavingsCard
+                  <Savings
                     monthlyTrend={savingsMonths}
                     homeCurrency={homeCurrency}
                     openMonth={openMonth}

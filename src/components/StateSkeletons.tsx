@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
+import type { ResumenScale } from '../services/filters/resumen-period'
 import type { View } from './AppSidebar'
 import { Card } from './ui/card'
 import { Skeleton } from './ui/skeleton'
 import { BAND_CLASS } from './ui/page-header'
 import { TABS_BELOW_ACTIONS_CLASS } from './ui/page-tabs'
+import { PANEL_CHROME_CLASS } from './ui/panel'
 import { cn } from './ui/utils'
 
 /**
@@ -23,10 +25,7 @@ function PanelSkeleton({
   children: ReactNode
 }) {
   return (
-    <div
-      data-testid={testId}
-      className="overflow-hidden rounded-[var(--radius-md)] border border-border bg-card"
-    >
+    <div data-testid={testId} className={PANEL_CHROME_CLASS}>
       <div className="border-b border-border px-6 py-4">
         <Skeleton className="h-5 w-32" />
       </div>
@@ -35,26 +34,29 @@ function PanelSkeleton({
   )
 }
 
-function DashboardSkeleton() {
+function DashboardSkeleton({ resumenScale }: { resumenScale: ResumenScale }) {
   return (
     <div className="space-y-4">
       <GastosBandSkeleton actions={RESUMEN_ACTIONS} />
 
-      <div className="space-y-6 pt-4">
+      <div className="space-y-6 pt-6">
         {/* The rate line (FxLine) the loaded page opens with. */}
         <Skeleton className="h-8 w-72 rounded-md" />
-        <div
-          data-testid="stat-strip-skeleton"
-          className="overflow-hidden rounded-[var(--radius-md)] border border-border bg-card"
-        >
+        <div data-testid="stat-strip-skeleton" className={PANEL_CHROME_CLASS}>
           <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 xl:grid-cols-6">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="space-y-2 bg-card px-5 py-4">
-                <Skeleton className="h-2.5 w-20" />
-                <Skeleton className="h-6 w-3/5" />
-                <Skeleton className="h-2.5 w-2/5" />
-              </div>
-            ))}
+            {Array.from({ length: resumenScale === 'month' ? 5 : 6 }).map(
+              (_, i) => (
+                <div
+                  key={i}
+                  data-testid="stat-tile-skeleton"
+                  className="space-y-2 bg-card px-5 py-4"
+                >
+                  <Skeleton className="h-2.5 w-20" />
+                  <Skeleton className="h-6 w-3/5" />
+                  <Skeleton className="h-2.5 w-2/5" />
+                </div>
+              )
+            )}
           </div>
           <div className="border-t border-border px-6 py-4">
             <Skeleton className="h-2 w-full rounded-full" />
@@ -308,8 +310,13 @@ function CategoriesSkeleton() {
   )
 }
 
-const SHAPES: Record<View, (props: { reviewMode: boolean }) => JSX.Element> = {
-  overview: DashboardSkeleton,
+const SHAPES: Record<
+  View,
+  (props: { reviewMode: boolean; resumenScale: ResumenScale }) => JSX.Element
+> = {
+  overview: ({ resumenScale }) => (
+    <DashboardSkeleton resumenScale={resumenScale} />
+  ),
   transactions: ({ reviewMode }) => (
     <TransactionTableSkeleton reviewMode={reviewMode} />
   ),
@@ -326,16 +333,19 @@ const SHAPES: Record<View, (props: { reviewMode: boolean }) => JSX.Element> = {
 export function ViewSkeleton({
   view,
   reviewMode = false,
+  resumenScale = 'year',
 }: {
   view: View
   // Movimientos opened in the review mode: its band has no Gastos tabs.
   reviewMode?: boolean
+  // Resumen's scale from the URL: Mes has one tile fewer than Año.
+  resumenScale?: ResumenScale
 }) {
   const Shape = SHAPES[view]
   return (
     <div role="status" aria-busy="true">
       <span className="sr-only">Cargando…</span>
-      <Shape reviewMode={reviewMode} />
+      <Shape reviewMode={reviewMode} resumenScale={resumenScale} />
     </div>
   )
 }

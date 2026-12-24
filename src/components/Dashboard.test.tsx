@@ -1036,10 +1036,23 @@ describe('Dashboard — the page', () => {
     expect(within(bars).getByText('2026')).toBeInTheDocument()
   })
 
+  it('lets Mayores comercios take the row alone in Mes, where there is no savings panel', () => {
+    show(yearRows(), { period: { scale: 'month', month: '2026-03' } })
+    expect(
+      screen.queryByRole('region', { name: '¿Estás ahorrando?' })
+    ).toBeNull()
+    expect(
+      screen.getByRole('region', { name: 'Mayores comercios' })
+    ).toHaveClass('lg:col-span-2')
+  })
+
   it('has Mayores comercios and ¿Estás ahorrando? side by side, and the savings panel takes the row without merchants', () => {
     const { unmount } = show(yearRows())
     expect(
       screen.getByRole('region', { name: '¿Estás ahorrando?' })
+    ).not.toHaveClass('lg:col-span-2')
+    expect(
+      screen.getByRole('region', { name: 'Mayores comercios' })
     ).not.toHaveClass('lg:col-span-2')
     unmount()
 

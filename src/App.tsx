@@ -102,6 +102,8 @@ function App({ auth, createRepository }: AppProps) {
   const inReviewMode =
     currentView === 'transactions' &&
     parseFilterParams(location.search).reviewMode
+  // Resumen's loading shape follows the URL's scale (Mes has one tile fewer).
+  const resumenScale = resumenPeriodFromSearch(location.search)?.scale ?? 'year'
   const [importOpen, setImportOpen] = useState(false)
   // The summary closed into the review mode: its card owns focus, not the
   // opener the dialog would return it to (#305).
@@ -495,7 +497,11 @@ function App({ auth, createRepository }: AppProps) {
           )}
 
           {syncStatus === 'loading' ? (
-            <ViewSkeleton view={currentView} reviewMode={inReviewMode} />
+            <ViewSkeleton
+              view={currentView}
+              reviewMode={inReviewMode}
+              resumenScale={resumenScale}
+            />
           ) : syncStatus === 'error' ? (
             <div className="pt-6">
               <ConnectionLostState onRetry={refetch} />
@@ -507,7 +513,11 @@ function App({ auth, createRepository }: AppProps) {
             >
               <Suspense
                 fallback={
-                  <ViewSkeleton view={currentView} reviewMode={inReviewMode} />
+                  <ViewSkeleton
+                    view={currentView}
+                    reviewMode={inReviewMode}
+                    resumenScale={resumenScale}
+                  />
                 }
               >
                 {currentView === 'overview' && transactions.length === 0 && (

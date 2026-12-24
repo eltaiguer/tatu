@@ -45,8 +45,10 @@ describe('Panel', () => {
     )
     const region = screen.getByRole('region', { name: 'Apariencia' })
     expect(within(region).queryByRole('button')).toBeNull()
-    expect(region.querySelector('header, [data-panel-head]')?.textContent).toBe(
-      'Apariencia'
-    )
+    expect(within(region).getAllByRole('heading')).toHaveLength(1)
+    // Only the title and the body: nothing beside the title.
+    expect(
+      within(region).getByRole('heading', { level: 2 }).parentElement
+    ).toHaveTextContent(/^Apariencia$/)
   })
 })
