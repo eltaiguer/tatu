@@ -16,4 +16,37 @@ describe('Panel', () => {
     ).toBeInTheDocument()
     expect(within(region).getByText('Tema')).toBeInTheDocument()
   })
+
+  it('shows an aside after the title and actions in the header, both optional', () => {
+    render(
+      <Panel
+        title="Categorías"
+        aside="2025"
+        actions={<button type="button">Ver</button>}
+      >
+        <p>Cuerpo</p>
+      </Panel>
+    )
+
+    const region = screen.getByRole('region', { name: 'Categorías' })
+    expect(within(region).getByText('2025')).toBeInTheDocument()
+    expect(within(region).getByRole('button', { name: 'Ver' })).toBeVisible()
+    // The aside is not part of the heading's name: the region keeps its name.
+    expect(
+      within(region).getByRole('heading', { level: 2 })
+    ).toHaveAccessibleName('Categorías')
+  })
+
+  it('has only the title when given neither', () => {
+    render(
+      <Panel title="Apariencia">
+        <p>Tema</p>
+      </Panel>
+    )
+    const region = screen.getByRole('region', { name: 'Apariencia' })
+    expect(within(region).queryByRole('button')).toBeNull()
+    expect(region.querySelector('header, [data-panel-head]')?.textContent).toBe(
+      'Apariencia'
+    )
+  })
 })

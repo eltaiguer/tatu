@@ -6,10 +6,16 @@ import { cn } from './utils'
 // named region, like Section, so the outline runs page h1 → panel h2.
 export function Panel({
   title,
+  aside,
+  actions,
   children,
   className,
 }: {
   title: string
+  // Muted small text after the title (e.g. the period the panel covers).
+  aside?: ReactNode
+  // Controls pushed to the right of the header.
+  actions?: ReactNode
   children: ReactNode
   className?: string
 }) {
@@ -22,13 +28,20 @@ export function Panel({
         className
       )}
     >
-      <div className="border-b border-[var(--border)] px-6 py-4">
+      <div
+        data-panel-head
+        className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--border)] px-6 py-4"
+      >
         <h2
           id={id}
           className="m-0 font-display text-subhead leading-tight font-semibold tracking-[-0.01em]"
         >
           {title}
         </h2>
+        {aside && (
+          <span className="text-small text-[var(--text-faint)]">{aside}</span>
+        )}
+        {actions && <div className="ml-auto">{actions}</div>}
       </div>
       {children}
     </section>
