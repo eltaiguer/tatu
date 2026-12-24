@@ -1,5 +1,5 @@
 // Mayores comercios — top merchants of the period in home currency, grouped
-// by the merchant key the Transacciones merchant filter matches on.
+// by the merchant key the Movimientos merchant filter matches on.
 
 import type { Currency, TransactionsFilter } from '../../models'
 import type { UrlPeriod } from '../../services/filters/url-filters'

@@ -6,7 +6,7 @@ import type {
 
 export type { UrlPeriod }
 
-// The Transacciones filter state as it lives in the URL, so a filtered view
+// The Movimientos filter state as it lives in the URL, so a filtered view
 // survives a refresh, works with back/forward, and can be linked to
 // ("Restaurantes en marzo" = ?categoria=restaurants&periodo=2026-03).
 
@@ -102,7 +102,7 @@ function parsePeriod(params: URLSearchParams): UrlPeriod | undefined {
   return undefined
 }
 
-// The household token, shared by the Transacciones filter below and the Hogar
+// The household token, shared by the Movimientos filter below and the Hogar
 // mode of Resumen and Insights (`/?hogar=si`, `/insights?hogar=si`): it lives
 // here and nowhere else.
 const HOUSEHOLD_PARAM = 'hogar'

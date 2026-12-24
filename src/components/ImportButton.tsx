@@ -1,7 +1,7 @@
 import { Upload } from 'lucide-react'
 import { Button } from './ui/button'
 
-// The page headers' primary action (Resumen, Transacciones): opens the import
+// The page headers' primary action (Resumen, Movimientos): opens the import
 // dialog. The sidebar no longer carries it.
 export function ImportButton({ onClick }: { onClick: () => void }) {
   return (

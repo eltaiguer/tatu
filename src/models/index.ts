@@ -26,14 +26,14 @@ export type {
 
 export type { ImportRun, ImportRunStatus } from './import-run'
 
-// A period in Transacciones' period picker (m is 0-based).
+// A period in Movimientos' period picker (m is 0-based).
 export type UrlPeriod =
   | { mode: 'month'; y: number; m: number }
   | { mode: 'recent'; n: number }
   | { mode: 'all' }
   | { mode: 'range'; from: string; to: string }
 
-// A link into Transacciones from another view. A drill-through must land on
+// A link into Movimientos from another view. A drill-through must land on
 // exactly the rows behind the number clicked, so it carries everything that
 // number was computed from (categories, merchant, type, period…).
 export interface TransactionsFilter {

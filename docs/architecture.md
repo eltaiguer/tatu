@@ -51,7 +51,7 @@ get one section each, one heading and one set of buttons. A file with nothing
 new shows a neutral "No había movimientos nuevos" state instead of success,
 adding "Se corrigieron N descripciones" when it repaired some. "N a revisar" is
 read live from the stored rows with the ids the import added, through the
-Transacciones filter (`countReviewRows` in `services/import/import-review.ts`),
+Movimientos filter (`countReviewRows` in `services/import/import-review.ts`),
 never from `result.added`: rules, AI enrichment and transfer inference change
 category and confidence after the rows were classified, and a transfer pairing
 a later file completes should stop counting. When at least one new row needs
@@ -59,7 +59,7 @@ review, "Revisar N movimientos" opens the review mode (`?revisar=si&modo=revisar
 files' dates (`reviewLink`: the account too when every file shares one; N is
 what that link lists, so it can exceed the per-file lines by older rows in the
 same dates). Nothing navigates on its own: "Ver transacciones" closes the dialog and opens
-Transacciones on the month of the newest new row (the file's newest when
+Movimientos on the month of the newest new row (the file's newest when
 nothing was new; `newestDataMonth` in `src/utils/date-utils.ts`; the newest
 among several files), through the same `navigateToTransactions` link Resumen
 uses; "Importar otro archivo" resets the dialog to the file picker. A toast
@@ -360,7 +360,7 @@ Rows given a category by hand get confidence 1, so `inferInternalTransfers`
 never reclassifies them afterwards. Rows whose category is the one their
 winning custom pattern gives (`isCategorizedByRule`) are left alone too (#289).
 
-**Inline pick (#279).** The category badge of a Transacciones row or card is a
+**Inline pick (#279).** The category badge of a Movimientos row or card is a
 button that opens a searchable picker (`CategoryPicker`; a popover on the
 desktop row, a bottom sheet on the card; the `c` key on a focused row opens it).
 A pick calls `editTransaction` with `single` and only `category` (no name, so
@@ -453,7 +453,7 @@ sources.
 
 Steps 9–11 only run when a `CategorizationContext` is passed. In the app that
 happens only in `autoCategorize` (the "Volver a sugerir"
-bulk action in the Categorizar popover of Transacciones) and in the developer `CoverageAnalysis` tool.
+bulk action in the Categorizar popover of Movimientos) and in the developer `CoverageAnalysis` tool.
 
 Tests in `transaction-categorizer.test.ts` that pin the order:
 
@@ -505,10 +505,10 @@ A transaction's `date` is a **calendar day, held as that day's UTC midnight**
   a transaction date — in Uruguay that shows `T00:00Z` as the previous day.
 - **Ranges:** month/period bounds are UTC (`periodDateRange` and the
   `T00:00:00.000Z`…`T23:59:59.999Z` bounds in `filterTransactions`,
-  `services/filters/transaction-filter.ts`), so a Transacciones drill-through
+  `services/filters/transaction-filter.ts`), so a Movimientos drill-through
   holds exactly the rows Resumen summed (`toMonthKey`) for that month.
 
-## Transacciones filtering
+## Movimientos filtering
 
 One pure function decides which rows match (#121):
 `filterTransactions(rows, filters: UrlFilterState, { recentAnchor })` in
@@ -677,7 +677,7 @@ within 3 days of its end.
   every month and marks partial ones (hatched bars, "mes incompleto" on their
   buttons). The savings verdict ("Mes típico", "N de M meses completos en
   positivo") uses complete months only, and names the months left out (#244).
-- Transacciones' month picker marks months with rows that aren't complete (a
+- Movimientos' month picker marks months with rows that aren't complete (a
   hollow dot, "mes incompleto"). It uses every row and today's month, like
   Resumen. Its counts come from `monthRowCounts`, so a caption equals the
   header's "N movimientos" after picking that month.
@@ -733,8 +733,8 @@ clicks equals the sum of the rows it opens. Callers never re-derive it from
 | `countsAsRow`                          | Every row except a split parent (an inert container its parts stand for). Ignored-category rows still count as rows.                                                                | Lists and row counts: `filterTransactions`, Categorías counts and rule matches, the "Sin categoría" badge, `needsCategoryReview`, "Qué cambió" account coverage                             |
 | `countsTowardTotals`                   | A row (`countsAsRow`) whose category is not ignored (`isCategoryIgnored`, the cheap form of `resolveCategory(id).isIgnored`: transfers, the `ignored` id, user-flagged categories). | Resumen's counted rows, monthly trend, month summary, the "show ignored" toggle, the export's `cuenta_en_totales` column                                                                    |
 | `isCountedExpense` / `isCountedIncome` | `countsTowardTotals` and a `debit` / `credit`.                                                                                                                                      | Category, currency, account and merchant spend; "Qué cambió"; every expense number in `InsightInput`; `uncategorizedIncome` (the nudge's income count, Ingresos' "incluye … sin categoría") |
-| `sumCountedTotals`                     | Income, expense and net of the counted rows, in the home currency.                                                                                                                  | The Transacciones totals strip (also its Gastos `≈ US$` combined, called with `'USD'`), each month of `buildMonthlyTrendsConverted`, `buildCurrentMonthSummary`                             |
-| `sumCountedExpenseByCurrency`          | Counted expense per native currency, never converted.                                                                                                                               | The Transacciones Gastos line (`US$ … · $U …`, only when both have expense), Hogar tile included                                                                                            |
+| `sumCountedTotals`                     | Income, expense and net of the counted rows, in the home currency.                                                                                                                  | The Movimientos totals strip (also its Gastos `≈ US$` combined, called with `'USD'`), each month of `buildMonthlyTrendsConverted`, `buildCurrentMonthSummary`                               |
+| `sumCountedExpenseByCurrency`          | Counted expense per native currency, never converted.                                                                                                                               | The Movimientos Gastos line (`US$ … · $U …`, only when both have expense), Hogar tile included                                                                                              |
 
 ## Resumen: a year or a month, Hogar | Personal
 
@@ -763,9 +763,12 @@ householdRules, homeCurrency, fxRate, currentMonth)` memo
   (`resumenPeriodToSearch`); anything unreadable or outside the data reads as
   the default (the year of the newest complete month, else of the newest
   month with a counted row) and the default is never written on mount. A
-  stale `/?hogar=si` is ignored. Re-selecting Resumen in the sidebar drops the
-  query (`keepsQueryOnReselect` in `src/routes.ts`: only Transacciones keeps
-  its). A bar of "Mes a mes" opens its month; switching Año to Mes opens the
+  stale `/?hogar=si` is ignored. The sidebar's Gastos entry opens `/` (a reselect on
+  Resumen drops the query; from Movimientos it is a plain navigation to `/`).
+  The Gastos tab links carry the period only (ADR-0009; `gastosTabs` in
+  `services/filters/gastos-tabs.ts`). `keepsQueryOnReselect` in
+  `src/routes.ts`: only Movimientos keeps its query, for a link with no
+  filters opened from Movimientos itself. A bar of "Mes a mes" opens its month; switching Año to Mes opens the
   newest complete month.
 - **Drill-throughs** go through one wrapper that adds the period
   (`toUrlPeriod`: a range for a year, a month for a month; the URL's months
@@ -791,7 +794,7 @@ householdRules, homeCurrency, fxRate, currentMonth)` memo
 
 `src/services/merchants/merchant-key.ts` (#120) decides which rows are "the
 same merchant", so Resumen's "Mayores comercios", its drill-through to
-Transacciones (`?comercio=<key>`, matched by `filterTransactions`),
+Movimientos (`?comercio=<key>`, matched by `filterTransactions`),
 Insights' `topMerchants`, recurring-charge detection and the Insights cards'
 drill (`insight-actions.ts`: a card's merchant label resolves to the exact key)
 all group the same rows. Never group by `description` or `getDisplayDescription` directly.
@@ -885,7 +888,7 @@ agree.
 
 **Export** (`services/export/export.ts`) writes exactly the rows it is given
 and returns how many it wrote. Configuración exports every row (a full
-backup, split parents and ignored rows included); Transacciones exports the
+backup, split parents and ignored rows included); Movimientos exports the
 rows on screen (`filteredTransactions`, so ignored rows only with "show
 ignored" on). Both CSV and PDF end with a `cuenta_en_totales` column (`1` /
 `0`, from `countsTowardTotals`): summing the `1` rows gives the app's totals,

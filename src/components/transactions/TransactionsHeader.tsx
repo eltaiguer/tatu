@@ -7,12 +7,13 @@ import { currentHouseholdRules } from '../../services/household/household'
 import { Button } from '../ui/button'
 import { PageHeader } from '../ui/page-header'
 import { ImportButton } from '../ImportButton'
+import { GastosTabs } from '../GastosTabs'
 import { MonthNav } from './MonthNav'
 
 type MonthNavProps = Parameters<typeof MonthNav>[0]
 
 /**
- * The Transacciones page header: the count line, the period picker, the
+ * The Movimientos page header: the count line, the period picker, the
  * export, the merchant chip, and whatever the view adds under it (children).
  */
 export function TransactionsHeader({
@@ -41,7 +42,8 @@ export function TransactionsHeader({
   return (
     <>
       <PageHeader
-        title="Transacciones"
+        title="Gastos"
+        tabs={<GastosTabs from="movimientos" period={period} />}
         actions={
           <>
             <MonthNav period={period} setPeriod={setPeriod} {...monthNav} />

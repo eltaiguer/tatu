@@ -4,6 +4,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { PageHeader } from './ui/page-header'
+import { GastosTabs } from './GastosTabs'
 import { ImportButton } from './ImportButton'
 import type { Currency, Transaction, TransactionsFilter } from '../models'
 import { Category } from '../models'
@@ -106,7 +107,7 @@ export function Dashboard({
     [onNavigateToTransactions, urlPeriod]
   )
 
-  // Mayores comercios of the period, by the merchant key the Transacciones
+  // Mayores comercios of the period, by the merchant key the Movimientos
   // filter matches on.
   const topMerchants = useMemo(
     () =>
@@ -217,7 +218,8 @@ export function Dashboard({
   return (
     <div className="space-y-10">
       <PageHeader
-        title="Resumen"
+        title="Gastos"
+        tabs={<GastosTabs from="resumen" period={shown ?? undefined} />}
         actions={
           <>
             {showData && (

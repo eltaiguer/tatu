@@ -2,7 +2,7 @@ import type { Transaction } from '../../models'
 import { getUserRename } from '../../utils/transaction-display'
 
 // THE merchant key (#120): what Resumen's "Mayores comercios", its
-// drill-through to Transacciones, Insights' topMerchants and recurring-charge
+// drill-through to Movimientos, Insights' topMerchants and recurring-charge
 // detection all group by, so the same rows form the same merchant everywhere.
 // A merchant-naming change lands here and nowhere else.
 //

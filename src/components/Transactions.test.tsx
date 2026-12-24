@@ -1,12 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  act,
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-} from '@testing-library/react'
+import { act, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { render } from '../test/render-with-router'
 import { Toaster } from 'sonner'
 import { Transactions } from './Transactions'
 import { ITEMS_PER_PAGE } from '../hooks/useTransactionFiltering'
@@ -100,10 +94,43 @@ describe('Transactions', () => {
     )
 
     const header = screen
-      .getByRole('heading', { level: 1, name: 'Transacciones' })
+      .getByRole('heading', { level: 1, name: 'Gastos' })
       .closest('header')!
     fireEvent.click(within(header).getByRole('button', { name: 'Importar' }))
     expect(onImport).toHaveBeenCalledTimes(1)
+  })
+
+  it('has the Gastos tabs in the band, Movimientos current', () => {
+    render(<Transactions transactions={[makeTransaction(0)]} />)
+
+    const tabs = screen.getByRole('navigation', { name: 'Gastos' })
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map((a) => a.textContent)
+    ).toEqual(['Resumen', 'Movimientos'])
+    expect(
+      within(tabs).getByRole('link', { name: 'Movimientos' })
+    ).toHaveAttribute('aria-current', 'page')
+    expect(
+      within(tabs).getByRole('link', { name: 'Resumen' })
+    ).not.toHaveAttribute('aria-current')
+  })
+
+  it('carries the period it shows to the Resumen tab', () => {
+    render(
+      <Transactions
+        transactions={[makeTransaction(0)]}
+        initialFilters={{
+          ...DEFAULT_URL_FILTERS,
+          period: { mode: 'month', y: 2026, m: 0 },
+        }}
+      />
+    )
+    expect(screen.getByRole('link', { name: 'Resumen' })).toHaveAttribute(
+      'href',
+      '/?periodo=2026-01'
+    )
   })
 
   it('keeps the filters with the movements they filter, in one region', () => {

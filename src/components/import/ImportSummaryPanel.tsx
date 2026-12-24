@@ -189,7 +189,7 @@ export function ImportSummaryPanel({
   const allFailed = imported.length === 0
   const repaired = imported.reduce((sum, o) => sum + o.summary.repaired, 0)
 
-  // Counted live from the stored rows, through the Transacciones filter, so a
+  // Counted live from the stored rows, through the Movimientos filter, so a
   // later transfer pairing or edit is reflected and the number is what the
   // link opens.
   const { perFile, link, linkCount } = useMemo(() => {

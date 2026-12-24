@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  getPeriodLabel,
   longMonthLabel,
   longMonthName,
   monthSpanLabel,
@@ -33,5 +34,22 @@ describe('month names of a YYYY-MM key', () => {
     expect(longMonthLabel('2026-03')).toBe('marzo de 2026')
     // The 1st at UTC midnight is still its own month in Montevideo.
     expect(longMonthName('2026-01')).toBe('enero')
+  })
+})
+
+describe('getPeriodLabel for a range', () => {
+  it('names exactly one calendar year by its year', () => {
+    expect(
+      getPeriodLabel({ mode: 'range', from: '2025-01-01', to: '2025-12-31' })
+    ).toBe('2025')
+  })
+
+  it('keeps the day/month form for any other range', () => {
+    expect(
+      getPeriodLabel({ mode: 'range', from: '2025-02-01', to: '2025-12-31' })
+    ).toBe('01/02 → 31/12')
+    expect(getPeriodLabel({ mode: 'range', from: '2025-01-01', to: '' })).toBe(
+      '01/01 → …'
+    )
   })
 })

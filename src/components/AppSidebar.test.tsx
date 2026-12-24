@@ -10,10 +10,11 @@ const session = {
 function renderSidebar(view: View = 'overview', isDark = false) {
   const onSignOut = vi.fn()
   const onToggleTheme = vi.fn()
+  const onNavigate = vi.fn()
   render(
     <AppSidebar
       view={view}
-      onNavigate={vi.fn()}
+      onNavigate={onNavigate}
       isDark={isDark}
       onToggleTheme={onToggleTheme}
       onSignOut={onSignOut}
@@ -22,7 +23,7 @@ function renderSidebar(view: View = 'overview', isDark = false) {
       supabaseEnabled
     />
   )
-  return { onSignOut, onToggleTheme }
+  return { onSignOut, onToggleTheme, onNavigate }
 }
 
 describe('AppSidebar', () => {
@@ -33,7 +34,7 @@ describe('AppSidebar', () => {
       within(screen.getByRole('navigation', { name: group }))
         .getAllByRole('button')
         .map((b) => b.textContent)
-    expect(names('Analizar')).toEqual(['Resumen', 'Transacciones3', 'Insights'])
+    expect(names('Analizar')).toEqual(['Gastos3', 'Insights'])
     expect(names('Gestionar')).toEqual(['Categorías'])
     expect(names('Ajustes')).toEqual(['Configuración'])
   })
@@ -64,15 +65,45 @@ describe('AppSidebar', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('marks only the current view as the current page', () => {
-    renderSidebar('transactions')
+  it('has no separate Resumen or Transacciones entry', () => {
+    renderSidebar()
 
-    expect(
-      screen.getByRole('button', { name: /Transacciones/ })
-    ).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('button', { name: 'Resumen' })).not.toHaveAttribute(
+    expect(screen.queryByRole('button', { name: /Resumen/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Transacciones/ })).toBeNull()
+  })
+
+  it.each(['overview', 'transactions'] as const)(
+    'marks Gastos as the current page on %s, and nothing else',
+    (view) => {
+      renderSidebar(view)
+
+      expect(screen.getByRole('button', { name: /Gastos/ })).toHaveAttribute(
+        'aria-current',
+        'page'
+      )
+      expect(
+        screen.getByRole('button', { name: 'Insights' })
+      ).not.toHaveAttribute('aria-current')
+    }
+  )
+
+  it('marks Insights, not Gastos, on the Insights page', () => {
+    renderSidebar('insights')
+
+    expect(screen.getByRole('button', { name: 'Insights' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+    expect(screen.getByRole('button', { name: /Gastos/ })).not.toHaveAttribute(
       'aria-current'
     )
+  })
+
+  it('opens the Resumen tab from Gastos', () => {
+    const { onNavigate } = renderSidebar('transactions')
+
+    fireEvent.click(screen.getByRole('button', { name: /Gastos/ }))
+    expect(onNavigate).toHaveBeenCalledWith('overview')
   })
 
   it('leaves no inline colour behind after hovering a nav item', () => {
@@ -80,7 +111,7 @@ describe('AppSidebar', () => {
     // and a hover colour could stick to an item after a click.
     renderSidebar('overview')
 
-    for (const name of ['Resumen', 'Insights']) {
+    for (const name of ['Gastos', 'Insights']) {
       const item = screen.getByRole('button', { name })
       fireEvent.mouseOver(item)
       fireEvent.mouseOut(item)

@@ -1,6 +1,6 @@
 ---
 name: money-math
-description: Checklist for any Tatu code that adds, converts, rounds or compares money. Use when touching totals, currency conversion, the FX rate, home currency, transfer detection, splits, or the numbers in Resumen, Transacciones or Insights.
+description: Checklist for any Tatu code that adds, converts, rounds or compares money. Use when touching totals, currency conversion, the FX rate, home currency, transfer detection, splits, or the numbers in Resumen, Movimientos or Insights.
 ---
 
 # Touch money math
@@ -46,7 +46,7 @@ and every predicate that decides which rows count.
 2. **Green.** Minimal change, through `convert` and the `spending-rules.ts`
    predicates.
 3. **Cross-check.** The same figure shown in two places (Resumen card vs.
-   Transacciones filtered total vs. Insights input) must agree — add a test if
+   Movimientos filtered total vs. Insights input) must agree — add a test if
    your change could make them drift.
 4. **Doubt it.** Get a fresh-context adversarial review of the diff (the
    `doubt-driven-development` skill, if available; otherwise a subagent asked

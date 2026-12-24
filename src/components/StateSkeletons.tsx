@@ -2,6 +2,7 @@ import type { View } from './AppSidebar'
 import { Card } from './ui/card'
 import { Skeleton } from './ui/skeleton'
 import { BAND_CLASS } from './ui/page-header'
+import { TABS_BELOW_ACTIONS_CLASS } from './ui/page-tabs'
 import { cn } from './ui/utils'
 
 /**
@@ -37,7 +38,7 @@ function AccountCardSkeleton() {
 function DashboardSkeleton() {
   return (
     <div className="space-y-4">
-      <PageHeaderSkeleton action />
+      <GastosBandSkeleton actions={RESUMEN_ACTIONS} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <AccountCardSkeleton />
@@ -89,75 +90,162 @@ function DashboardSkeleton() {
   )
 }
 
-export function TransactionTableSkeleton({ rows = 8 }: { rows?: number }) {
+// The review mode's body: a caption line over one centred card (progress,
+// the row, its suggestion, the actions).
+function ReviewBodySkeleton() {
   return (
-    <div className="space-y-6">
-      <PageHeaderSkeleton action />
-
-      {/* One card: the filters head the movements, as in the view. */}
-      <Card className="overflow-hidden gap-0">
-        <div className="flex flex-wrap gap-2.5 border-b border-border p-4">
-          <Skeleton className="h-9 flex-1 min-w-[240px] rounded-md" />
+    <>
+      <Skeleton className="h-4 w-56" />
+      <Card
+        data-testid="review-card-skeleton"
+        className="mx-auto w-full max-w-xl space-y-4 p-4 md:p-6"
+      >
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-1 w-full" />
+        <Skeleton className="h-6 w-3/5" />
+        <Skeleton className="h-4 w-2/5" />
+        <Skeleton className="h-16 w-full rounded-md" />
+        <div className="flex gap-2">
           <Skeleton className="h-9 w-28 rounded-md" />
           <Skeleton className="h-9 w-28 rounded-md" />
-          <Skeleton className="h-9 w-44 rounded-md" />
-        </div>
-        <div className="border-b border-border bg-muted/40 px-4 py-3 hidden md:flex gap-4">
-          {['w-4', 'w-16', 'w-40', 'w-24', 'w-16', 'w-10', 'w-16'].map(
-            (w, i) => (
-              <Skeleton key={i} className={`h-3 ${w}`} />
-            )
-          )}
-        </div>
-        {/* Desktop: table rows (spaced like the Card's own children were) */}
-        <div className="hidden md:flex md:flex-col md:gap-6">
-          {Array.from({ length: rows }).map((_, i) => (
-            <div
-              key={i}
-              className="flex items-center gap-4 border-b border-border px-4 py-3.5 last:border-b-0"
-            >
-              <Skeleton className="h-4 w-4 rounded" />
-              <Skeleton className="h-3 w-14" />
-              <div className="flex flex-1 items-center gap-2.5">
-                <Skeleton className="h-[30px] w-[30px] rounded-lg" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-3 w-3/5" />
-                  <Skeleton className="h-2.5 w-2/5" />
-                </div>
-              </div>
-              <Skeleton className="h-5 w-24 rounded-full" />
-              <Skeleton className="h-3 w-14" />
-              <Skeleton className="h-3 w-16" />
-            </div>
-          ))}
-        </div>
-        {/* Mobile: the card list TransactionTable shows below md */}
-        <div className="divide-y divide-border md:hidden">
-          <div className="flex items-center gap-3 bg-muted/30 p-4">
-            <Skeleton className="h-4 w-4 rounded" />
-            <Skeleton className="h-3 w-28" />
-          </div>
-          {Array.from({ length: rows }).map((_, i) => (
-            <div key={i} className="space-y-3 p-4">
-              <div className="flex items-start gap-3">
-                <Skeleton className="h-4 w-4 rounded" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-3 w-3/5" />
-                  <Skeleton className="h-2.5 w-2/5" />
-                </div>
-                <Skeleton className="h-3 w-16" />
-              </div>
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-5 w-24 rounded-full" />
-                <Skeleton className="h-2.5 w-14" />
-              </div>
-            </div>
-          ))}
         </div>
       </Card>
+    </>
+  )
+}
+
+// `reviewMode`: the review mode's band has no tabs and its body is one card.
+export function TransactionTableSkeleton({
+  rows = 8,
+  reviewMode = false,
+}: {
+  rows?: number
+  reviewMode?: boolean
+}) {
+  return (
+    <div className="space-y-6">
+      {reviewMode ? (
+        <PageHeaderSkeleton action />
+      ) : (
+        <GastosBandSkeleton actions={MOVIMIENTOS_ACTIONS} />
+      )}
+
+      {reviewMode ? (
+        <ReviewBodySkeleton />
+      ) : (
+        <>
+          {/* One card: the filters head the movements, as in the view. */}
+          <Card data-testid="table-skeleton" className="overflow-hidden gap-0">
+            <div className="flex flex-wrap gap-2.5 border-b border-border p-4">
+              <Skeleton className="h-9 flex-1 min-w-[240px] rounded-md" />
+              <Skeleton className="h-9 w-28 rounded-md" />
+              <Skeleton className="h-9 w-28 rounded-md" />
+              <Skeleton className="h-9 w-44 rounded-md" />
+            </div>
+            <div className="border-b border-border bg-muted/40 px-4 py-3 hidden md:flex gap-4">
+              {['w-4', 'w-16', 'w-40', 'w-24', 'w-16', 'w-10', 'w-16'].map(
+                (w, i) => (
+                  <Skeleton key={i} className={`h-3 ${w}`} />
+                )
+              )}
+            </div>
+            {/* Desktop: table rows (spaced like the Card's own children were) */}
+            <div className="hidden md:flex md:flex-col md:gap-6">
+              {Array.from({ length: rows }).map((_, i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-4 border-b border-border px-4 py-3.5 last:border-b-0"
+                >
+                  <Skeleton className="h-4 w-4 rounded" />
+                  <Skeleton className="h-3 w-14" />
+                  <div className="flex flex-1 items-center gap-2.5">
+                    <Skeleton className="h-[30px] w-[30px] rounded-lg" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-3 w-3/5" />
+                      <Skeleton className="h-2.5 w-2/5" />
+                    </div>
+                  </div>
+                  <Skeleton className="h-5 w-24 rounded-full" />
+                  <Skeleton className="h-3 w-14" />
+                  <Skeleton className="h-3 w-16" />
+                </div>
+              ))}
+            </div>
+            {/* Mobile: the card list TransactionTable shows below md */}
+            <div className="divide-y divide-border md:hidden">
+              <div className="flex items-center gap-3 bg-muted/30 p-4">
+                <Skeleton className="h-4 w-4 rounded" />
+                <Skeleton className="h-3 w-28" />
+              </div>
+              {Array.from({ length: rows }).map((_, i) => (
+                <div key={i} className="space-y-3 p-4">
+                  <div className="flex items-start gap-3">
+                    <Skeleton className="h-4 w-4 rounded" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-3 w-3/5" />
+                      <Skeleton className="h-2.5 w-2/5" />
+                    </div>
+                    <Skeleton className="h-3 w-16" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="h-5 w-24 rounded-full" />
+                    <Skeleton className="h-2.5 w-14" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </>
+      )}
     </div>
   )
 }
+
+// The Gastos band (both tabs) as the loaded views draw it: the title row, the
+// actions (wrapping the way the real ones do, so the band is as tall loading
+// as loaded at every width) and the two tabs (own last row below xl, right
+// after the title from xl). `actions`: the sizes (w, h) of the real action
+// controls of the tab being loaded.
+function GastosBandSkeleton({ actions }: { actions: [number, number][] }) {
+  return (
+    <div className={cn(BAND_CLASS, 'items-stretch')}>
+      <div className="flex h-[65px] items-center">
+        <Skeleton className="h-7 w-24" />
+      </div>
+      <div
+        className={cn(
+          TABS_BELOW_ACTIONS_CLASS,
+          'flex h-[52px] items-center gap-5 xl:h-auto'
+        )}
+      >
+        <Skeleton data-testid="tab-skeleton" className="h-4 w-20" />
+        <Skeleton data-testid="tab-skeleton" className="h-4 w-24" />
+      </div>
+      <div className="ml-auto flex flex-wrap items-center gap-2.5 py-3">
+        {actions.map(([w, h], i) => (
+          <Skeleton
+            key={i}
+            className="rounded-md"
+            style={{ width: w, height: h }}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// Resumen's actions (the Año | Mes switch, the period steps, Importar) and
+// Movimientos' (the month picker, Exportar, Importar).
+const RESUMEN_ACTIONS: [number, number][] = [
+  [111, 37],
+  [199, 30],
+  [91, 30],
+]
+const MOVIMIENTOS_ACTIONS: [number, number][] = [
+  [254, 23],
+  [94, 30],
+  [91, 30],
+]
 
 // The header band as the loaded views draw it (same box, hairline and 24px
 // below), with a title bar and optionally an action.
@@ -220,9 +308,11 @@ function CategoriesSkeleton() {
   )
 }
 
-const SHAPES: Record<View, () => JSX.Element> = {
+const SHAPES: Record<View, (props: { reviewMode: boolean }) => JSX.Element> = {
   overview: DashboardSkeleton,
-  transactions: () => <TransactionTableSkeleton />,
+  transactions: ({ reviewMode }) => (
+    <TransactionTableSkeleton reviewMode={reviewMode} />
+  ),
   insights: SectionsSkeleton,
   categories: CategoriesSkeleton,
   settings: SectionsSkeleton,
@@ -233,12 +323,19 @@ const SHAPES: Record<View, () => JSX.Element> = {
  * busy status. The wrapper is a plain block so the shape's own layout is
  * untouched.
  */
-export function ViewSkeleton({ view }: { view: View }) {
+export function ViewSkeleton({
+  view,
+  reviewMode = false,
+}: {
+  view: View
+  // Movimientos opened in the review mode: its band has no Gastos tabs.
+  reviewMode?: boolean
+}) {
   const Shape = SHAPES[view]
   return (
     <div role="status" aria-busy="true">
       <span className="sr-only">Cargando…</span>
-      <Shape />
+      <Shape reviewMode={reviewMode} />
     </div>
   )
 }

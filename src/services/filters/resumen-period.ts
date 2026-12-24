@@ -6,7 +6,7 @@ import type { UrlPeriod } from './url-filters'
 
 // What Resumen covers (ADR-0008): a year (Año, the default) or a month (Mes),
 // kept in the URL as `?periodo=2025` / `?periodo=2025-11` on `/`. Month keys
-// are 'YYYY-MM' strings, 1-based like toMonthKey; Transacciones' UrlPeriod is
+// are 'YYYY-MM' strings, 1-based like toMonthKey; Movimientos' UrlPeriod is
 // 0-based: convert ONLY in toUrlPeriod.
 
 export type ResumenScale = 'year' | 'month'
@@ -50,6 +50,25 @@ export function toUrlPeriod(period: ResumenPeriod): UrlPeriod {
     y: Number(period.month.slice(0, 4)),
     m: Number(period.month.slice(5, 7)) - 1,
   }
+}
+
+// The other way, for the Gastos tab link from Movimientos: only a month or
+// exactly one calendar year has a Resumen equivalent; anything else (all
+// time, last N months, other ranges, no period) leaves Resumen on its default.
+export function fromUrlPeriod(
+  period: UrlPeriod | undefined
+): ResumenPeriod | undefined {
+  if (period?.mode === 'month') {
+    return {
+      scale: 'month',
+      month: `${period.y}-${String(period.m + 1).padStart(2, '0')}`,
+    }
+  }
+  if (period?.mode === 'range') {
+    const year = period.from.match(/^(\d{4})-01-01$/)?.[1]
+    if (year && period.to === `${year}-12-31`) return { scale: 'year', year }
+  }
+  return undefined
 }
 
 export function inResumenPeriod(

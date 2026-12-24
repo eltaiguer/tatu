@@ -33,7 +33,7 @@ interface HouseholdRulesSectionProps {
 // "Reglas del hogar": the merchants the user told Tatu are (or are not)
 // household expenses, each with how many rows it reaches and a delete with
 // undo. Reads the rules from the store itself, so a rule saved from
-// Transacciones shows without a remount.
+// Movimientos shows without a remount.
 export function HouseholdRulesSection({
   transactions,
   repository,

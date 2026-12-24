@@ -154,7 +154,7 @@ function byStoredTime(a: Transaction, b: Transaction): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 }
 
-// Most recent movement first, as Transacciones lists them.
+// Most recent movement first, as Movimientos lists them.
 function byMovementDate(a: DuplicateGroup, b: DuplicateGroup): number {
   return b.rows[0].date.getTime() - a.rows[0].date.getTime()
 }

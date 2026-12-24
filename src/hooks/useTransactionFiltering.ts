@@ -98,7 +98,7 @@ function applyPatch(current: FilterState, patch: FilterPatch): FilterState {
     : { ...current, ...changes }
 }
 
-// The Transacciones filters as one value in the URL's shape (what
+// The Movimientos filters as one value in the URL's shape (what
 // filterTransactions, #121, decides matches on), plus sort, split grouping
 // and pagination. `initial` seeds the filters once (from the URL), period
 // included, so a deep-linked month filters the very first render; no period

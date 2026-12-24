@@ -19,7 +19,7 @@ function isExplainedError(error: unknown): boolean {
 }
 
 // Keeps origin + path only: the password-recovery hash carries an
-// access_token, and Transacciones filters (search text included) live in the
+// access_token, and Movimientos filters (search text included) live in the
 // query string.
 export function stripUrl(url: string): string {
   try {

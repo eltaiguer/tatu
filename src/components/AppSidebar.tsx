@@ -1,13 +1,4 @@
-import {
-  Home,
-  ListFilter,
-  Sparkles,
-  Tag,
-  Settings,
-  Moon,
-  Sun,
-  LogOut,
-} from 'lucide-react'
+import { Home, Sparkles, Tag, Settings, Moon, Sun, LogOut } from 'lucide-react'
 import type { AuthSession } from '../services/auth/auth-port'
 import { getFriendlyName } from '../utils/user-display'
 
@@ -22,6 +13,8 @@ interface NavGroup {
   label: string
   items: {
     id: View
+    // Other views this item stays current on (Gastos: both of its tabs).
+    alsoCurrentOn?: View[]
     label: string
     icon: React.ElementType
     count?: number
@@ -37,7 +30,7 @@ interface AppSidebarProps {
   onToggleTheme: () => void
   onSignOut: () => void
   session: AuthSession | null
-  // Transactions without a category (shown as a badge on Transacciones).
+  // Transactions without a category (shown as a badge on Gastos).
   uncategorizedCount: number
   supabaseEnabled: boolean
 }
@@ -97,11 +90,13 @@ export function SidebarInner({
     {
       label: 'Analizar',
       items: [
-        { id: 'overview', label: 'Resumen', icon: Home },
         {
-          id: 'transactions',
-          label: 'Transacciones',
-          icon: ListFilter,
+          // Resumen | Movimientos are tabs of this one page (ADR-0009); the
+          // entry opens the Resumen tab and stays current on both.
+          id: 'overview',
+          alsoCurrentOn: ['transactions'],
+          label: 'Gastos',
+          icon: Home,
           count: uncategorizedCount > 0 ? uncategorizedCount : undefined,
           countTitle: `${uncategorizedCount} sin categoría`,
         },
@@ -125,7 +120,8 @@ export function SidebarInner({
       </div>
       {group.items.map((item, i) => {
         const Icon = item.icon
-        const isActive = view === item.id
+        const isActive =
+          view === item.id || (item.alsoCurrentOn?.includes(view) ?? false)
         return (
           <button
             key={item.id}

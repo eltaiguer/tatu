@@ -38,7 +38,7 @@ export function buildCategorySpendingConverted(
 
   transactions.forEach((tx) => {
     if (!isCountedExpense(tx)) return
-    // Same id Categorías and the Transacciones filter use, so a category row
+    // Same id Categorías and the Movimientos filter use, so a category row
     // links to exactly the rows it sums.
     const category = normalizeCategoryId(tx.category)
     const converted = convert(tx.amount, tx.currency, homeCurrency, fxRate)
@@ -90,7 +90,7 @@ export function uncategorizedIncome(
   let total = 0
   let count = 0
   for (const tx of transactions) {
-    // The same predicates as the Transacciones list the nudge opens
+    // The same predicates as the Movimientos list the nudge opens
     // (isCountedIncome + the normalized id), so the count equals its rows.
     if (!isCountedIncome(tx)) continue
     if (normalizeCategoryId(tx.category) !== Category.Uncategorized) continue
@@ -167,7 +167,7 @@ export interface MerchantSpendDatum {
 
 // Spend per merchant over counted expenses, in the home currency, grouped by
 // THE merchant key (services/merchants/merchant-key.ts) — the same key the
-// Transacciones merchant filter matches on, so a row opens exactly what it
+// Movimientos merchant filter matches on, so a row opens exactly what it
 // sums. Sorted by total, largest first; ties by key, so the order (which
 // feeds InsightInput and its hash) never depends on the input order.
 export function buildMerchantSpendingConverted(

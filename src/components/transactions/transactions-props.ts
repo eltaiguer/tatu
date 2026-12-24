@@ -7,7 +7,7 @@ import type { Repository } from '../../services/repository/repository'
 import type { UrlFilterState } from '../../services/filters/url-filters'
 import type { DeleteResult } from './useMutationFeedback'
 
-// The Transacciones view's public props.
+// The Movimientos view's public props.
 interface BaseTransactionsProps {
   transactions: Transaction[]
   // Filters to start from (parsed from the URL). Read once; the parent
