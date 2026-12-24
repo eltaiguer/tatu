@@ -1209,7 +1209,7 @@ describe('App', () => {
         seedPeriod()
         renderApp('/?hogar=si')
         expect(
-          await screen.findByRole('heading', { name: /Tu mes típico en 2026/ })
+          await screen.findByRole('heading', { name: 'Resumen de 2026' })
         ).toBeInTheDocument()
         expect(currentUrl()).toBe('/?hogar=si')
       })
@@ -1219,7 +1219,7 @@ describe('App', () => {
         renderApp('/?periodo=2026-03')
         expect(
           await screen.findByRole('heading', {
-            name: /Tus gastos en marzo de 2026/,
+            name: 'Resumen de marzo de 2026',
           })
         ).toBeInTheDocument()
       })
@@ -1227,7 +1227,7 @@ describe('App', () => {
       it('picking Mes and stepping writes ?periodo= with REPLACE', async () => {
         seedPeriod()
         renderApp('/')
-        await screen.findByRole('heading', { name: /Tu mes típico en 2026/ })
+        await screen.findByRole('heading', { name: 'Resumen de 2026' })
         // Opening the default Resumen wrote nothing.
         expect(currentUrl()).toBe('/')
 
@@ -1248,20 +1248,20 @@ describe('App', () => {
       it('the sidebar’s Gastos goes back to the default period (`/`)', async () => {
         seedPeriod()
         renderApp('/?periodo=2026-03')
-        await screen.findByRole('heading', { name: /Tus gastos en marzo/ })
+        await screen.findByRole('heading', { name: /Resumen de marzo/ })
 
         fireEvent.click(screen.getByRole('button', { name: 'Gastos' }))
 
         await waitFor(() => expect(currentUrl()).toBe('/'))
         expect(
-          await screen.findByRole('heading', { name: /Tu mes típico en 2026/ })
+          await screen.findByRole('heading', { name: 'Resumen de 2026' })
         ).toBeInTheDocument()
       })
 
       it('re-selecting Resumen replaces the entry: Back does not return to the month', async () => {
         seedPeriod()
         renderApp('/?periodo=2026-03')
-        await screen.findByRole('heading', { name: /Tus gastos en marzo/ })
+        await screen.findByRole('heading', { name: /Resumen de marzo/ })
 
         fireEvent.click(screen.getByRole('button', { name: 'Gastos' }))
         await waitFor(() => expect(currentUrl()).toBe('/'))
@@ -1282,7 +1282,7 @@ describe('App', () => {
 
         await waitFor(() => expect(currentUrl()).toBe('/'))
         expect(
-          await screen.findByRole('heading', { name: /Tu mes típico en 2026/ })
+          await screen.findByRole('heading', { name: 'Resumen de 2026' })
         ).toBeInTheDocument()
       })
 
