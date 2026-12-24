@@ -20,13 +20,13 @@ export function TransactionsPagination({
   safeTotalPages: number
 }) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div className="text-sm text-muted-foreground">
         {filteredCount === 0
           ? 'Mostrando 0 de 0'
           : `Mostrando ${startIndex + 1}-${startIndex + pageRowCount} de ${displayedRowCount}`}
       </div>
-      <div className="flex gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Button
           variant="outline"
           size="sm"

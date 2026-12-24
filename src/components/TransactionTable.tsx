@@ -3,6 +3,8 @@ import { ArrowUpDown, Search } from 'lucide-react'
 import { Button } from './ui/button'
 import { EmptyState } from './EmptyState'
 import { Card } from './ui/card'
+import { PANEL_SURFACE_CLASS } from './ui/panel'
+import { cn } from './ui/utils'
 import { Checkbox } from './ui/checkbox'
 import type { Transaction } from '../models'
 import type { SortField, SortDirection } from '../hooks/useTransactionFiltering'
@@ -78,9 +80,10 @@ export function TransactionTable({
     <Card
       role="region"
       aria-label="Movimientos"
-      // No overflow-hidden here: the filter dropdowns in the header must
-      // overlay the rows. Only the body below clips to the card's corners.
-      className="gap-0"
+      // The panel's look, but no overflow-hidden here: the filter dropdowns
+      // in the header must overlay the rows. Only the body below clips to
+      // the card's corners.
+      className={cn('gap-0', PANEL_SURFACE_CLASS)}
     >
       {filters}
       {/* Toolbar row: selection count + hidden-transfers hint */}
@@ -105,7 +108,7 @@ export function TransactionTable({
         )}
       </div>
 
-      <div className="overflow-hidden rounded-b-xl">
+      <div className="overflow-hidden rounded-b-[var(--radius-md)]">
         {/* Desktop table */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full">
