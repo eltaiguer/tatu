@@ -180,6 +180,15 @@ describe('TotalsStrip Gastos by currency', () => {
     )
   })
 
+  it('lets the line wrap before the combined amount, never inside it', () => {
+    strip({ rows })
+    // The amount is one unbreakable unit; its "total ≈" lead is outside it.
+    const amount = within(tile('Gastos')).getByText('US$ 35,00', {
+      selector: '.whitespace-nowrap',
+    })
+    expect(amount).toBeInTheDocument()
+  })
+
   it('leaves the combined out when the big figure is already in US$', () => {
     strip({ rows, homeCurrency: 'USD' })
 

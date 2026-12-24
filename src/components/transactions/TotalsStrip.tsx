@@ -74,25 +74,31 @@ function ExpenseByCurrency({
     }),
     [rows, fxRate]
   )
-  const parts: string[] = []
+  // A part is an amount, with an optional lead that may wrap off it.
+  const parts: { lead?: string; amount: string }[] = []
   if (byCurrency.USD > 0 && byCurrency.UYU > 0) {
     parts.push(
-      formatCurrency(byCurrency.USD, 'USD'),
-      formatCurrency(byCurrency.UYU, 'UYU')
+      { amount: formatCurrency(byCurrency.USD, 'USD') },
+      { amount: formatCurrency(byCurrency.UYU, 'UYU') }
     )
   }
   if (homeCurrency !== 'USD' && combinedUsd > 0) {
-    parts.push(`total ≈ ${formatCurrency(combinedUsd, 'USD')}`)
+    parts.push({
+      lead: 'total ≈ ',
+      amount: formatCurrency(combinedUsd, 'USD'),
+    })
   }
   if (parts.length === 0) return null
-  // Each amount stays on one line; the line may break between them.
+  // Each amount stays on one line; the line may break between them and
+  // after a lead.
   return (
     <span data-testid="gastos-por-moneda" className="font-mono tabular-nums">
       <span className="sr-only">Gastos por moneda: </span>
       {parts.map((part, i) => (
         <Fragment key={i}>
           {i > 0 && ' · '}
-          <span className="whitespace-nowrap">{part}</span>
+          {part.lead}
+          <span className="whitespace-nowrap">{part.amount}</span>
         </Fragment>
       ))}
     </span>
