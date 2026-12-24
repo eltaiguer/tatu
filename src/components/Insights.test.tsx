@@ -120,6 +120,13 @@ describe('Insights', () => {
     repo = createInMemoryRepository()
   })
 
+  it('has no first line or tabs over the empty state', () => {
+    renderInsights({ transactions: [] })
+
+    expect(screen.queryByText('Toda tu historia')).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Qué gastos' })).toBeNull()
+  })
+
   it('shows an empty state pointing to import when there are no transactions', () => {
     const onNavigateToImport = vi.fn()
     renderInsights({ transactions: [], onNavigateToImport })

@@ -270,6 +270,7 @@ export function Insights({
   return (
     <div className="flex flex-col gap-[24px]">
       <PageHeader
+        className="mb-0"
         title="Insights"
         tabs={
           hasTransactions && (
@@ -292,11 +293,13 @@ export function Insights({
         }
       />
 
-      <p className="m-0 text-body text-muted-foreground">
-        {householdMode
-          ? 'Solo los gastos del hogar · toda tu historia'
-          : 'Toda tu historia'}
-      </p>
+      {hasTransactions && (
+        <p className="m-0 text-body text-muted-foreground">
+          {householdMode
+            ? 'Solo los gastos del hogar · toda tu historia'
+            : 'Toda tu historia'}
+        </p>
+      )}
 
       {error && (
         <p role="alert" className="text-[13px] text-[var(--neg)]">
