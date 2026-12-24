@@ -1276,7 +1276,7 @@ describe('App', () => {
     })
 
     describe('Insights Todo / Hogar mode', () => {
-      // The Hogar subtitle marks Hogar mode, whatever the AI state.
+      // The Hogar line marks Hogar mode, whatever the AI state.
       function seedInsights() {
         seed({
           transactions: [
