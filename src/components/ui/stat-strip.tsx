@@ -26,14 +26,7 @@ export function StatStrip({
       <h2 id={id} className="sr-only">
         {label}
       </h2>
-      <div className="overflow-hidden">
-        <div
-          className="-mt-px -ml-px grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-[repeat(var(--stat-columns),minmax(0,1fr))]"
-          style={{ '--stat-columns': columns } as CSSProperties}
-        >
-          {children}
-        </div>
-      </div>
+      <StatGrid columns={columns}>{children}</StatGrid>
       {footer && (
         <div className="border-t border-[var(--border)] px-6 py-4">
           {footer}
@@ -42,6 +35,31 @@ export function StatStrip({
     </section>
   )
 }
+
+// The grid of a strip's tiles, shared with its loading shape so the two can't
+// drift (an empty column of the skeleton would show as a grey cell).
+export function StatGrid({
+  columns,
+  children,
+}: {
+  columns: number
+  children: ReactNode
+}) {
+  return (
+    <div className="overflow-hidden">
+      <div
+        className="-mt-px -ml-px grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-[repeat(var(--stat-columns),minmax(0,1fr))]"
+        style={{ '--stat-columns': columns } as CSSProperties}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
+// The edges a tile draws (its top and left hairline) and its padding.
+export const STAT_TILE_CLASS =
+  'min-w-0 border-t border-l border-[var(--border)] px-5 py-4'
 
 // One figure of a StatStrip: a small muted label (with the colour of the part
 // it names, if any), the figure, then quiet lines under it.
@@ -57,7 +75,7 @@ export function StatTile({
   swatch?: string
 }) {
   return (
-    <div className="min-w-0 border-t border-l border-[var(--border)] px-5 py-4">
+    <div className={STAT_TILE_CLASS}>
       <div className="flex items-center gap-2 text-small font-semibold text-muted-foreground">
         {swatch && (
           <span

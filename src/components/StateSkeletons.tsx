@@ -6,6 +6,7 @@ import { Skeleton } from './ui/skeleton'
 import { BAND_CLASS } from './ui/page-header'
 import { TABS_BELOW_ACTIONS_CLASS } from './ui/page-tabs'
 import { PANEL_CHROME_CLASS } from './ui/panel'
+import { STAT_TILE_CLASS, StatGrid } from './ui/stat-strip'
 import { cn } from './ui/utils'
 
 /**
@@ -35,6 +36,8 @@ function PanelSkeleton({
 }
 
 function DashboardSkeleton({ resumenScale }: { resumenScale: ResumenScale }) {
+  // One tile per figure of the loaded strip: six in Año, five in Mes.
+  const tiles = resumenScale === 'month' ? 5 : 6
   return (
     <div className="space-y-4">
       <GastosBandSkeleton actions={RESUMEN_ACTIONS} />
@@ -43,21 +46,19 @@ function DashboardSkeleton({ resumenScale }: { resumenScale: ResumenScale }) {
         {/* The rate line (FxLine) the loaded page opens with. */}
         <Skeleton className="h-8 w-72 rounded-md" />
         <div data-testid="stat-strip-skeleton" className={PANEL_CHROME_CLASS}>
-          <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 xl:grid-cols-6">
-            {Array.from({ length: resumenScale === 'month' ? 5 : 6 }).map(
-              (_, i) => (
-                <div
-                  key={i}
-                  data-testid="stat-tile-skeleton"
-                  className="space-y-2 bg-card px-5 py-4"
-                >
-                  <Skeleton className="h-2.5 w-20" />
-                  <Skeleton className="h-6 w-3/5" />
-                  <Skeleton className="h-2.5 w-2/5" />
-                </div>
-              )
-            )}
-          </div>
+          <StatGrid columns={tiles}>
+            {Array.from({ length: tiles }).map((_, i) => (
+              <div
+                key={i}
+                data-testid="stat-tile-skeleton"
+                className={`space-y-2 ${STAT_TILE_CLASS}`}
+              >
+                <Skeleton className="h-2.5 w-20" />
+                <Skeleton className="h-6 w-3/5" />
+                <Skeleton className="h-2.5 w-2/5" />
+              </div>
+            ))}
+          </StatGrid>
           <div className="border-t border-border px-6 py-4">
             <Skeleton className="h-2 w-full rounded-full" />
           </div>

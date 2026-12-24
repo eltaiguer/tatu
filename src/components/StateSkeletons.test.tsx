@@ -81,4 +81,19 @@ describe('ViewSkeleton overview body', () => {
     render(<ViewSkeleton view="overview" resumenScale="month" />)
     expect(tiles()).toBe(5)
   })
+
+  it('lays its tiles out in as many columns as it draws, like the loaded strip', () => {
+    // An empty column would show as a grey cell, then jump on load.
+    const columns = () => {
+      const tile = screen.getAllByTestId('stat-tile-skeleton')[0]
+      return Number(
+        tile.parentElement!.style.getPropertyValue('--stat-columns')
+      )
+    }
+    const { unmount } = render(<ViewSkeleton view="overview" />)
+    expect(columns()).toBe(screen.getAllByTestId('stat-tile-skeleton').length)
+    unmount()
+    render(<ViewSkeleton view="overview" resumenScale="month" />)
+    expect(columns()).toBe(5)
+  })
 })

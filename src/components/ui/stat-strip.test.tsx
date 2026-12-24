@@ -54,4 +54,16 @@ describe('StatTile', () => {
     )
     expect(screen.getByText('75% del gasto')).toBeInTheDocument()
   })
+
+  it('puts every tile in one row from xl, as many columns as tiles', () => {
+    render(
+      <StatStrip label="Resumen">
+        <StatTile label="A" figure="1" />
+        <StatTile label="B" figure="2" />
+        <StatTile label="C" figure="3" />
+      </StatStrip>
+    )
+    const grid = screen.getByText('A').closest('[style]') as HTMLElement
+    expect(grid.style.getPropertyValue('--stat-columns')).toBe('3')
+  })
 })
