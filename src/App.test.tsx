@@ -252,7 +252,7 @@ describe('App', () => {
     })
     renderApp('/transacciones')
     await screen.findByText(/Mostrando/)
-    await user.click(screen.getByRole('button', { name: 'Resumen' }))
+    await user.click(screen.getByRole('button', { name: 'Gastos' }))
     await user.click(await screen.findByRole('button', { name: /^Importar$/ }))
 
     await user.upload(
@@ -415,10 +415,10 @@ describe('App', () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Transacciones' })
+        screen.getByRole('link', { name: 'Movimientos' })
       ).toBeInTheDocument()
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Transacciones' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Movimientos' }))
 
     expect(await screen.findByText(/movimiento.*·/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Gastos' })).toBeInTheDocument()
@@ -443,10 +443,10 @@ describe('App', () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Transacciones' })
+        screen.getByRole('link', { name: 'Movimientos' })
       ).toBeInTheDocument()
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Transacciones' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Movimientos' }))
     const checkbox = (
       await screen.findAllByLabelText('Seleccionar Devoto Supermercado')
     )[0]
@@ -500,10 +500,10 @@ describe('App', () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Transacciones' })
+        screen.getByRole('link', { name: 'Movimientos' })
       ).toBeInTheDocument()
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Transacciones' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Movimientos' }))
 
     const checkbox = (
       await screen.findAllByLabelText('Seleccionar Comercio Inventado XYZ')
@@ -690,15 +690,13 @@ describe('App', () => {
   it('sidebar nav items are visible and functional', async () => {
     renderApp()
     await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Resumen' })
-      ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Gastos' })).toBeInTheDocument()
     )
 
-    expect(screen.getByRole('button', { name: 'Resumen' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Gastos' })).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Transacciones' })
-    ).toBeInTheDocument()
+      screen.queryByRole('button', { name: /Resumen|Transacciones/ })
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Análisis' })
     ).not.toBeInTheDocument()
@@ -739,10 +737,10 @@ describe('App', () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Transacciones' })
+        screen.getByRole('link', { name: 'Movimientos' })
       ).toBeInTheDocument()
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Transacciones' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Movimientos' }))
 
     fireEvent.click(
       (await screen.findAllByLabelText('Seleccionar Comercio A'))[0]
@@ -794,10 +792,10 @@ describe('App', () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Transacciones' })
+        screen.getByRole('link', { name: 'Movimientos' })
       ).toBeInTheDocument()
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Transacciones' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Movimientos' }))
 
     const badge = (
       await screen.findAllByRole('button', {
@@ -865,10 +863,10 @@ describe('App', () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Transacciones' })
+        screen.getByRole('link', { name: 'Movimientos' })
       ).toBeInTheDocument()
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Transacciones' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Movimientos' }))
 
     fireEvent.click(
       (await screen.findAllByLabelText('Seleccionar Comercio A'))[0]
@@ -910,10 +908,10 @@ describe('App', () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Transacciones' })
+        screen.getByRole('link', { name: 'Movimientos' })
       ).toBeInTheDocument()
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Transacciones' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Movimientos' }))
 
     fireEvent.click(
       (await screen.findAllByLabelText('Seleccionar Comercio A'))[0]
@@ -966,10 +964,10 @@ describe('App', () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Transacciones' })
+        screen.getByRole('link', { name: 'Movimientos' })
       ).toBeInTheDocument()
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Transacciones' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Movimientos' }))
 
     await waitFor(() =>
       expect(screen.getAllByText('Comercio A').length).toBeGreaterThan(0)
@@ -1024,7 +1022,7 @@ describe('App', () => {
       .getByRole('dialog', { name: /menú de navegación/i })
       .querySelectorAll('button')
     const transaccionesBtn = Array.from(dialogNavButtons).find((b) =>
-      b.textContent?.includes('Transacciones')
+      b.textContent?.includes('Gastos')
     )
     await act(async () => {
       fireEvent.click(transaccionesBtn!)
@@ -1244,12 +1242,12 @@ describe('App', () => {
         expect(currentUrl()).not.toMatch(/^\/\?periodo=2026-0[13]$/)
       })
 
-      it('the sidebar’s Resumen goes back to the default period (`/`)', async () => {
+      it('the sidebar’s Gastos goes back to the default period (`/`)', async () => {
         seedPeriod()
         renderApp('/?periodo=2026-03')
         await screen.findByRole('heading', { name: /Tus gastos en marzo/ })
 
-        fireEvent.click(screen.getByRole('button', { name: 'Resumen' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Gastos' }))
 
         await waitFor(() => expect(currentUrl()).toBe('/'))
         expect(
@@ -1262,7 +1260,7 @@ describe('App', () => {
         renderApp('/?periodo=2026-03')
         await screen.findByRole('heading', { name: /Tus gastos en marzo/ })
 
-        fireEvent.click(screen.getByRole('button', { name: 'Resumen' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Gastos' }))
         await waitFor(() => expect(currentUrl()).toBe('/'))
 
         fireEvent.click(screen.getByRole('button', { name: 'test-back' }))
@@ -1277,7 +1275,7 @@ describe('App', () => {
         renderApp('/transacciones?hogar=si')
         await screen.findAllByText('Devoto marzo')
 
-        fireEvent.click(screen.getByRole('button', { name: 'Resumen' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Gastos' }))
 
         await waitFor(() => expect(currentUrl()).toBe('/'))
         expect(
@@ -1303,7 +1301,7 @@ describe('App', () => {
         ).toBeGreaterThan(0)
         expect(screen.queryByText('Cantina marzo')).not.toBeInTheDocument()
 
-        fireEvent.click(screen.getByRole('button', { name: 'Resumen' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Gastos' }))
         fireEvent.click(
           await screen.findByRole('button', {
             name: 'Ver los gastos personales de 2026',
@@ -1505,7 +1503,7 @@ describe('App', () => {
       })
     })
 
-    it('keeps the filters when re-clicking Transacciones', async () => {
+    it('keeps the filters when re-clicking the Movimientos tab', async () => {
       seed({
         transactions: [
           tx('a', '2026-03-10T12:00:00.000Z', 'Cantina', 'restaurants'),
@@ -1514,7 +1512,7 @@ describe('App', () => {
       renderApp('/transacciones?q=cantina&periodo=todo')
       await screen.findAllByText('Cantina')
 
-      fireEvent.click(screen.getByRole('button', { name: /Transacciones/ }))
+      fireEvent.click(screen.getByRole('link', { name: 'Movimientos' }))
 
       expect(currentUrl()).toBe('/transacciones?q=cantina&periodo=todo')
       expect(screen.getByPlaceholderText(/Buscar por comercio/)).toHaveValue(
@@ -1545,9 +1543,7 @@ describe('App', () => {
         ],
       })
       renderApp('/')
-      fireEvent.click(
-        await screen.findByRole('button', { name: /Transacciones/ })
-      )
+      fireEvent.click(await screen.findByRole('link', { name: 'Movimientos' }))
       fireEvent.change(
         await screen.findByPlaceholderText(/Buscar por comercio/),
         { target: { value: 'cantina' } }
@@ -1577,9 +1573,7 @@ describe('App', () => {
     seed({ transactions: [row('a', '10'), row('b', '11'), row('c', '12')] })
     renderApp()
 
-    fireEvent.click(
-      await screen.findByRole('button', { name: /Transacciones/ })
-    )
+    fireEvent.click(await screen.findByRole('link', { name: 'Movimientos' }))
     fireEvent.click(
       (await screen.findAllByRole('button', { name: /^Editar/ }))[0]
     )
@@ -1888,6 +1882,16 @@ describe('App', () => {
       )
       expect(await screen.findAllByText('Devoto Marzo')).not.toHaveLength(0)
       expect(screen.getAllByText('Cantina Noviembre')).not.toHaveLength(0)
+    })
+
+    it('opens the Resumen tab, with no query, from the Gastos entry on Movimientos', async () => {
+      seedTwoPeriods()
+      renderApp('/transacciones?periodo=2025-03&categoria=groceries')
+      await screen.findAllByText('Devoto Marzo')
+
+      fireEvent.click(screen.getByRole('button', { name: /Gastos/ }))
+
+      await waitFor(() => expect(currentUrl()).toBe('/'))
     })
 
     it('takes the Movimientos month to Resumen, and no other filter', async () => {

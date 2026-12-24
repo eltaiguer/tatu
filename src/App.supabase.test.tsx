@@ -533,7 +533,7 @@ describe('App with supabase enabled', () => {
 
     await waitFor(() => expect(backend.repo().requests.load).toBe(1))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Transacciones' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Movimientos' }))
     fireEvent.click((await screen.findAllByLabelText('Editar Old merchant'))[0])
     fireEvent.change(screen.getByLabelText('Descripción edición'), {
       target: { value: 'New merchant' },
@@ -622,7 +622,7 @@ describe('App with supabase enabled', () => {
 
     await waitFor(() => expect(backend.repo().requests.load).toBe(1))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Transacciones' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Movimientos' }))
     fireEvent.click(
       (await screen.findAllByLabelText('Editar AUT 998877 DEVOTO'))[0]
     )
