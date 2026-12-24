@@ -606,7 +606,7 @@ describe('Transactions', () => {
       name: 'Seleccionar todas',
     })
     fireEvent.click(headerCheckboxes[0])
-    fireEvent.click(screen.getByText(`Seleccionar las ${N} transacciones`))
+    fireEvent.click(screen.getByText(`Seleccionar los ${N} movimientos`))
     expect(screen.getAllByText(`${N} seleccionadas`).length).toBeGreaterThan(0)
 
     // Navigate to page 2, then back to page 1 — all page-1 items remain checked
@@ -633,7 +633,7 @@ describe('Transactions', () => {
 
     expect(screen.getAllByText(`${P} seleccionadas`).length).toBeGreaterThan(0)
 
-    fireEvent.click(screen.getByText(`Seleccionar las ${N} transacciones`))
+    fireEvent.click(screen.getByText(`Seleccionar los ${N} movimientos`))
 
     expect(screen.getAllByText(`${N} seleccionadas`).length).toBeGreaterThan(0)
   })
