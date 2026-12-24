@@ -233,6 +233,15 @@ describe('CategoryTable', () => {
     expect(summary.querySelector('button')).toBeNull()
   })
 
+  it('names each row by its category alone, not by the parts line', () => {
+    // Table navigation announces the row header on every cell of the row.
+    setup()
+    expect(
+      screen.getByRole('rowheader', { name: 'Restaurantes' })
+    ).toBeInTheDocument()
+    expect(screen.getByText(/^Hogar US\$ 30,00 · Personal/)).toBeVisible()
+  })
+
   it('names the típico on that line apart, so it can go where its column shows', () => {
     setup()
     const row = screen.getByRole('rowheader', {

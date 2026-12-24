@@ -6,11 +6,12 @@
 // line (text, in the accessibility tree: the hidden cells are display:none), so
 // the DOM keeps one set of buttons: the total in Todo, the part's own figure in
 // Solo Hogar / Solo Personal. The summary's mes típico shows only below `sm`;
-// from `sm` its own column does, and the amounts in it never wrap. The view (Todo /
-// Solo Hogar / Solo Personal) is the caller's: CategoriesPanel holds it with
-// its toggle in the panel header. The table runs edge to edge in its panel, so
-// its rows carry the panel's 24px padding.
+// from `sm` its own column does, and the amounts in it never wrap. The view
+// (Todo / Solo Hogar / Solo Personal) is the caller's: CategoriesPanel holds it
+// with its toggle in the panel header. The table runs edge to edge in its
+// panel, so its rows carry the panel's 24px padding.
 
+import { useId } from 'react'
 import type { Currency, TransactionsFilter } from '../../models'
 import type { Change } from '../../services/charts/spend-overview'
 import type { ResumenScale } from '../../services/filters/resumen-period'
@@ -74,6 +75,7 @@ export function CategoryTable({
       .sort((a, b) => b[view] - a[view])
   }
 
+  const id = useId()
   const money = (value: number) => formatCurrency(value, currency)
   // Below `sm` exactly one amount shows: the total in Todo, the chosen part's
   // in Solo Hogar / Solo Personal. All of them show only from `xl`.
@@ -136,12 +138,21 @@ export function CategoryTable({
             role="row"
             className={`border-b border-border px-6 py-2.5 text-body last:border-b-0 ${GRID}`}
           >
-            <div role="rowheader" className="flex min-w-0 items-center gap-3">
+            <div
+              role="rowheader"
+              aria-labelledby={`${id}-${line.category}`}
+              className="flex min-w-0 items-center gap-3"
+            >
               <IconTile size="sm" color={def.color}>
                 {def.icon}
               </IconTile>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-medium">{def.label}</div>
+                <div
+                  id={`${id}-${line.category}`}
+                  className="truncate font-medium"
+                >
+                  {def.label}
+                </div>
                 <div
                   data-mobile-summary
                   className="text-caption text-muted-foreground xl:hidden"
