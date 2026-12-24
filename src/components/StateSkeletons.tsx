@@ -35,6 +35,46 @@ function PanelSkeleton({
   )
 }
 
+// A stat strip's loading shape, drawn with the real grid and tile edges so the
+// loaded strip lands on it. `footer`: Resumen's share bar under the tiles;
+// `single`: one tile spanning the strip (Movimientos under the Hogar filter).
+function StatStripSkeleton({
+  tiles,
+  footer = false,
+  single = false,
+}: {
+  tiles: number
+  footer?: boolean
+  single?: boolean
+}) {
+  return (
+    <div data-testid="stat-strip-skeleton" className={PANEL_CHROME_CLASS}>
+      <StatGrid columns={tiles}>
+        {Array.from({ length: tiles }).map((_, i) => (
+          <div
+            key={i}
+            data-testid="stat-tile-skeleton"
+            className={cn(
+              'space-y-2',
+              STAT_TILE_CLASS,
+              single && 'col-span-full'
+            )}
+          >
+            <Skeleton className="h-2.5 w-20" />
+            <Skeleton className="h-6 w-3/5" />
+            <Skeleton className="h-2.5 w-2/5" />
+          </div>
+        ))}
+      </StatGrid>
+      {footer && (
+        <div className="border-t border-border px-6 py-4">
+          <Skeleton className="h-2 w-full rounded-full" />
+        </div>
+      )}
+    </div>
+  )
+}
+
 function DashboardSkeleton({ resumenScale }: { resumenScale: ResumenScale }) {
   // One tile per figure of the loaded strip: six in Año, five in Mes.
   const tiles = resumenScale === 'month' ? 5 : 6
@@ -45,24 +85,7 @@ function DashboardSkeleton({ resumenScale }: { resumenScale: ResumenScale }) {
       <div className="space-y-6">
         {/* The rate line (FxLine) the loaded page opens with. */}
         <Skeleton className="h-8 w-72 rounded-md" />
-        <div data-testid="stat-strip-skeleton" className={PANEL_CHROME_CLASS}>
-          <StatGrid columns={tiles}>
-            {Array.from({ length: tiles }).map((_, i) => (
-              <div
-                key={i}
-                data-testid="stat-tile-skeleton"
-                className={`space-y-2 ${STAT_TILE_CLASS}`}
-              >
-                <Skeleton className="h-2.5 w-20" />
-                <Skeleton className="h-6 w-3/5" />
-                <Skeleton className="h-2.5 w-2/5" />
-              </div>
-            ))}
-          </StatGrid>
-          <div className="border-t border-border px-6 py-4">
-            <Skeleton className="h-2 w-full rounded-full" />
-          </div>
-        </div>
+        <StatStripSkeleton tiles={tiles} footer />
 
         <PanelSkeleton testId="bars-skeleton">
           <div className="grid grid-cols-12 items-end gap-2 p-6">
@@ -121,12 +144,15 @@ function ReviewBodySkeleton() {
 export function TransactionTableSkeleton({
   rows = 8,
   reviewMode = false,
+  householdFilter = false,
 }: {
   rows?: number
   reviewMode?: boolean
+  // The Hogar / Personal filter is on: the strip is one tile.
+  householdFilter?: boolean
 }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {reviewMode ? (
         <PageHeaderSkeleton action />
       ) : (
@@ -137,8 +163,15 @@ export function TransactionTableSkeleton({
         <ReviewBodySkeleton />
       ) : (
         <>
+          <StatStripSkeleton
+            tiles={householdFilter ? 1 : 5}
+            single={householdFilter}
+          />
           {/* One card: the filters head the movements, as in the view. */}
-          <Card data-testid="table-skeleton" className="overflow-hidden gap-0">
+          <Card
+            data-testid="table-skeleton"
+            className={cn('gap-0', PANEL_CHROME_CLASS)}
+          >
             <div className="flex flex-wrap gap-2.5 border-b border-border p-4">
               <Skeleton className="h-9 flex-1 min-w-[240px] rounded-md" />
               <Skeleton className="h-9 w-28 rounded-md" />
@@ -313,13 +346,20 @@ function CategoriesSkeleton() {
 
 const SHAPES: Record<
   View,
-  (props: { reviewMode: boolean; resumenScale: ResumenScale }) => JSX.Element
+  (props: {
+    reviewMode: boolean
+    resumenScale: ResumenScale
+    householdFilter: boolean
+  }) => JSX.Element
 > = {
   overview: ({ resumenScale }) => (
     <DashboardSkeleton resumenScale={resumenScale} />
   ),
-  transactions: ({ reviewMode }) => (
-    <TransactionTableSkeleton reviewMode={reviewMode} />
+  transactions: ({ reviewMode, householdFilter }) => (
+    <TransactionTableSkeleton
+      reviewMode={reviewMode}
+      householdFilter={householdFilter}
+    />
   ),
   insights: SectionsSkeleton,
   categories: CategoriesSkeleton,
@@ -335,18 +375,25 @@ export function ViewSkeleton({
   view,
   reviewMode = false,
   resumenScale = 'year',
+  householdFilter = false,
 }: {
   view: View
   // Movimientos opened in the review mode: its band has no Gastos tabs.
   reviewMode?: boolean
   // Resumen's scale from the URL: Mes has one tile fewer than Año.
   resumenScale?: ResumenScale
+  // Movimientos with the Hogar / Personal filter (`?hogar=si|no`): one tile.
+  householdFilter?: boolean
 }) {
   const Shape = SHAPES[view]
   return (
     <div role="status" aria-busy="true">
       <span className="sr-only">Cargando…</span>
-      <Shape reviewMode={reviewMode} resumenScale={resumenScale} />
+      <Shape
+        reviewMode={reviewMode}
+        resumenScale={resumenScale}
+        householdFilter={householdFilter}
+      />
     </div>
   )
 }

@@ -97,3 +97,32 @@ describe('ViewSkeleton overview body', () => {
     expect(columns()).toBe(5)
   })
 })
+
+// Movimientos loads as the panels it becomes: the strip, then the table.
+describe('ViewSkeleton transactions body', () => {
+  const tiles = () => screen.getAllByTestId('stat-tile-skeleton').length
+
+  it('draws the strip before the table, five tiles', () => {
+    render(<ViewSkeleton view="transactions" />)
+    const shapes = screen
+      .getAllByTestId(/^(stat-strip|table)-skeleton$/)
+      .map((el) => el.dataset.testid)
+    expect(shapes).toEqual(['stat-strip-skeleton', 'table-skeleton'])
+    expect(tiles()).toBe(5)
+  })
+
+  it('draws one tile, spanning the strip, under the Hogar filter', () => {
+    render(<ViewSkeleton view="transactions" householdFilter />)
+    expect(tiles()).toBe(1)
+    const tile = screen.getByTestId('stat-tile-skeleton')
+    expect(tile.parentElement!.style.getPropertyValue('--stat-columns')).toBe(
+      '1'
+    )
+    expect(tile.className).toMatch(/col-span-full/)
+  })
+
+  it('has no strip in the review mode', () => {
+    render(<ViewSkeleton view="transactions" reviewMode />)
+    expect(screen.queryByTestId('stat-strip-skeleton')).toBeNull()
+  })
+})

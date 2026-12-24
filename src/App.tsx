@@ -104,6 +104,10 @@ function App({ auth, createRepository }: AppProps) {
     parseFilterParams(location.search).reviewMode
   // Resumen's loading shape follows the URL's scale (Mes has one tile fewer).
   const resumenScale = resumenPeriodFromSearch(location.search)?.scale ?? 'year'
+  // So is Movimientos' strip: one tile under the Hogar / Personal filter.
+  const householdFilter =
+    currentView === 'transactions' &&
+    parseFilterParams(location.search).household !== 'all'
   const [importOpen, setImportOpen] = useState(false)
   // The summary closed into the review mode: its card owns focus, not the
   // opener the dialog would return it to (#305).
@@ -501,6 +505,7 @@ function App({ auth, createRepository }: AppProps) {
               view={currentView}
               reviewMode={inReviewMode}
               resumenScale={resumenScale}
+              householdFilter={householdFilter}
             />
           ) : syncStatus === 'error' ? (
             <div className="pt-6">
@@ -517,6 +522,7 @@ function App({ auth, createRepository }: AppProps) {
                     view={currentView}
                     reviewMode={inReviewMode}
                     resumenScale={resumenScale}
+                    householdFilter={householdFilter}
                   />
                 }
               >
