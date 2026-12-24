@@ -73,6 +73,8 @@ interface BaseTransactionsProps {
   ) => Promise<ForgetResult>
   // Where the review mode's "Ver Resumen" goes (the view has no router).
   onGoToOverview?: () => void
+  // Opens the import dialog (the header's Importar).
+  onImport?: () => void
   // Offered on error toasts so the user can re-sync after a partial write.
   onReload?: () => void
   // The signed-in user's repository: a category created inline saves there.

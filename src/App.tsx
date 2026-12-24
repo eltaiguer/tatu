@@ -18,7 +18,6 @@ import { countsAsRow } from './services/spending/spending-rules'
 import {
   filterToSearch,
   householdModeFromSearch,
-  householdModeToSearch,
   parseFilterParams,
 } from './services/filters/url-filters'
 import {
@@ -147,15 +146,6 @@ function App({ auth, createRepository }: AppProps) {
   // Transacciones' own `hogar` filter is another thing.
   const householdMode =
     currentView === 'insights' && householdModeFromSearch(location.search)
-  const handleHouseholdModeChange = useCallback(
-    (on: boolean) => {
-      navigate(
-        { pathname: location.pathname, search: householdModeToSearch(on) },
-        { replace: true }
-      )
-    },
-    [location.pathname, navigate]
-  )
 
   // Resumen's period (`/?periodo=2025`, `/?periodo=2026-03`) is written with
   // REPLACE too. Anything unreadable or outside the data falls back inside
@@ -244,6 +234,7 @@ function App({ auth, createRepository }: AppProps) {
     status: syncStatus,
     refetch,
     theme,
+    isDark,
     setTheme,
     preferredCurrency,
     setPreferredCurrency,
@@ -261,6 +252,13 @@ function App({ auth, createRepository }: AppProps) {
     paused: authMode === 'reset' || leaving,
     onHydrateStart: clearMessagesForLoad,
   })
+
+  // The sidebar switch offers the opposite of what is showing, whatever the
+  // saved choice (even 'auto').
+  const toggleTheme = useCallback(
+    () => setTheme(isDark ? 'light' : 'dark'),
+    [isDark, setTheme]
+  )
 
   // Signs out and goes back to the sign-in screen. If the request fails but
   // the session is gone from this device, leave anyway and say the server
@@ -416,7 +414,8 @@ function App({ auth, createRepository }: AppProps) {
       <AppSidebar
         view={currentView}
         onNavigate={(v) => go(v)}
-        onImport={() => setImportOpen(true)}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
         onSignOut={() => {
           void handleSignOut()
         }}
@@ -441,10 +440,8 @@ function App({ auth, createRepository }: AppProps) {
               go(v)
               setMobileMenuOpen(false)
             }}
-            onImport={() => {
-              setImportOpen(true)
-              setMobileMenuOpen(false)
-            }}
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
             onSignOut={() => {
               void handleSignOut()
               setMobileMenuOpen(false)
@@ -460,7 +457,7 @@ function App({ auth, createRepository }: AppProps) {
       <main
         id="main"
         tabIndex={-1}
-        className="ml-[var(--sidebar-w,252px)] min-w-0 flex-1 outline-none"
+        className="ml-[var(--sidebar-w,220px)] min-w-0 flex-1 overflow-x-clip outline-none"
       >
         {/* Mobile sticky header */}
         <header className="md:hidden sticky top-0 z-40 flex items-center gap-3 h-[56px] px-[16px] py-0 bg-[var(--surface)] border-b border-b-[var(--border)]">
@@ -477,14 +474,17 @@ function App({ auth, createRepository }: AppProps) {
           </span>
         </header>
 
-        <div className="px-4 pt-5 pb-20 md:px-11 md:pt-10 max-w-[1180px] mx-auto my-0">
+        <div className="px-4 pb-20 md:px-6 max-w-[1600px] mx-auto my-0">
           {authError && (
-            <p className="text-sm mb-4 text-[var(--neg)]" role="alert">
+            <p className="text-sm mt-6 mb-4 text-[var(--neg)]" role="alert">
               {authError}
             </p>
           )}
           {authNotice && (
-            <p className="text-sm mb-4 text-[var(--text-muted)]" role="status">
+            <p
+              className="text-sm mt-6 mb-4 text-[var(--text-muted)]"
+              role="status"
+            >
               {authNotice}
             </p>
           )}
@@ -492,7 +492,9 @@ function App({ auth, createRepository }: AppProps) {
           {syncStatus === 'loading' ? (
             <ViewSkeleton view={currentView} />
           ) : syncStatus === 'error' ? (
-            <ConnectionLostState onRetry={refetch} />
+            <div className="pt-6">
+              <ConnectionLostState onRetry={refetch} />
+            </div>
           ) : (
             <ViewErrorBoundary
               resetKey={currentView}
@@ -500,15 +502,16 @@ function App({ auth, createRepository }: AppProps) {
             >
               <Suspense fallback={<ViewSkeleton view={currentView} />}>
                 {currentView === 'overview' && transactions.length === 0 && (
-                  <Onboarding
-                    onImport={() => setImportOpen(true)}
-                    userName={getFriendlyName(session) || undefined}
-                  />
+                  <div className="pt-6">
+                    <Onboarding
+                      onImport={() => setImportOpen(true)}
+                      userName={getFriendlyName(session) || undefined}
+                    />
+                  </div>
                 )}
                 {currentView === 'overview' && transactions.length > 0 && (
                   <Dashboard
                     transactions={transactions}
-                    userName={getFriendlyName(session) || undefined}
                     onNavigateToImport={() => setImportOpen(true)}
                     onNavigateToCategories={() => go('categories')}
                     onNavigateToTransactions={navigateToTransactions}
@@ -522,7 +525,7 @@ function App({ auth, createRepository }: AppProps) {
                 )}
                 {currentView === 'transactions' &&
                   transactions.length === 0 && (
-                    <div className="flex min-h-[320px] flex-col items-center justify-center gap-[16px] px-[24px] py-[48px] text-center">
+                    <div className="flex min-h-[320px] flex-col items-center justify-center gap-[16px] px-[24px] pt-[72px] pb-[48px] text-center">
                       <Upload size={40} className="text-[var(--text-faint)]" />
                       <div>
                         <p className="mb-[6px] text-[16px] font-semibold">
@@ -545,6 +548,7 @@ function App({ auth, createRepository }: AppProps) {
                     transactions={transactions}
                     initialFilters={parseFilterParams(location.search)}
                     onFiltersChange={handleTransactionFiltersChange}
+                    onImport={() => setImportOpen(true)}
                     homeCurrency={preferredCurrency}
                     fxRate={fxRate}
                     repository={repository}
@@ -579,7 +583,6 @@ function App({ auth, createRepository }: AppProps) {
                     onNavigateToSettings={() => go('settings')}
                     onNavigateToImport={() => setImportOpen(true)}
                     householdMode={householdMode}
-                    onHouseholdModeChange={handleHouseholdModeChange}
                     onNavigateToCategories={() => go('categories')}
                     onApplyHouseholdToSimilar={handleApplyHouseholdToSimilar}
                   />
@@ -608,6 +611,7 @@ function App({ auth, createRepository }: AppProps) {
                     onSignOut={() => {
                       void handleSignOut()
                     }}
+                    onImport={() => setImportOpen(true)}
                     transactions={transactions}
                     onResetAllData={handleResetAllData}
                     onBulkDelete={handleBulkDeleteTransactions}

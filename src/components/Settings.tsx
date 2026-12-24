@@ -13,7 +13,9 @@ import { CoverageAnalysis } from './dev/CoverageAnalysis'
 import { AiCategorizationPreview } from './dev/AiCategorizationPreview'
 import { AiPatternAnalysis } from './dev/AiPatternAnalysis'
 import { CategorizerEval } from './dev/CategorizerEval'
-import { Card, SectionCard } from './ui/card'
+import { Card } from './ui/card'
+import { Panel } from './ui/panel'
+import { ImportButton } from './ImportButton'
 import { IconTile } from './ui/icon-tile'
 import { SegmentedToggle } from './ui/segmented-toggle'
 import { useConfirm } from './ConfirmDialog'
@@ -34,6 +36,8 @@ interface BaseSettingsProps {
   repository?: Repository | null
   supabaseEnabled: boolean
   onSignOut: () => void
+  // Opens the import dialog (the Datos row).
+  onImport?: () => void
   transactions: Transaction[]
   onResetAllData?: () => Promise<void> | void
   claudeApiKey: string
@@ -113,6 +117,7 @@ export function Settings({
   repository = null,
   supabaseEnabled,
   onSignOut,
+  onImport,
   transactions,
   onResetAllData,
   claudeApiKey,
@@ -172,13 +177,10 @@ export function Settings({
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Configuración"
-        subtitle="Apariencia, cuenta y tus datos"
-      />
+      <PageHeader title="Configuración" />
 
       {/* Apariencia */}
-      <SectionCard title="Apariencia">
+      <Panel title="Apariencia">
         <SettingRow
           label="Tema"
           description="Elegí cómo se ve Tatú"
@@ -195,10 +197,10 @@ export function Settings({
             />
           }
         />
-      </SectionCard>
+      </Panel>
 
       {/* Monedas */}
-      <SectionCard title="Monedas">
+      <Panel title="Monedas">
         <SettingRow
           label="Moneda principal"
           description="Moneda en la que se convierten y combinan todos los totales"
@@ -238,10 +240,10 @@ export function Settings({
             </div>
           }
         />
-      </SectionCard>
+      </Panel>
 
       {/* Inteligencia Artificial */}
-      <SectionCard title="Inteligencia Artificial">
+      <Panel title="Inteligencia Artificial">
         <SettingRow
           label="Categorización con IA"
           description="Usa Claude para categorizar y limpiar los nombres de transacciones al importar"
@@ -338,10 +340,10 @@ export function Settings({
             IA activa · se aplicará en tu próxima importación
           </div>
         )}
-      </SectionCard>
+      </Panel>
 
       {/* Cuenta */}
-      <SectionCard title="Cuenta">
+      <Panel title="Cuenta">
         {supabaseEnabled && session ? (
           <>
             <div className="flex items-center justify-between border-b border-[var(--border)] px-[24px] py-[16px]">
@@ -400,10 +402,17 @@ export function Settings({
             comercio.
           </p>
         </div>
-      </SectionCard>
+      </Panel>
 
       {/* Datos */}
-      <SectionCard title="Datos">
+      <Panel title="Datos">
+        {onImport && (
+          <SettingRow
+            label="Importar extractos"
+            description="Archivos CSV de Santander: tarjeta, caja en dólares y en pesos"
+            control={<ImportButton onClick={onImport} />}
+          />
+        )}
         <SettingRow
           label="Exportar todo como CSV"
           description={`${transactions.length} transacciones`}
@@ -459,7 +468,7 @@ export function Settings({
             Resetear
           </Button>
         </div>
-      </SectionCard>
+      </Panel>
 
       {/* Developer tooling: dev builds only, out of the way until opened. */}
       {import.meta.env.DEV && (

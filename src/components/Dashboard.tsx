@@ -4,6 +4,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { PageHeader } from './ui/page-header'
+import { ImportButton } from './ImportButton'
 import type { Currency, Transaction, TransactionsFilter } from '../models'
 import { Category } from '../models'
 import {
@@ -43,7 +44,6 @@ import { todayAsUtcDate, toMonthKey } from '../utils/date-utils'
 
 interface DashboardProps {
   transactions: Transaction[]
-  userName?: string
   onNavigateToImport?: () => void
   onNavigateToCategories?: () => void
   onNavigateToTransactions?: (filter: TransactionsFilter) => void
@@ -60,7 +60,6 @@ interface DashboardProps {
 
 export function Dashboard({
   transactions,
-  userName,
   onNavigateToImport,
   onNavigateToCategories,
   onNavigateToTransactions,
@@ -211,7 +210,6 @@ export function Dashboard({
     />
   )
 
-  const greeting = userName ? `Hola, ${userName} 👋` : 'Hola 👋'
   const showData = hasTransactions && !allIgnored && shown !== null
   const spend = year?.total ?? month?.spend
   const typical = year?.typical ?? month?.typical ?? null
@@ -219,34 +217,38 @@ export function Dashboard({
   return (
     <div className="space-y-10">
       <PageHeader
-        title={greeting}
-        subtitle={`Tus gastos, en ${homeCurrency === 'USD' ? 'dólares' : 'pesos'}`}
+        title="Resumen"
         actions={
-          showData && (
-            <PeriodNav
-              period={shown}
-              label={periodLabel}
-              onScale={setScale}
-              onStep={step}
-              canStep={{
-                back: stepResumenPeriod(shown, -1, overview) !== null,
-                forward: stepResumenPeriod(shown, 1, overview) !== null,
-              }}
-            />
-          )
+          <>
+            {showData && (
+              <PeriodNav
+                period={shown}
+                label={periodLabel}
+                onScale={setScale}
+                onStep={step}
+                canStep={{
+                  back: stepResumenPeriod(shown, -1, overview) !== null,
+                  forward: stepResumenPeriod(shown, 1, overview) !== null,
+                }}
+              />
+            )}
+            {onNavigateToImport && (
+              <ImportButton onClick={onNavigateToImport} />
+            )}
+          </>
         }
-      >
-        {showData && (
-          <div className="mt-1.5">
-            <FxLine
-              fxRate={fxRate}
-              homeCurrency={homeCurrency}
-              onSetFxRate={onSetFxRate}
-              onSetHomeCurrency={onSetHomeCurrency}
-            />
-          </div>
-        )}
-      </PageHeader>
+      />
+
+      {showData && (
+        <div className="mb-[24px]">
+          <FxLine
+            fxRate={fxRate}
+            homeCurrency={homeCurrency}
+            onSetFxRate={onSetFxRate}
+            onSetHomeCurrency={onSetHomeCurrency}
+          />
+        </div>
+      )}
 
       {!hasTransactions && (
         <NoTransactionsState onNavigateToImport={onNavigateToImport} />

@@ -1,6 +1,8 @@
 import type { View } from './AppSidebar'
 import { Card } from './ui/card'
 import { Skeleton } from './ui/skeleton'
+import { BAND_CLASS } from './ui/page-header'
+import { cn } from './ui/utils'
 
 /**
  * Loading skeletons shaped like the real screens. Built on the existing
@@ -35,10 +37,7 @@ function AccountCardSkeleton() {
 function DashboardSkeleton() {
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-52" />
-        <Skeleton className="h-3 w-72" />
-      </div>
+      <PageHeaderSkeleton action />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <AccountCardSkeleton />
@@ -93,13 +92,7 @@ function DashboardSkeleton() {
 export function TransactionTableSkeleton({ rows = 8 }: { rows?: number }) {
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-2">
-          <Skeleton className="h-7 w-48" />
-          <Skeleton className="h-3 w-56" />
-        </div>
-        <Skeleton className="h-9 w-28 rounded-md" />
-      </div>
+      <PageHeaderSkeleton action />
 
       {/* One card: the filters head the movements, as in the view. */}
       <Card className="overflow-hidden gap-0">
@@ -166,14 +159,13 @@ export function TransactionTableSkeleton({ rows = 8 }: { rows?: number }) {
   )
 }
 
+// The header band as the loaded views draw it (same box, hairline and 24px
+// below), with a title bar and optionally an action.
 function PageHeaderSkeleton({ action = false }: { action?: boolean }) {
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-48" />
-        <Skeleton className="h-3 w-64 max-w-full" />
-      </div>
-      {action && <Skeleton className="h-9 w-36 rounded-md" />}
+    <div className={cn(BAND_CLASS, 'min-h-[65px] items-center')}>
+      <Skeleton className="h-7 w-48" />
+      {action && <Skeleton className="ml-auto h-8 w-28 rounded-md" />}
     </div>
   )
 }

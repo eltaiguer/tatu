@@ -1,5 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { ROUTER_FUTURE } from '../router-future'
 import { Toaster } from './ui/sonner'
 import {
   merchantKeyOf,
@@ -76,6 +78,11 @@ const sampleResult: InsightsResult = {
   ],
 }
 
+// The header's tabs are router links.
+function Router({ children }: { children: React.ReactNode }) {
+  return <MemoryRouter future={ROUTER_FUTURE}>{children}</MemoryRouter>
+}
+
 function renderInsights(
   overrides: Partial<Parameters<typeof Insights>[0]> = {}
 ) {
@@ -90,7 +97,8 @@ function renderInsights(
       onNavigateToTransactions={vi.fn()}
       onNavigateToSettings={vi.fn()}
       {...overrides}
-    />
+    />,
+    { wrapper: Router }
   )
 }
 
@@ -110,6 +118,13 @@ describe('Insights', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     repo = createInMemoryRepository()
+  })
+
+  it('has no first line or tabs over the empty state', () => {
+    renderInsights({ transactions: [] })
+
+    expect(screen.queryByText('Toda tu historia')).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Qué gastos' })).toBeNull()
   })
 
   it('shows an empty state pointing to import when there are no transactions', () => {
@@ -165,6 +180,7 @@ describe('Insights', () => {
       ).toBeInTheDocument()
     )
     expect(screen.getByText('¿Dónde se fue tu dinero?')).toBeInTheDocument()
+    expect(screen.getByText('Toda tu historia')).toBeInTheDocument()
     expect(screen.getByText('US$ 100,00')).toBeInTheDocument()
     expect(screen.queryByText(/desactualizados/)).not.toBeInTheDocument()
   })

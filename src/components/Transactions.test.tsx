@@ -93,6 +93,19 @@ describe('Transactions', () => {
     }
   })
 
+  it('has Importar in the header', () => {
+    const onImport = vi.fn()
+    render(
+      <Transactions transactions={[makeTransaction(0)]} onImport={onImport} />
+    )
+
+    const header = screen
+      .getByRole('heading', { level: 1, name: 'Transacciones' })
+      .closest('header')!
+    fireEvent.click(within(header).getByRole('button', { name: 'Importar' }))
+    expect(onImport).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps the filters with the movements they filter, in one region', () => {
     render(<Transactions transactions={[makeTransaction(0)]} />)
 

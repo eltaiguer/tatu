@@ -128,6 +128,14 @@ const lastSearch = () => onFiltersChange.mock.lastCall?.[0]
 const heading = (name: string) => screen.getByRole('heading', { name })
 
 describe('ReviewMode', () => {
+  it('says in its first line how the rows come', () => {
+    seed(basicRows())
+
+    expect(
+      screen.getByText('Uno por uno, el más grande primero')
+    ).toBeInTheDocument()
+  })
+
   it('shows the biggest row first with progress, and no table', () => {
     seed(basicRows())
 

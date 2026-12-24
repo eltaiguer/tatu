@@ -65,7 +65,7 @@ describe('Categories', () => {
     render(<Categories repository={repo} transactions={[]} />)
 
     expect(
-      screen.getByRole('heading', { name: 'Categorías y reglas' })
+      screen.getByRole('heading', { name: 'Categorías' })
     ).toBeInTheDocument()
     expect(screen.getByText('Tus categorías')).toBeInTheDocument()
     expect(screen.getByText('Alimentación')).toBeInTheDocument()

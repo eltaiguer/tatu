@@ -65,7 +65,7 @@ export function BulkBar({
       // Below md the bar spans the screen and wraps: count, "select all" and
       // × on the first row, the actions on the rows under it (#194). z-40
       // keeps it under dialog overlays (z-50).
-      className="fixed inset-x-4 bottom-4 z-40 [animation:fadeUp_0.2s_both] md:inset-x-auto md:bottom-[26px] md:left-[calc(50%+var(--sidebar-w,252px)/2)] md:[transform:translateX(-50%)]"
+      className="fixed inset-x-4 bottom-4 z-40 [animation:fadeUp_0.2s_both] md:inset-x-auto md:bottom-[26px] md:left-[calc(50%+var(--sidebar-w,220px)/2)] md:[transform:translateX(-50%)]"
     >
       <div className="flex items-center gap-[10px] rounded-[999px] border border-[var(--border)] bg-[var(--surface)] py-[10px] pr-[12px] pl-[16px] shadow-[var(--shadow-lg)] max-md:flex-wrap max-md:rounded-[16px]">
         {/* Below md the count and "select all" share the first row with × */}

@@ -6,6 +6,7 @@ import { getPeriodLabel } from '../../services/filters/period-label'
 import { currentHouseholdRules } from '../../services/household/household'
 import { Button } from '../ui/button'
 import { PageHeader } from '../ui/page-header'
+import { ImportButton } from '../ImportButton'
 import { MonthNav } from './MonthNav'
 
 type MonthNavProps = Parameters<typeof MonthNav>[0]
@@ -22,6 +23,7 @@ export function TransactionsHeader({
   monthNav,
   merchantLabel,
   onClearMerchant,
+  onImport,
   children,
 }: {
   // The rows listed (and exported).
@@ -33,37 +35,38 @@ export function TransactionsHeader({
   // The merchant filter's label, empty when there is none.
   merchantLabel: string
   onClearMerchant: () => void
+  onImport?: () => void
   children?: ReactNode
 }) {
   return (
-    <PageHeader
-      title="Transacciones"
-      subtitle={
-        <>
-          {rows.length} movimiento{rows.length !== 1 ? 's' : ''}
-          {filtered ? ' · filtrado' : ''} · {getPeriodLabel(period)}
-        </>
-      }
-      actions={
-        <>
-          <MonthNav period={period} setPeriod={setPeriod} {...monthNav} />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              exportTransactions(rows, {
-                format: 'csv',
-                householdRules: currentHouseholdRules(),
-              })
-            }
-            className="gap-[6px]"
-          >
-            <Download size={15} />
-            Exportar
-          </Button>
-        </>
-      }
-    >
+    <>
+      <PageHeader
+        title="Transacciones"
+        actions={
+          <>
+            <MonthNav period={period} setPeriod={setPeriod} {...monthNav} />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                exportTransactions(rows, {
+                  format: 'csv',
+                  householdRules: currentHouseholdRules(),
+                })
+              }
+              className="gap-[6px]"
+            >
+              <Download size={15} />
+              Exportar
+            </Button>
+            {onImport && <ImportButton onClick={onImport} />}
+          </>
+        }
+      />
+      <p className="m-0 text-body text-muted-foreground">
+        {rows.length} movimiento{rows.length !== 1 ? 's' : ''}
+        {filtered ? ' · filtrado' : ''} · {getPeriodLabel(period)}
+      </p>
       {merchantLabel && (
         <button
           type="button"
@@ -76,6 +79,6 @@ export function TransactionsHeader({
         </button>
       )}
       {children}
-    </PageHeader>
+    </>
   )
 }

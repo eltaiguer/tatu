@@ -15,7 +15,9 @@ import { Card } from './ui/card'
 import { Button } from './ui/button'
 import { InsightCard } from './insights/InsightCard'
 import { useMutationFeedback } from './transactions/useMutationFeedback'
-import { HouseholdModeToggle } from './insights/HouseholdModeToggle'
+import { PageTabs } from './ui/page-tabs'
+import { householdModeToSearch } from '../services/filters/url-filters'
+import { pathForView } from '../routes'
 import { NoHouseholdState } from './insights/NoHouseholdState'
 import { todayAsUtcDate, toMonthKey } from '../utils/date-utils'
 import type { Currency, Transaction, TransactionsFilter } from '../models'
@@ -55,7 +57,6 @@ interface InsightsProps {
   onNavigateToImport?: () => void
   /** Hogar mode (`/insights?hogar=si`, owned by App): the household's rows only. */
   householdMode?: boolean
-  onHouseholdModeChange?: (householdMode: boolean) => void
   onNavigateToCategories?: () => void
   /** Recurring cards' "Marcar como hogar" (Todo): the merchant's household rule. */
   onApplyHouseholdToSimilar?: TransactionsProps['onApplyHouseholdToSimilar']
@@ -117,7 +118,6 @@ export function Insights({
   onNavigateToSettings,
   onNavigateToImport,
   householdMode = false,
-  onHouseholdModeChange,
   onNavigateToCategories,
   onApplyHouseholdToSimilar,
   claudeClient,
@@ -270,29 +270,36 @@ export function Insights({
   return (
     <div className="flex flex-col gap-[24px]">
       <PageHeader
-        icon={
-          <Sparkles
-            size={22}
-            className="text-[var(--accent)]"
-            aria-hidden="true"
-          />
-        }
+        className="mb-0"
         title="Insights"
-        subtitle={
-          householdMode
-            ? 'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
-            : '¿Dónde se fue tu dinero? ¿Cómo podés gastar menos? — toda tu historia, de un vistazo.'
-        }
-        actions={
-          hasTransactions &&
-          onHouseholdModeChange && (
-            <HouseholdModeToggle
-              householdMode={householdMode}
-              onChange={onHouseholdModeChange}
+        tabs={
+          hasTransactions && (
+            <PageTabs
+              label="Qué gastos"
+              items={[
+                {
+                  label: 'Todos tus gastos',
+                  to: `${pathForView('insights')}${householdModeToSearch(false)}`,
+                  current: !householdMode,
+                },
+                {
+                  label: 'Gastos del hogar',
+                  to: `${pathForView('insights')}${householdModeToSearch(true)}`,
+                  current: householdMode,
+                },
+              ]}
             />
           )
         }
       />
+
+      {hasTransactions && (
+        <p className="m-0 text-body text-muted-foreground">
+          {householdMode
+            ? 'Solo los gastos del hogar · toda tu historia'
+            : 'Toda tu historia'}
+        </p>
+      )}
 
       {error && (
         <p role="alert" className="text-[13px] text-[var(--neg)]">

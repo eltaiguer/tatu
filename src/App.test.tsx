@@ -168,14 +168,16 @@ describe('App', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('opens import view when clicking the sidebar Importar button', async () => {
+  it('opens import view when clicking the first-run import button', async () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Importar' })
+        screen.getByRole('button', { name: 'Seleccionar archivo CSV' })
       ).toBeInTheDocument()
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Importar' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Seleccionar archivo CSV' })
+    )
 
     expect(
       screen.getByRole('heading', { name: 'Importar transacciones' })
@@ -185,9 +187,11 @@ describe('App', () => {
     ).toBeInTheDocument()
   })
 
-  it('returns focus to the sidebar Importar button when the import dialog closes', async () => {
+  it('returns focus to the first-run import button when the import dialog closes', async () => {
     renderApp()
-    const opener = await screen.findByRole('button', { name: 'Importar' })
+    const opener = await screen.findByRole('button', {
+      name: 'Seleccionar archivo CSV',
+    })
     const user = userEvent.setup()
 
     opener.focus()
@@ -206,7 +210,9 @@ describe('App', () => {
   it('keeps the import dialog open on a summary until the user picks "Ver transacciones" (#202)', async () => {
     const user = userEvent.setup()
     renderApp()
-    const opener = await screen.findByRole('button', { name: 'Importar' })
+    const opener = await screen.findByRole('button', {
+      name: 'Seleccionar archivo CSV',
+    })
     await user.click(opener)
 
     await user.upload(
@@ -230,7 +236,9 @@ describe('App', () => {
     await waitFor(() =>
       expect(currentUrl()).toBe('/transacciones?periodo=2025-11')
     )
-    await waitFor(() => expect(opener).toHaveFocus())
+    // The opener (first-run button) is gone with the old view: focus goes to
+    // the page's main region, not <body>.
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus())
   })
 
   it('opens the review mode on what the import leaves to review from "Revisar N" on the summary (#275, #305)', async () => {
@@ -350,7 +358,9 @@ describe('App', () => {
   it('starts the import dialog over when another user signs in under it (#275)', async () => {
     const user = userEvent.setup()
     renderApp()
-    await user.click(await screen.findByRole('button', { name: 'Importar' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Seleccionar archivo CSV' })
+    )
     await user.upload(
       screen.getByLabelText('Seleccionar archivo'),
       new File([UYU_STATEMENT_CSV], 'UYUmovements.csv', { type: 'text/csv' })
@@ -372,10 +382,12 @@ describe('App', () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Importar' })
+        screen.getByRole('button', { name: 'Seleccionar archivo CSV' })
       ).toBeInTheDocument()
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Importar' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Seleccionar archivo CSV' })
+    )
 
     expect(screen.getByText('Tarjeta de crédito')).toBeInTheDocument()
     expect(screen.getByText('Cuenta USD')).toBeInTheDocument()
@@ -533,7 +545,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Categorías' }))
 
     expect(
-      await screen.findByRole('heading', { name: 'Categorías y reglas' })
+      await screen.findByRole('heading', { name: 'Categorías' })
     ).toBeInTheDocument()
   })
 
@@ -581,11 +593,12 @@ describe('App', () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Importar' })
+        screen.getByRole('button', { name: 'Seleccionar archivo CSV' })
       ).toBeInTheDocument()
     )
-    expect(screen.getByRole('button', { name: 'Importar' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Importar' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Seleccionar archivo CSV' })
+    )
 
     expect(
       screen.getByRole('heading', { name: 'Importar transacciones' })
@@ -593,6 +606,49 @@ describe('App', () => {
     expect(
       screen.getByText('Arrastrá tus archivos CSV aquí')
     ).toBeInTheDocument()
+  })
+
+  describe('Importar from the page headers and Configuración', () => {
+    const seedOne = () =>
+      seed({
+        transactions: [
+          tx('seed', '2026-03-10T12:00:00.000Z', 'Devoto', 'groceries'),
+        ],
+      })
+
+    it.each([
+      ['Resumen', '/', 'Resumen'],
+      ['Transacciones', '/transacciones', 'Transacciones'],
+    ])('opens the import dialog from the %s header', async (_n, path, h1) => {
+      const user = userEvent.setup()
+      seedOne()
+      renderApp(path)
+      const title = await screen.findByRole('heading', {
+        level: 1,
+        name: h1,
+      })
+      await user.click(
+        within(title.closest('header')!).getByRole('button', {
+          name: 'Importar',
+        })
+      )
+
+      expect(
+        await screen.findByRole('heading', { name: 'Importar transacciones' })
+      ).toBeInTheDocument()
+    })
+
+    it('opens the import dialog from Configuración › Datos', async () => {
+      const user = userEvent.setup()
+      seedOne()
+      renderApp('/configuracion')
+      const datos = await screen.findByRole('region', { name: 'Datos' })
+      await user.click(within(datos).getByRole('button', { name: 'Importar' }))
+
+      expect(
+        await screen.findByRole('heading', { name: 'Importar transacciones' })
+      ).toBeInTheDocument()
+    })
   })
 
   it('applies dark theme when user preferences return dark', async () => {
@@ -610,6 +666,27 @@ describe('App', () => {
     await waitFor(() =>
       expect(document.documentElement.classList.contains('dark')).toBe(true)
     )
+  })
+
+  it('switches the theme from the sidebar and Configuración follows', async () => {
+    renderApp()
+    fireEvent.click(await screen.findByRole('button', { name: 'Tema oscuro' }))
+
+    await waitFor(() =>
+      expect(document.documentElement.classList.contains('dark')).toBe(true)
+    )
+    expect(
+      screen.getByRole('button', { name: 'Tema claro' })
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Configuración' }))
+    expect(await screen.findByRole('radio', { name: 'Oscuro' })).toBeChecked()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tema claro' }))
+    await waitFor(() =>
+      expect(document.documentElement.classList.contains('dark')).toBe(false)
+    )
+    expect(screen.getByRole('radio', { name: 'Claro' })).toBeChecked()
   })
 
   it('sidebar nav items are visible and functional', async () => {
@@ -1019,14 +1096,14 @@ describe('App', () => {
     it('opens the view named by the URL on a direct load', async () => {
       renderApp('/categorias')
       expect(
-        await screen.findByRole('heading', { name: 'Categorías y reglas' })
+        await screen.findByRole('heading', { name: 'Categorías' })
       ).toBeInTheDocument()
     })
 
     it('tolerates a trailing slash and capitals in shared links', async () => {
       renderApp('/Categorias/')
       expect(
-        await screen.findByRole('heading', { name: 'Categorías y reglas' })
+        await screen.findByRole('heading', { name: 'Categorías' })
       ).toBeInTheDocument()
     })
 
@@ -1245,7 +1322,7 @@ describe('App', () => {
     })
 
     describe('Insights Todo / Hogar mode', () => {
-      // The Hogar subtitle marks Hogar mode, whatever the AI state.
+      // The Hogar line marks Hogar mode, whatever the AI state.
       function seedInsights() {
         seed({
           transactions: [
@@ -1264,7 +1341,8 @@ describe('App', () => {
           },
         })
       }
-      const group = () => screen.getByRole('radiogroup', { name: 'Ver gastos' })
+      const tab = (name: 'Todos tus gastos' | 'Gastos del hogar') =>
+        screen.getByRole('link', { name })
 
       it('opens in Hogar mode from /insights?hogar=si', async () => {
         seedInsights()
@@ -1272,48 +1350,41 @@ describe('App', () => {
 
         expect(
           await screen.findByText(
-            'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
+            'Solo los gastos del hogar · toda tu historia'
           )
         ).toBeInTheDocument()
-        expect(
-          within(group()).getByRole('radio', { name: 'Hogar' })
-        ).toBeChecked()
+        expect(tab('Gastos del hogar')).toHaveAttribute('aria-current', 'page')
+        expect(tab('Todos tus gastos')).not.toHaveAttribute('aria-current')
       })
 
       it('reads any other value as Todo', async () => {
         seedInsights()
         renderApp('/insights?hogar=x')
 
-        await screen.findByRole('radiogroup', { name: 'Ver gastos' })
+        await screen.findByRole('link', { name: 'Gastos del hogar' })
+        expect(tab('Todos tus gastos')).toHaveAttribute('aria-current', 'page')
         expect(
-          within(group()).getByRole('radio', { name: 'Todo' })
-        ).toBeChecked()
-        expect(
-          screen.queryByText(
-            'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
-          )
+          screen.queryByText('Solo los gastos del hogar · toda tu historia')
         ).not.toBeInTheDocument()
       })
 
       it('writes the mode to the URL, without stacking history', async () => {
         seedInsights()
         renderApp('/insights')
-        await screen.findByRole('radiogroup', { name: 'Ver gastos' })
+        await screen.findByRole('link', { name: 'Gastos del hogar' })
 
-        fireEvent.click(within(group()).getByRole('radio', { name: 'Hogar' }))
+        fireEvent.click(tab('Gastos del hogar'))
         await waitFor(() => expect(currentUrl()).toBe('/insights?hogar=si'))
         expect(
           await screen.findByText(
-            'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
+            'Solo los gastos del hogar · toda tu historia'
           )
         ).toBeVisible()
 
-        fireEvent.click(within(group()).getByRole('radio', { name: 'Todo' }))
+        fireEvent.click(tab('Todos tus gastos'))
         await waitFor(() => expect(currentUrl()).toBe('/insights'))
         expect(
-          screen.queryByText(
-            'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
-          )
+          screen.queryByText('Solo los gastos del hogar · toda tu historia')
         ).not.toBeInTheDocument()
 
         fireEvent.click(screen.getByRole('button', { name: 'test-back' }))
@@ -1427,17 +1498,13 @@ describe('App', () => {
       it('the sidebar’s Insights opens Todo', async () => {
         seedInsights()
         renderApp('/insights?hogar=si')
-        await screen.findByText(
-          'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
-        )
+        await screen.findByText('Solo los gastos del hogar · toda tu historia')
 
         fireEvent.click(screen.getByRole('button', { name: 'Insights' }))
 
         await waitFor(() => expect(currentUrl()).toBe('/insights'))
         expect(
-          screen.queryByText(
-            'Solo los gastos del hogar — lo que revisan juntos, toda la historia.'
-          )
+          screen.queryByText('Solo los gastos del hogar · toda tu historia')
         ).not.toBeInTheDocument()
       })
     })

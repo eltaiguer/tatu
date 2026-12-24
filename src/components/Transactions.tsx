@@ -69,6 +69,7 @@ export function Transactions({
   onRestoreTransactions,
   onReload,
   onGoToOverview,
+  onImport,
   repository,
 }: TransactionsProps) {
   /* ---- Filter state (period included) ---- */
@@ -424,6 +425,7 @@ export function Transactions({
         monthNav={monthNav}
         merchantLabel={merchantFilter && merchantLabel}
         onClearMerchant={() => updateFilters({ merchant: '' })}
+        onImport={onImport}
       >
         {filters.review &&
           onUpdateTransaction &&

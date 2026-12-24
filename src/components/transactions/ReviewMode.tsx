@@ -252,7 +252,6 @@ export function ReviewMode({
     >
       <PageHeader
         title="Revisar movimientos"
-        subtitle="Uno por uno, el más grande primero"
         actions={
           <Button
             variant="outline"
@@ -264,6 +263,9 @@ export function ReviewMode({
           </Button>
         }
       />
+      <p className="m-0 text-body text-muted-foreground">
+        Uno por uno, el más grande primero
+      </p>
       <section
         aria-labelledby="review-title"
         className="mx-auto max-w-xl space-y-4 rounded-lg border bg-card p-4 md:p-6"

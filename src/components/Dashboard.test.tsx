@@ -1040,11 +1040,25 @@ describe('Dashboard — the page', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Escala' })).toBeNull()
   })
 
-  it('greets by name', () => {
-    show(yearRows(), { userName: 'Jose' })
+  it('has Importar in the header, which opens the import dialog', () => {
+    const onNavigateToImport = vi.fn()
+    show(yearRows(), { onNavigateToImport })
+
+    const header = screen.getByRole('heading', { level: 1 }).closest('header')!
+    fireEvent.click(within(header).getByRole('button', { name: 'Importar' }))
+    expect(onNavigateToImport).toHaveBeenCalledTimes(1)
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Hola, Jose 👋' })
+      within(header).getByRole('button', { name: 'Importar' })
+    ).toHaveClass('text-primary-foreground')
+  })
+
+  it('is titled Resumen, without a greeting or subtitle', () => {
+    show(yearRows())
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Resumen' })
     ).toBeInTheDocument()
+    expect(screen.queryByText(/Hola/)).toBeNull()
+    expect(screen.queryByText(/Tus gastos, en/)).toBeNull()
   })
 })
 
@@ -1077,9 +1091,10 @@ describe('the rate and home currency under the title (#276)', () => {
     ).toBeInTheDocument()
   })
 
-  it('the rate line sits under the title, outside it', () => {
+  it('the rate line is the first line of the page, under the header band', () => {
     renderWithSetters()
     const title = screen.getByRole('heading', { level: 1 })
+    const header = title.closest('header')!
     const rate = screen.getByRole('button', { name: RATE })
     const currency = screen.getByRole('radiogroup', {
       name: 'Moneda principal',
@@ -1088,10 +1103,9 @@ describe('the rate and home currency under the title (#276)', () => {
       expect(
         title.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy()
-      expect(title.contains(el)).toBe(false)
+      expect(header.contains(el)).toBe(false)
     }
     expect(screen.getByText('Tipo de cambio:')).toBeInTheDocument()
-    expect(screen.getByText('Tus gastos, en dólares')).toBeInTheDocument()
   })
 
   it('cambiar edits the rate', () => {
@@ -1111,11 +1125,6 @@ describe('the rate and home currency under the title (#276)', () => {
       ).getByRole('radio', { name: '$U' })
     )
     expect(onSetHomeCurrency).toHaveBeenCalledWith('UYU')
-  })
-
-  it('says pesos when the home currency is UYU', () => {
-    show([makeTransaction()], { homeCurrency: 'UYU' })
-    expect(screen.getByText('Tus gastos, en pesos')).toBeInTheDocument()
   })
 
   it('drops the old "Combina…" sentence', () => {

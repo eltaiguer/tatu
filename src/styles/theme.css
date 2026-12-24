@@ -81,7 +81,7 @@
     0 20px 48px oklch(0.3 0.02 70 / 0.18), 0 40px 80px oklch(0.3 0.02 70 / 0.16);
 
   /* ── Sidebar width ───────────────────────────────────────────── */
-  --sidebar-w: 252px;
+  --sidebar-w: 220px;
 
   /* ── Semantic aliases (used by existing Tailwind utilities) ───── */
   --background: var(--bg);
