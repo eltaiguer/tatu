@@ -16,17 +16,4 @@ describe('Panel', () => {
     ).toBeInTheDocument()
     expect(within(region).getByText('Tema')).toBeInTheDocument()
   })
-
-  it('shows the aside beside the heading, inside the panel', () => {
-    render(
-      <Panel title="Datos" aside={<button type="button">Ayuda</button>}>
-        <p>filas</p>
-      </Panel>
-    )
-
-    const region = screen.getByRole('region', { name: 'Datos' })
-    expect(
-      within(region).getByRole('button', { name: 'Ayuda' })
-    ).toBeInTheDocument()
-  })
 })

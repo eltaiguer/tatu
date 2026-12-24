@@ -55,10 +55,10 @@ const FOCUS_RING =
 
 export function BrandMark() {
   return (
-    <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-[var(--brand)] text-[var(--primary-foreground)] shadow-[var(--shadow-sm)]">
+    <span className="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-[8px] bg-[var(--brand)] text-[var(--primary-foreground)] shadow-[var(--shadow-sm)]">
       <svg
-        width={22}
-        height={22}
+        width={18}
+        height={18}
         viewBox="0 0 24 24"
         fill="none"
         aria-hidden="true"

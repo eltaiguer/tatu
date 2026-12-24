@@ -4,10 +4,15 @@ import { cn } from './utils'
 // The one page-title treatment for every view: a band across the top of the
 // page (surface fill, hairline under it) holding the title in the display
 // font, an optional `tabs` slot right after it and the actions pushed to the
-// right, wrapping below the title on narrow screens. The band is full-bleed:
-// its content stays in the page column, while the fill and hairline are drawn
-// with a huge spread shadow clipped to the box (a pseudo-element that wide
-// would add horizontal scroll). No outer margin — the view spaces what follows.
+// right, wrapping below the title on narrow screens. The header owns the
+// band's height: the title, the tabs and the actions carry their own vertical
+// padding, so the tabs stretch to the band's bottom edge.
+//
+// The band is full-bleed: its content stays in the page column while a layer
+// behind it (`::before`, one viewport wide, centred) paints the fill and the
+// hairline. Nothing here clips, so a popover opened from the actions (the
+// month picker) shows in full; `main` clips the layer's overflow sideways.
+// 24px (mb-6) separate the band from the page's first line, on every view.
 export function PageHeader({
   title,
   tabs,
@@ -22,17 +27,16 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        'flex flex-wrap items-center gap-x-6 gap-y-3 bg-[var(--surface)] py-4',
-        '[box-shadow:0_0_0_100vmax_var(--surface),0_1px_0_100vmax_var(--border)] [clip-path:inset(0_-100vmax_-1px_-100vmax)]',
+        "relative isolate mb-6 flex flex-wrap items-stretch gap-x-6 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:border-b before:border-[var(--border)] before:bg-[var(--surface)] before:content-['']",
         className
       )}
     >
-      <h1 className="m-0 font-display text-page leading-tight font-semibold tracking-[-0.02em]">
+      <h1 className="m-0 py-4 font-display text-page leading-tight font-semibold tracking-[-0.02em]">
         {title}
       </h1>
       {tabs}
       {actions && (
-        <div className="ml-auto flex flex-wrap items-center gap-2.5">
+        <div className="ml-auto flex flex-wrap items-center gap-2.5 py-3">
           {actions}
         </div>
       )}

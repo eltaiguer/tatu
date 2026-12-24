@@ -240,12 +240,14 @@ export function Dashboard({
       />
 
       {showData && (
-        <FxLine
-          fxRate={fxRate}
-          homeCurrency={homeCurrency}
-          onSetFxRate={onSetFxRate}
-          onSetHomeCurrency={onSetHomeCurrency}
-        />
+        <div className="mb-6">
+          <FxLine
+            fxRate={fxRate}
+            homeCurrency={homeCurrency}
+            onSetFxRate={onSetFxRate}
+            onSetHomeCurrency={onSetHomeCurrency}
+          />
+        </div>
       )}
 
       {!hasTransactions && (
