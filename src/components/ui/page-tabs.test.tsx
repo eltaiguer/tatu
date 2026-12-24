@@ -40,7 +40,8 @@ describe('PageTabs', () => {
         .map((a) => [a.textContent, a.getAttribute('href')])
     ).toEqual([
       ['Todos tus gastos', '/insights'],
-      ['Gastos del hogar', '/insights?hogar=si'],
+      // The current tab points at where we are (here: the test router's `/`).
+      ['Gastos del hogar', '/'],
     ])
   })
 
@@ -103,16 +104,41 @@ describe('PageTabs navigation', () => {
   it('leaves a modified or middle click on the current tab to the browser', () => {
     renderPair(false)
     const link = screen.getByRole('link', { name: 'Aquí' })
-    for (const init of [
-      { ctrlKey: true },
-      { metaKey: true },
-      { shiftKey: true },
-      { altKey: true },
-      { button: 1 },
-    ]) {
-      const event = createEvent.click(link, init)
-      fireEvent(link, event)
-      expect(event.defaultPrevented).toBe(false)
+    // jsdom would try a real navigation on an unprevented link click: record
+    // what React left (a document listener runs after React's root one), then
+    // prevent it ourselves.
+    let prevented: boolean | undefined
+    const record = (e: Event) => {
+      prevented = e.defaultPrevented
+      e.preventDefault()
     }
+    document.addEventListener('click', record)
+    try {
+      for (const init of [
+        { ctrlKey: true },
+        { metaKey: true },
+        { shiftKey: true },
+        { altKey: true },
+        { button: 1 },
+      ]) {
+        prevented = undefined
+        fireEvent(link, createEvent.click(link, init))
+        expect(prevented).toBe(false)
+      }
+    } finally {
+      document.removeEventListener('click', record)
+    }
+  })
+
+  it('points the current tab at the current URL, so a new tab opens this very page', () => {
+    renderPair(false)
+    expect(screen.getByRole('link', { name: 'Aquí' })).toHaveAttribute(
+      'href',
+      '/a?x=1'
+    )
+    expect(screen.getByRole('link', { name: 'Allá' })).toHaveAttribute(
+      'href',
+      '/b'
+    )
   })
 })

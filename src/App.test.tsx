@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest'
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -1021,11 +1022,11 @@ describe('App', () => {
     const dialogNavButtons = screen
       .getByRole('dialog', { name: /menú de navegación/i })
       .querySelectorAll('button')
-    const transaccionesBtn = Array.from(dialogNavButtons).find((b) =>
+    const gastosBtn = Array.from(dialogNavButtons).find((b) =>
       b.textContent?.includes('Gastos')
     )
     await act(async () => {
-      fireEvent.click(transaccionesBtn!)
+      fireEvent.click(gastosBtn!)
     })
 
     // From Movimientos this is a real navigation, to the Resumen tab.
@@ -1963,6 +1964,22 @@ describe('App', () => {
       // No history entry was added: one Back returns to Resumen.
       fireEvent.click(screen.getByRole('button', { name: 'test-back' }))
       await waitFor(() => expect(currentUrl()).toBe('/?periodo=2025-03'))
+    })
+
+    it('points each current tab at the page as it is, filters and period included', async () => {
+      seedTwoPeriods()
+      renderApp('/transacciones?periodo=2025-03&categoria=groceries')
+      await screen.findAllByText('Devoto Marzo')
+      expect(screen.getByRole('link', { name: 'Movimientos' })).toHaveAttribute(
+        'href',
+        currentUrl()!
+      )
+      expect(currentUrl()).toContain('categoria=groceries')
+      cleanup()
+      renderApp('/?periodo=2025-03')
+      expect(
+        await screen.findByRole('link', { name: 'Resumen' })
+      ).toHaveAttribute('href', '/?periodo=2025-03')
     })
 
     it('does nothing when the current Resumen tab is clicked', async () => {

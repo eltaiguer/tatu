@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { cn } from './utils'
 
 export interface PageTab {
@@ -38,6 +38,10 @@ export function PageTabs({
   replace?: boolean
   belowActions?: boolean
 }) {
+  const location = useLocation()
+  // The current tab points at this very page (path, filters, period), so a
+  // new tab opened from it is a copy, not the page's bare form.
+  const here = location.pathname + location.search
   return (
     <nav
       aria-label={label}
@@ -49,7 +53,7 @@ export function PageTabs({
       {items.map((tab) => (
         <Link
           key={tab.to}
-          to={tab.to}
+          to={tab.current ? here : tab.to}
           replace={replace}
           onClick={(event) => {
             const plain =

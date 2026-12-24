@@ -45,4 +45,16 @@ describe('ViewSkeleton tabs placeholders', () => {
     render(<ViewSkeleton view="transactions" reviewMode />)
     expect(screen.queryAllByTestId('tab-skeleton')).toHaveLength(0)
   })
+
+  it('keeps the table body outside the review mode', () => {
+    render(<ViewSkeleton view="transactions" />)
+    expect(screen.getByTestId('table-skeleton')).toBeInTheDocument()
+    expect(screen.queryByTestId('review-card-skeleton')).toBeNull()
+  })
+
+  it('shapes the review mode body as its one centred card, not the table', () => {
+    render(<ViewSkeleton view="transactions" reviewMode />)
+    expect(screen.getByTestId('review-card-skeleton')).toBeInTheDocument()
+    expect(screen.queryByTestId('table-skeleton')).toBeNull()
+  })
 })
