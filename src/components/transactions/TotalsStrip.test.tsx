@@ -216,7 +216,7 @@ describe('TotalsStrip Gastos by currency', () => {
 
     expect(figureOf('Gastos').textContent).toBe('$U 1.400,00')
     expect(split('Gastos')).toBe(
-      'Gastos por moneda: US$ 10,00 · $U 1.000,00 total ≈ US$ 35,00'
+      'Gastos por moneda: US$ 10,00 · $U 1.000,00; total ≈ US$ 35,00'
     )
   })
 
@@ -226,8 +226,8 @@ describe('TotalsStrip Gastos by currency', () => {
     const pieces = [...line.querySelectorAll('.whitespace-nowrap')].map(
       (el) => el.textContent
     )
-    // The "·" goes with the first currency; "total ≈" never leaves its amount.
-    expect(pieces).toEqual(['US$ 10,00 ·', '$U 1.000,00', 'total ≈ US$ 35,00'])
+    // The "·" goes with the first currency; "total ≈" may wrap away from its amount, never split it.
+    expect(pieces).toEqual(['US$ 10,00 ·', '$U 1.000,00', 'US$ 35,00'])
   })
 
   it('leaves the combined out when the big figure is already in US$', () => {
@@ -241,7 +241,7 @@ describe('TotalsStrip Gastos by currency', () => {
     strip({ rows: rows.slice(0, 2), household: 'household' })
 
     expect(split('Gastos del hogar')).toBe(
-      'Gastos por moneda: US$ 10,00 · $U 1.000,00 total ≈ US$ 35,00'
+      'Gastos por moneda: US$ 10,00 · $U 1.000,00; total ≈ US$ 35,00'
     )
   })
 

@@ -187,7 +187,8 @@ export function TransactionTableSkeleton({
             single={householdFilter}
             // Only the first tile has lines under its figure when loaded:
             // Gastos' native amounts and total (the Hogar tile: the count
-            // and the same). Heights measured at 375, 768 and 1440.
+            // and the same). Sized for the tallest case, two currencies with a $U
+            // home (native pair + total); heights measured at 375, 768, 1440.
             subLines={(i) => (i === 0 ? (householdFilter ? 3 : 4) : 0)}
           />
           {/* One card: the filters head the movements, as in the view. */}

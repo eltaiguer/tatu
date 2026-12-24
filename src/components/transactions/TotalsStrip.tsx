@@ -63,10 +63,13 @@ function ExpenseByCurrency({
           </span>
         </span>
       )}
-      {both && showTotal && ' '}
+      {both && showTotal && <span className="sr-only">; </span>}
       {showTotal && (
-        <span className="block whitespace-nowrap">
-          total ≈ {formatCurrency(combinedUsd, 'USD')}
+        <span className="block">
+          total ≈{' '}
+          <span className="whitespace-nowrap">
+            {formatCurrency(combinedUsd, 'USD')}
+          </span>
         </span>
       )}
     </span>
