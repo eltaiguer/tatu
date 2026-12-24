@@ -28,7 +28,7 @@ import { HOUSEHOLD_SAVE_FAILED } from './useHouseholdWrites'
 type MutationFeedback = ReturnType<typeof useMutationFeedback>
 
 const STALE_RESTORE =
-  'Mientras tanto cambiaron estas transacciones; no se deshizo.'
+  'Mientras tanto cambiaron estos movimientos; no se deshizo.'
 
 // The rows' category + confidence, read from the store (props lag an await),
 // in the shape `restoreCategories` takes: absent = null. Rows no longer in
@@ -326,7 +326,7 @@ export function useBulkActions({
           if (result.savedIds) saved = new Set(result.savedIds)
           return result.categorized
         },
-        'No se pudieron categorizar las transacciones',
+        'No se pudieron categorizar los movimientos',
         (categorized, action) => {
           if (categorized === 0) {
             // Nothing changed: the selection stays, and the picker is one
@@ -377,7 +377,7 @@ export function useBulkActions({
         selectedTransactionIds,
         async () =>
           (await onBulkCategorize(selectedTransactionIds, category)).updated,
-        'No se pudieron categorizar las transacciones',
+        'No se pudieron categorizar los movimientos',
         (updated, action) => {
           clearSelection()
           return toast.success(txDone(updated, 'categorizad'), {
@@ -408,7 +408,7 @@ export function useBulkActions({
     )
     const skipped = selected.size - eligible.length
     if (eligible.length === 0) {
-      toast.info('Ninguna de las seleccionadas cuenta como gasto, sin cambios')
+      toast.info('Ninguno de los seleccionados cuenta como gasto, sin cambios')
       return
     }
     const owner = workspaceStore.getState().userId
@@ -425,9 +425,9 @@ export function useBulkActions({
       const n = eligible.length
       const done =
         household === null
-          ? `Elección quitada en ${n} ${n === 1 ? 'transacción' : 'transacciones'}`
+          ? `Elección quitada en ${n} ${n === 1 ? 'movimiento' : 'movimientos'}`
           : `${householdValueLabel(household)} en ${n} ${
-              n === 1 ? 'transacción' : 'transacciones'
+              n === 1 ? 'movimiento' : 'movimientos'
             }`
       toast.success(
         skipped > 0
@@ -455,13 +455,13 @@ export function useBulkActions({
         selectedTransactionIds,
         async () =>
           (await onBulkCategorize(selectedTransactionIds, 'ignored')).updated,
-        'No se pudieron dejar las transacciones fuera de los totales',
+        'No se pudieron dejar los movimientos fuera de los totales',
         (updated, action) => {
           clearSelection()
           return toast.success(
             updated === 1
-              ? '1 transacción no cuenta en los totales'
-              : `${updated} transacciones no cuentan en los totales`,
+              ? '1 movimiento no cuenta en los totales'
+              : `${updated} movimientos no cuentan en los totales`,
             { duration: 8000, action }
           )
         },
@@ -483,9 +483,9 @@ export function useBulkActions({
       const result = await deleteWithConfirmation(
         (allowIrreversible) => onBulkDelete(ids, { allowIrreversible }),
         {
-          title: `¿Eliminar ${ids.length} transacción${ids.length === 1 ? '' : 'es'}?`,
+          title: `¿Eliminar ${ids.length} movimiento${ids.length === 1 ? '' : 'es'}?`,
           description:
-            'La selección incluye transacciones divididas: sus partes se eliminan definitivamente. Esta acción no se puede deshacer.',
+            'La selección incluye movimientos divididos: sus partes se eliminan definitivamente. Esta acción no se puede deshacer.',
         }
       )
       if (result) {
@@ -493,7 +493,7 @@ export function useBulkActions({
         reportDeleted(result)
       }
     } catch (error) {
-      reportError(error, 'No se pudieron eliminar las transacciones')
+      reportError(error, 'No se pudieron eliminar los movimientos')
     } finally {
       working.current = false
       setIsBulkOperating(false)
@@ -522,7 +522,7 @@ export function useBulkActions({
       clearSelection()
       setTagsOpen(false)
       if (updated === 0) {
-        toast.info('Las transacciones ya tenían esos cambios')
+        toast.info('Los movimientos ya tenían esos cambios')
       } else {
         toast.success(txDone(updated, 'actualizad'))
       }
@@ -530,7 +530,7 @@ export function useBulkActions({
       if (error instanceof PartialWriteError) {
         reportError(
           error,
-          'No se pudieron actualizar las transacciones',
+          'No se pudieron actualizar los movimientos',
           applied.length > 0
             ? `Se aplicó ${applied.join(' y ')}, pero falló el resto: `
             : ''
@@ -539,7 +539,7 @@ export function useBulkActions({
       }
       const message = userErrorMessage(
         error,
-        'No se pudieron actualizar las transacciones'
+        'No se pudieron actualizar los movimientos'
       )
       toast.error(
         applied.length > 0

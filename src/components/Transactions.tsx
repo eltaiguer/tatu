@@ -303,7 +303,7 @@ export function Transactions({
         })
         message =
           affected > 1
-            ? `Cambios aplicados a ${affected} transacciones`
+            ? `Cambios aplicados a ${affected} movimientos`
             : 'Cambios guardados'
       }
     } catch (error) {

@@ -211,7 +211,7 @@ describe('merchant split across categories (#281)', () => {
       await screen.findByRole('button', { name: 'Aplicar a las 2 similares' })
     )
 
-    await visible(screen.findByText('Se aplicó a 2 transacciones'))
+    await visible(screen.findByText('Se aplicó a 2 movimientos'))
     for (const id of ['d1', 'd2', 'd3']) {
       expect(repo.row(id)).toMatchObject({
         category: 'restaurants',
@@ -229,7 +229,7 @@ describe('merchant split across categories (#281)', () => {
     await pickInDialog(restaurants)
     await saveDialog()
 
-    await visible(screen.findByText('Cambios aplicados a 3 transacciones'))
+    await visible(screen.findByText('Cambios aplicados a 3 movimientos'))
     expect(hints()).toHaveLength(0)
     expect(
       screen.queryByRole('button', { name: /^Aplicar a/ })
@@ -585,10 +585,10 @@ describe('the name field opens with the row label (#296)', () => {
     await pickInDialog(restaurants)
     scope(/^Todas las similares/)
     expect(
-      screen.getByLabelText(/se aplica a 3 transacciones/)
+      screen.getByLabelText(/se aplica a 3 movimientos/)
     ).toBeInTheDocument()
     await saveDialog()
 
-    await visible(screen.findByText(/3 transacciones/))
+    await visible(screen.findByText(/aplicados? a 3 movimientos/))
   })
 })

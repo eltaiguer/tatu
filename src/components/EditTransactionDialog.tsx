@@ -378,7 +378,7 @@ function EditTransactionForm({
               value: 'matching_past_and_future',
               label:
                 similarCount > 1
-                  ? `Todas las similares · se aplica a ${similarCount} transacciones (y a las futuras)`
+                  ? `Todas las similares · se aplica a ${similarCount} movimientos (y a las futuras)`
                   : 'Todas las similares · solo esta por ahora (y las futuras)',
             },
             {

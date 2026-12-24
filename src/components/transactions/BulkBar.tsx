@@ -75,7 +75,7 @@ export function BulkBar({
             aria-live="polite"
             className="text-[14px] font-semibold whitespace-nowrap"
           >
-            {count} seleccionada{count !== 1 ? 's' : ''}
+            {count} seleccionado{count !== 1 ? 's' : ''}
           </span>
 
           {count < total && (

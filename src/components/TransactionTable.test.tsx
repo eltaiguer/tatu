@@ -105,14 +105,14 @@ describe('TransactionTable', () => {
       renderTable({ selectionCount: 2, totalCount: 5 })
 
       expect(screen.getByRole('status')).toHaveTextContent(
-        '2 de 5 seleccionadas'
+        '2 de 5 seleccionados'
       )
     })
 
     it('selects every row on the page from the header checkbox', () => {
       const { props, table } = renderTable()
 
-      const header = table.getByLabelText('Seleccionar todas')
+      const header = table.getByLabelText('Seleccionar todos')
       expect(header).toHaveAttribute('aria-checked', 'false')
 
       fireEvent.click(header)
@@ -122,7 +122,7 @@ describe('TransactionTable', () => {
     it('shows a partial page selection as mixed', () => {
       const { table } = renderTable({ somePageSelected: true })
 
-      expect(table.getByLabelText('Seleccionar todas')).toHaveAttribute(
+      expect(table.getByLabelText('Seleccionar todos')).toHaveAttribute(
         'aria-checked',
         'mixed'
       )
@@ -134,14 +134,14 @@ describe('TransactionTable', () => {
         allPageSelected: true,
       })
 
-      fireEvent.click(table.getByLabelText('Seleccionar todas'))
+      fireEvent.click(table.getByLabelText('Seleccionar todos'))
       expect(props.onHeaderCheckboxChange).toHaveBeenCalledWith(false)
     })
 
     it('blocks selection while a bulk operation is running', () => {
       const { table } = renderTable({ isBusy: true })
 
-      expect(table.getByLabelText('Seleccionar todas')).toBeDisabled()
+      expect(table.getByLabelText('Seleccionar todos')).toBeDisabled()
       expect(table.getByLabelText('Seleccionar FARMACIA XYZ')).toBeDisabled()
     })
   })

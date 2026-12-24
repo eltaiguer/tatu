@@ -158,7 +158,7 @@ describe('selection bar (#282)', () => {
           })
         }
       }
-      await visible(screen.findByText('2 transacciones categorizadas'))
+      await visible(screen.findByText('2 movimientos categorizados'))
       expect(
         document.querySelector('[data-sonner-toast] [data-description]')
       ).toHaveTextContent('Entretenimiento')
@@ -177,7 +177,7 @@ describe('selection bar (#282)', () => {
       await userEvent.click(
         within(dialog).getByRole('button', { name: 'Entretenimiento' })
       )
-      await visible(screen.findByText('2 transacciones categorizadas'))
+      await visible(screen.findByText('2 movimientos categorizados'))
 
       await deshacer()
 
@@ -223,9 +223,9 @@ describe('selection bar (#282)', () => {
       )
 
       await visible(
-        screen.findByText('No se pudieron categorizar las transacciones')
+        screen.findByText('No se pudieron categorizar los movimientos')
       )
-      expect(screen.getByText('2 seleccionadas')).toBeInTheDocument()
+      expect(screen.getByText('2 seleccionados')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Deshacer' })).toBeNull()
     })
   })
@@ -241,7 +241,7 @@ describe('selection bar (#282)', () => {
       await userEvent.click(barButton('No contar'))
 
       await visible(
-        screen.findByText('2 transacciones no cuentan en los totales')
+        screen.findByText('2 movimientos no cuentan en los totales')
       )
       for (const read of [stored, repo.row]) {
         for (const id of ['a', 'b']) {
@@ -278,7 +278,7 @@ describe('selection bar (#282)', () => {
       await select('a', 'b')
       await userEvent.click(barButton('No contar'))
       await visible(
-        screen.findByText('2 transacciones no cuentan en los totales')
+        screen.findByText('2 movimientos no cuentan en los totales')
       )
 
       await deshacer()
@@ -303,7 +303,7 @@ describe('selection bar (#282)', () => {
       await select('a', 'b')
       await userEvent.click(barButton('No contar'))
       await visible(
-        screen.findByText('2 transacciones no cuentan en los totales')
+        screen.findByText('2 movimientos no cuentan en los totales')
       )
 
       await act(async () => {
@@ -330,7 +330,7 @@ describe('selection bar (#282)', () => {
       await select('a', 'b')
       await userEvent.click(barButton('No contar'))
       await visible(
-        screen.findByText('2 transacciones no cuentan en los totales')
+        screen.findByText('2 movimientos no cuentan en los totales')
       )
 
       await act(async () => {
@@ -345,7 +345,7 @@ describe('selection bar (#282)', () => {
 
       await visible(
         screen.findByText(
-          'Mientras tanto cambiaron estas transacciones; no se deshizo.'
+          'Mientras tanto cambiaron estos movimientos; no se deshizo.'
         )
       )
       expect(stored('a')?.category).toBe('restaurants')
@@ -359,7 +359,7 @@ describe('selection bar (#282)', () => {
       await select('a', 'b')
       await userEvent.click(barButton('No contar'))
       await visible(
-        screen.findByText('2 transacciones no cuentan en los totales')
+        screen.findByText('2 movimientos no cuentan en los totales')
       )
       repo.failOn('update', {
         when: (ids) => ids.includes('b'),
@@ -421,7 +421,7 @@ describe('selection bar (#282)', () => {
         )
       ).toBeInTheDocument()
       expect(stored('Comercio Inventado XYZ')?.category).toBeUndefined()
-      expect(screen.getByText('1 seleccionada')).toBeInTheDocument()
+      expect(screen.getByText('1 seleccionado')).toBeInTheDocument()
 
       fireEvent.click(
         screen.getByRole('button', { name: 'Categorizar a mano' })
@@ -475,7 +475,7 @@ describe('selection bar (#282)', () => {
         within(dialog).getByRole('button', { name: /Volver a sugerir/ })
       )
 
-      await visible(screen.findByText('1 transacción categorizada'))
+      await visible(screen.findByText('1 movimiento categorizado'))
       expect(stored('Devoto Supermercado')?.category).toBe('groceries')
 
       await deshacer()
@@ -504,7 +504,7 @@ describe('selection bar (#282)', () => {
         await screen.findByRole('button', { name: /Sugiriendo/ })
       ).toBeDisabled()
       await act(async () => gate.release())
-      await visible(screen.findByText('1 transacción categorizada'))
+      await visible(screen.findByText('1 movimiento categorizado'))
     })
   })
 
@@ -534,9 +534,7 @@ describe('selection bar (#282)', () => {
       await select(...ids)
       await userEvent.click(barButton('No contar'))
       await visible(
-        screen.findByText(
-          `${ids.length} transacciones no cuentan en los totales`
-        )
+        screen.findByText(`${ids.length} movimientos no cuentan en los totales`)
       )
     }
 
@@ -560,7 +558,7 @@ describe('selection bar (#282)', () => {
         screen.queryByRole('dialog', { name: 'Elegir categoría' })
       ).toBeNull()
       await act(async () => gate.release())
-      await visible(screen.findByText('1 transacción no cuenta en los totales'))
+      await visible(screen.findByText('1 movimiento no cuenta en los totales'))
       expect(repo.requests.update).toBe(1)
     })
 
@@ -582,7 +580,7 @@ describe('selection bar (#282)', () => {
       ).toBeNull()
 
       await act(async () => gate.release())
-      await visible(screen.findByText('2 transacciones categorizadas'))
+      await visible(screen.findByText('2 movimientos categorizados'))
       await waitFor(() =>
         expect(rowBadge('a')).not.toHaveAttribute('aria-disabled')
       )
@@ -596,7 +594,7 @@ describe('selection bar (#282)', () => {
         within(dialog).getByRole('button', { name: 'Entretenimiento' })
       )
       const bulk = (
-        await visible(screen.findByText('2 transacciones categorizadas'))
+        await visible(screen.findByText('2 movimientos categorizados'))
       ).closest('[data-sonner-toast]') as HTMLElement
       await pickInRow('a', 'Restaurantes')
       await waitFor(() => expect(stored('a')?.category).toBe('restaurants'))
@@ -620,12 +618,12 @@ describe('selection bar (#282)', () => {
       await userEvent.click(
         within(dialog).getByRole('button', { name: 'Entretenimiento' })
       )
-      await visible(screen.findByText('2 transacciones categorizadas'))
+      await visible(screen.findByText('2 movimientos categorizados'))
 
       unmount()
 
       await waitFor(() =>
-        expect(screen.queryByText('2 transacciones categorizadas')).toBeNull()
+        expect(screen.queryByText('2 movimientos categorizados')).toBeNull()
       )
     })
 
@@ -685,7 +683,7 @@ describe('selection bar (#282)', () => {
 
       await visible(
         screen.findByText(
-          'Mientras tanto cambiaron estas transacciones; no se deshizo.'
+          'Mientras tanto cambiaron estos movimientos; no se deshizo.'
         )
       )
       expect(stored('b')?.category).toBe('groceries')
@@ -770,7 +768,7 @@ describe('selection bar (#282)', () => {
         within(dialog).getByRole('button', { name: 'Entretenimiento' })
       )
       await visible(
-        screen.findByText(`${ids.length} transacciones categorizadas`)
+        screen.findByText(`${ids.length} movimientos categorizados`)
       )
     }
 
@@ -814,7 +812,7 @@ describe('selection bar (#282)', () => {
 
       await visible(
         screen.findByText(
-          'Mientras tanto cambiaron estas transacciones; no se deshizo.'
+          'Mientras tanto cambiaron estos movimientos; no se deshizo.'
         )
       )
       expect(stored('b')?.category).toBe('entertainment')
@@ -841,7 +839,7 @@ describe('selection bar (#282)', () => {
         })
       })
       await act(async () => gate.release())
-      await visible(screen.findByText('1 transacción categorizada'))
+      await visible(screen.findByText('1 movimiento categorizado'))
 
       await deshacer()
 

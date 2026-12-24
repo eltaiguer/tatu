@@ -315,7 +315,7 @@ export function useCategoryWrites({
           ? 'Cambios guardados'
           : reached === 1
             ? 'Se aplicó a la otra similar'
-            : `Se aplicó a ${reached} transacciones`
+            : `Se aplicó a ${reached} movimientos`
       )
     } catch (error) {
       reportError(

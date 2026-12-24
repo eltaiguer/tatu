@@ -476,7 +476,7 @@ describe('App', () => {
     ).toBeGreaterThan(0)
     expect(screen.getAllByText('Alimentación').length).toBeGreaterThan(0)
     expect(
-      await screen.findByText('1 transacción categorizada')
+      await screen.findByText('1 movimiento categorizado')
     ).toBeInTheDocument()
   })
 
@@ -884,7 +884,7 @@ describe('App', () => {
     expect(backend.repo().isDeleted('tx-1')).toBe(true)
     expect(backend.repo().isDeleted('tx-2')).toBe(true)
     expect(
-      await screen.findByText('2 transacciones eliminadas')
+      await screen.findByText('2 movimientos eliminados')
     ).toBeInTheDocument()
   })
 
@@ -975,7 +975,7 @@ describe('App', () => {
     // No checkboxes selected — the bulk selection toolbar should not be visible
     // (the toolbar is identified by its selection count status span)
     expect(
-      screen.queryByRole('status', { name: /seleccionada/i })
+      screen.queryByRole('status', { name: /seleccionado/i })
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /^Eliminar$/ })
@@ -1580,12 +1580,12 @@ describe('App', () => {
     )
     const option = within(
       screen.getByRole('group', { name: 'Aplicar nombre y categoría a' })
-    ).getByLabelText(/se aplica a 3 transacciones/)
+    ).getByLabelText(/se aplica a 3 movimientos/)
     fireEvent.click(option)
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
     expect(
-      await screen.findByText('Cambios aplicados a 3 transacciones')
+      await screen.findByText('Cambios aplicados a 3 movimientos')
     ).toBeInTheDocument()
   })
 

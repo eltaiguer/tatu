@@ -19,11 +19,11 @@ function isDeleteResult(value: unknown): value is DeleteResult {
   )
 }
 
-// "1 transacción eliminada" / "3 transacciones eliminadas" from a stem.
+// "1 movimiento eliminado" / "3 movimientos eliminados" from a stem.
 export function txDone(count: number, participleStem: string): string {
   return count === 1
-    ? `1 transacción ${participleStem}a`
-    : `${count} transacciones ${participleStem}as`
+    ? `1 movimiento ${participleStem}o`
+    : `${count} movimientos ${participleStem}os`
 }
 
 /**

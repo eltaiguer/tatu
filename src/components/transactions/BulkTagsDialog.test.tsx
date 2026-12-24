@@ -26,11 +26,11 @@ describe('BulkTagsDialog', () => {
     render(<BulkTagsDialog {...baseProps({ selectionCount: 3 })} />)
 
     expect(
-      screen.getByRole('dialog', { name: 'Etiquetas para 3 transacciones' })
+      screen.getByRole('dialog', { name: 'Etiquetas para 3 movimientos' })
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        'Se agregan a las seleccionadas; las que ya la tienen no cambian.'
+        'Se agregan a los seleccionados; los que ya la tienen no cambian.'
       )
     ).toBeInTheDocument()
   })
@@ -39,7 +39,7 @@ describe('BulkTagsDialog', () => {
     render(<BulkTagsDialog {...baseProps({ selectionCount: 1 })} />)
 
     expect(
-      screen.getByRole('dialog', { name: 'Etiquetas para 1 transacción' })
+      screen.getByRole('dialog', { name: 'Etiquetas para 1 movimiento' })
     ).toBeInTheDocument()
   })
 

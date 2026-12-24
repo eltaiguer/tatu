@@ -228,7 +228,7 @@ describe('categorize in place (#279)', () => {
       await screen.findByRole('button', { name: 'Aplicar a las 2 similares' })
     )
 
-    await visible(screen.findByText('Se aplicó a 2 transacciones'))
+    await visible(screen.findByText('Se aplicó a 2 movimientos'))
     for (const id of ['d1', 'd2', 'd3']) {
       expect(repo.row(id)).toMatchObject({
         category: 'restaurants',
@@ -545,7 +545,7 @@ describe('categorize in place (#279)', () => {
       await noPicker(DEVOTO(11))
 
       await act(async () => gate.release())
-      await visible(screen.findByText('Se aplicó a 2 transacciones'))
+      await visible(screen.findByText('Se aplicó a 2 movimientos'))
       await waitFor(() =>
         expect(badge(DEVOTO(11))).not.toHaveAttribute('aria-disabled')
       )
@@ -568,7 +568,7 @@ describe('categorize in place (#279)', () => {
 
     fireEvent.click(apply)
 
-    const done = await screen.findByText('Se aplicó a 3 transacciones')
+    const done = await screen.findByText('Se aplicó a 3 movimientos')
     await waitFor(() => expect(done).toBeVisible())
   })
 

@@ -94,7 +94,7 @@ export function TransactionTable({
           aria-live="polite"
         >
           {selectionCount > 0
-            ? `${selectionCount} de ${totalCount} seleccionada${selectionCount !== 1 ? 's' : ''}`
+            ? `${selectionCount} de ${totalCount} seleccionado${selectionCount !== 1 ? 's' : ''}`
             : `${totalCount} movimiento${totalCount !== 1 ? 's' : ''} en la vista`}
         </span>
         {!showIgnored && ignoredCount > 0 && (
@@ -116,7 +116,7 @@ export function TransactionTable({
               <tr>
                 <th className="px-3.5 py-3 w-10">
                   <Checkbox
-                    aria-label="Seleccionar todas"
+                    aria-label="Seleccionar todos"
                     checked={
                       allPageSelected
                         ? true
@@ -257,7 +257,7 @@ export function TransactionTable({
           {paginatedTransactions.length > 0 && (
             <div className="p-4 flex items-center gap-3 bg-muted/30">
               <Checkbox
-                aria-label="Seleccionar todas"
+                aria-label="Seleccionar todos"
                 checked={
                   allPageSelected
                     ? true
@@ -271,7 +271,7 @@ export function TransactionTable({
                 disabled={isBusy}
               />
               <span className="text-sm text-muted-foreground">
-                Seleccionar todas
+                Seleccionar todos
               </span>
             </div>
           )}
