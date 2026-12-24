@@ -42,10 +42,13 @@ function StatStripSkeleton({
   tiles,
   footer = false,
   single = false,
+  tileClassName,
 }: {
   tiles: number
   footer?: boolean
   single?: boolean
+  // E.g. a min height standing for the sub-lines the loaded tiles will have.
+  tileClassName?: string
 }) {
   return (
     <div data-testid="stat-strip-skeleton" className={PANEL_CHROME_CLASS}>
@@ -57,7 +60,8 @@ function StatStripSkeleton({
             className={cn(
               'space-y-2',
               STAT_TILE_CLASS,
-              single && 'col-span-full'
+              single && 'col-span-full',
+              tileClassName
             )}
           >
             <Skeleton className="h-2.5 w-20" />
@@ -163,9 +167,16 @@ export function TransactionTableSkeleton({
         <ReviewBodySkeleton />
       ) : (
         <>
+          {/* "N movimientos · período", above the strip: the loaded line
+              hangs closer to the strip than a skeleton row plus the gap. */}
+          <div className="h-[7px]">
+            <Skeleton className="h-4 w-56" />
+          </div>
           <StatStripSkeleton
             tiles={householdFilter ? 1 : 5}
             single={householdFilter}
+            // The loaded tiles' height (Gastos' currency lines / the count).
+            tileClassName={householdFilter ? 'min-h-[143px]' : 'min-h-[156px]'}
           />
           {/* One card: the filters head the movements, as in the view. */}
           <Card
