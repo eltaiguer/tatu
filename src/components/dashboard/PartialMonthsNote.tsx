@@ -1,4 +1,4 @@
-import type { SavingsMonth } from './SavingsCard'
+import type { SavingsMonth } from './Savings'
 
 // "No cuenta ago. 2026: le faltan datos de alguna cuenta." — the months a card
 // leaves out of its figure. Shown only beside a figure (≥ 1 complete month)

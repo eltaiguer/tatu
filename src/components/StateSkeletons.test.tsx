@@ -58,3 +58,42 @@ describe('ViewSkeleton tabs placeholders', () => {
     expect(screen.queryByTestId('table-skeleton')).toBeNull()
   })
 })
+
+// Resumen loads as the panels it becomes: the strip, Mes a mes, Categorías.
+describe('ViewSkeleton overview body', () => {
+  it('is a stat strip panel, then the bars panel and the table panel', () => {
+    render(<ViewSkeleton view="overview" />)
+    const shapes = screen
+      .getAllByTestId(/^(stat-strip|bars|categories)-skeleton$/)
+      .map((el) => el.dataset.testid)
+    expect(shapes).toEqual([
+      'stat-strip-skeleton',
+      'bars-skeleton',
+      'categories-skeleton',
+    ])
+  })
+
+  it('draws a tile per figure: six in Año, five in Mes', () => {
+    const tiles = () => screen.getAllByTestId('stat-tile-skeleton').length
+    const { unmount } = render(<ViewSkeleton view="overview" />)
+    expect(tiles()).toBe(6)
+    unmount()
+    render(<ViewSkeleton view="overview" resumenScale="month" />)
+    expect(tiles()).toBe(5)
+  })
+
+  it('lays its tiles out in as many columns as it draws, like the loaded strip', () => {
+    // An empty column would show as a grey cell, then jump on load.
+    const columns = () => {
+      const tile = screen.getAllByTestId('stat-tile-skeleton')[0]
+      return Number(
+        tile.parentElement!.style.getPropertyValue('--stat-columns')
+      )
+    }
+    const { unmount } = render(<ViewSkeleton view="overview" />)
+    expect(columns()).toBe(screen.getAllByTestId('stat-tile-skeleton').length)
+    unmount()
+    render(<ViewSkeleton view="overview" resumenScale="month" />)
+    expect(columns()).toBe(5)
+  })
+})

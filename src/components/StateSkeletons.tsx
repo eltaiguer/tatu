@@ -1,8 +1,12 @@
+import type { ReactNode } from 'react'
+import type { ResumenScale } from '../services/filters/resumen-period'
 import type { View } from './AppSidebar'
 import { Card } from './ui/card'
 import { Skeleton } from './ui/skeleton'
 import { BAND_CLASS } from './ui/page-header'
 import { TABS_BELOW_ACTIONS_CLASS } from './ui/page-tabs'
+import { PANEL_CHROME_CLASS } from './ui/panel'
+import { STAT_TILE_CLASS, StatGrid } from './ui/stat-strip'
 import { cn } from './ui/utils'
 
 /**
@@ -13,78 +17,77 @@ import { cn } from './ui/utils'
  * for the view and announces the wait to screen readers (#203).
  */
 
-function AccountCardSkeleton() {
+// A Panel's loading shape: the header row (title), then the body.
+function PanelSkeleton({
+  testId,
+  children,
+}: {
+  testId: string
+  children: ReactNode
+}) {
   return (
-    <Card className="p-5 flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <Skeleton className="h-9 w-9 rounded-[10px]" />
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-3 w-1/2" />
-          <Skeleton className="h-2.5 w-2/5" />
-        </div>
+    <div data-testid={testId} className={PANEL_CHROME_CLASS}>
+      <div className="border-b border-border px-6 py-4">
+        <Skeleton className="h-5 w-32" />
       </div>
-      <div className="space-y-2">
-        <Skeleton className="h-2.5 w-24" />
-        <Skeleton className="h-6 w-3/5" />
-      </div>
-      <div className="flex justify-between border-t border-border pt-3">
-        <Skeleton className="h-2.5 w-20" />
-        <Skeleton className="h-2.5 w-14" />
-      </div>
-    </Card>
+      {children}
+    </div>
   )
 }
 
-function DashboardSkeleton() {
+function DashboardSkeleton({ resumenScale }: { resumenScale: ResumenScale }) {
+  // One tile per figure of the loaded strip: six in Año, five in Mes.
+  const tiles = resumenScale === 'month' ? 5 : 6
   return (
     <div className="space-y-4">
       <GastosBandSkeleton actions={RESUMEN_ACTIONS} />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <AccountCardSkeleton />
-        <AccountCardSkeleton />
-        <AccountCardSkeleton />
-      </div>
-
-      <Card className="p-5 space-y-5">
-        <Skeleton className="h-4 w-60" />
-        <div className="grid grid-cols-1 gap-7 sm:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="space-y-2">
-              <Skeleton className="h-2.5 w-16" />
-              <Skeleton className="h-6 w-3/5" />
-              <Skeleton className="h-9 w-full rounded-md" />
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="p-5 space-y-4">
-          <Skeleton className="h-4 w-40" />
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="space-y-2">
-              <div className="flex justify-between">
+      <div className="space-y-6">
+        {/* The rate line (FxLine) the loaded page opens with. */}
+        <Skeleton className="h-8 w-72 rounded-md" />
+        <div data-testid="stat-strip-skeleton" className={PANEL_CHROME_CLASS}>
+          <StatGrid columns={tiles}>
+            {Array.from({ length: tiles }).map((_, i) => (
+              <div
+                key={i}
+                data-testid="stat-tile-skeleton"
+                className={`space-y-2 ${STAT_TILE_CLASS}`}
+              >
+                <Skeleton className="h-2.5 w-20" />
+                <Skeleton className="h-6 w-3/5" />
                 <Skeleton className="h-2.5 w-2/5" />
-                <Skeleton className="h-2.5 w-14" />
               </div>
-              <Skeleton className="h-1.5 w-full rounded-full" />
-            </div>
-          ))}
-        </Card>
-        <Card className="p-5 space-y-4">
-          <Skeleton className="h-4 w-44" />
+            ))}
+          </StatGrid>
+          <div className="border-t border-border px-6 py-4">
+            <Skeleton className="h-2 w-full rounded-full" />
+          </div>
+        </div>
+
+        <PanelSkeleton testId="bars-skeleton">
+          <div className="grid grid-cols-12 items-end gap-2 p-6">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <Skeleton
+                key={i}
+                className="w-full rounded-t-[3px]"
+                style={{ height: 40 + ((i * 37) % 100) }}
+              />
+            ))}
+          </div>
+        </PanelSkeleton>
+
+        <PanelSkeleton testId="categories-skeleton">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-3">
+            <div
+              key={i}
+              className="flex items-center gap-3 border-b border-border px-6 py-2.5"
+            >
               <Skeleton className="h-8 w-8 rounded-[9px]" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-3 w-1/2" />
-                <Skeleton className="h-2.5 w-1/3" />
-              </div>
-              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-3 w-1/3" />
+              <Skeleton className="ml-auto h-3 w-16" />
             </div>
           ))}
-        </Card>
+        </PanelSkeleton>
       </div>
     </div>
   )
@@ -308,8 +311,13 @@ function CategoriesSkeleton() {
   )
 }
 
-const SHAPES: Record<View, (props: { reviewMode: boolean }) => JSX.Element> = {
-  overview: DashboardSkeleton,
+const SHAPES: Record<
+  View,
+  (props: { reviewMode: boolean; resumenScale: ResumenScale }) => JSX.Element
+> = {
+  overview: ({ resumenScale }) => (
+    <DashboardSkeleton resumenScale={resumenScale} />
+  ),
   transactions: ({ reviewMode }) => (
     <TransactionTableSkeleton reviewMode={reviewMode} />
   ),
@@ -326,16 +334,19 @@ const SHAPES: Record<View, (props: { reviewMode: boolean }) => JSX.Element> = {
 export function ViewSkeleton({
   view,
   reviewMode = false,
+  resumenScale = 'year',
 }: {
   view: View
   // Movimientos opened in the review mode: its band has no Gastos tabs.
   reviewMode?: boolean
+  // Resumen's scale from the URL: Mes has one tile fewer than Año.
+  resumenScale?: ResumenScale
 }) {
   const Shape = SHAPES[view]
   return (
     <div role="status" aria-busy="true">
       <span className="sr-only">Cargando…</span>
-      <Shape reviewMode={reviewMode} />
+      <Shape reviewMode={reviewMode} resumenScale={resumenScale} />
     </div>
   )
 }

@@ -1,4 +1,5 @@
-// ¿Estás ahorrando? — 258px verdict + diverging net-per-month bars.
+// ¿Estás ahorrando? — 258px verdict + diverging net-per-month bars. The body
+// of its panel (Dashboard owns the panel and its title).
 
 import {
   BarChart,
@@ -19,7 +20,6 @@ import type {
 import type { Currency } from '../../models'
 import { summarizeSavings, niceTicks } from '../../services/charts/chart-data'
 import { formatCurrency, formatCurrencyShort } from '../../utils/formatting'
-import { Card } from '../ui/card'
 import { MonthButtons } from './MonthButtons'
 import { PartialMonthsNote } from './PartialMonthsNote'
 
@@ -35,18 +35,18 @@ export interface SavingsMonth {
   complete: boolean
 }
 
-interface SavingsCardProps {
+interface SavingsProps {
   monthlyTrend: SavingsMonth[]
   homeCurrency: Currency
   // Opens one month's rows; undefined when there is nowhere to navigate.
   openMonth?: (key: string, type?: 'credit' | 'debit') => void
 }
 
-export function SavingsCard({
+export function Savings({
   monthlyTrend,
   homeCurrency,
   openMonth,
-}: SavingsCardProps) {
+}: SavingsProps) {
   // ¿Estás ahorrando? values — headline is the median month so a single
   // one-off inflow can't make a mostly-losing year read as "saving". Only
   // complete months count: a statement imported up to the 10th would read
@@ -106,14 +106,12 @@ export function SavingsCard({
   }
 
   return (
-    <Card className="p-6">
-      <div className="grid grid-cols-1 lg:grid-cols-[258px_1fr] gap-8 items-center">
-        {/* Verdict text */}
+    // A container: the verdict sits beside the chart when the panel itself is
+    // wide enough, whatever the viewport (the panel may be half a row).
+    <div className="@container p-6">
+      <div className="grid grid-cols-1 items-center gap-8 @[34rem]:grid-cols-[258px_1fr]">
+        {/* Verdict text. The panel's heading names the card. */}
         <div>
-          {/* The section heading above names the months covered. */}
-          <h3 className="m-0 mb-[10px] text-title font-semibold">
-            ¿Estás ahorrando?
-          </h3>
           {completeMonths.length === 0 ? (
             <p className="mt-[4px] text-[14px] leading-[1.5]">
               Todavía no tenés ningún mes importado entero en todas tus cuentas,
@@ -220,6 +218,6 @@ export function SavingsCard({
           />
         )}
       </div>
-    </Card>
+    </div>
   )
 }

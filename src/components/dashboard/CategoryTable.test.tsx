@@ -42,18 +42,22 @@ const monthLines: MonthCategoryLine[] = [
 type Props = Parameters<typeof CategoryTable>[0]
 function setup(over: Partial<Props> = {}) {
   const onOpen = vi.fn()
-  render(
-    <CategoryTable
-      lines={year}
-      scale="year"
-      comparable={false}
-      periodLabel="2025"
-      currency="USD"
-      onOpen={onOpen}
-      {...over}
-    />
-  )
-  return { onOpen }
+  const props: Props = {
+    lines: year,
+    scale: 'year',
+    comparable: false,
+    periodLabel: '2025',
+    currency: 'USD',
+    view: 'all',
+    onOpen,
+    ...over,
+  }
+  const { rerender } = render(<CategoryTable {...props} />)
+  return {
+    onOpen,
+    rerender: (next: Partial<Props>) =>
+      rerender(<CategoryTable {...props} {...next} />),
+  }
 }
 const typicalOf = (row: HTMLElement) =>
   row.querySelector('[data-typical-cell]')!.textContent
@@ -138,13 +142,11 @@ describe('CategoryTable', () => {
     ).toBeNull()
   })
 
-  it('filters and sorts with the view switch', () => {
-    setup()
-    const group = screen.getByRole('radiogroup', { name: 'Categorías: ver' })
-    fireEvent.click(within(group).getByRole('radio', { name: 'Solo Hogar' }))
+  it('filters and sorts by the view it is given', () => {
+    const { rerender } = setup({ view: 'hogar' })
     expect(names()).toHaveLength(2)
     expect(names()[0]).toMatch(/Alimentación/)
-    fireEvent.click(within(group).getByRole('radio', { name: 'Solo Personal' }))
+    rerender({ view: 'personal' })
     expect(names()).toHaveLength(2)
     expect(names()[0]).toMatch(/Restaurantes/)
     expect(names()[1]).toMatch(/Cuidado personal/)
@@ -216,17 +218,39 @@ describe('CategoryTable', () => {
     expect(typicalOf(row)).toBe('—')
   })
 
-  it('keeps the mobile summary line out of the accessibility tree', () => {
+  it('keeps the parts line in the accessibility tree, without buttons', () => {
+    // Between `sm` and `xl` the Hogar / Personal cells are not shown, so this
+    // line is what a screen reader hears of them; from `xl` it is display:none.
     setup()
     const row = screen.getByRole('rowheader', {
       name: /Restaurantes/,
     }).parentElement!
     const summary = row.querySelector('[data-mobile-summary]')!
-    expect(summary).toHaveAttribute('aria-hidden', 'true')
+    expect(summary.closest('[aria-hidden="true"]')).toBeNull()
     expect(summary.textContent).toBe(
       'Hogar US$ 30,00 · Personal US$ 270,00 · típico US$ 100,00'
     )
     expect(summary.querySelector('button')).toBeNull()
+  })
+
+  it('names each row by its category alone, not by the parts line', () => {
+    // Table navigation announces the row header on every cell of the row.
+    setup()
+    expect(
+      screen.getByRole('rowheader', { name: 'Restaurantes' })
+    ).toBeInTheDocument()
+    expect(screen.getByText(/^Hogar US\$ 30,00 · Personal/)).toBeVisible()
+  })
+
+  it('names the típico on that line apart, so it can go where its column shows', () => {
+    setup()
+    const row = screen.getByRole('rowheader', {
+      name: /Restaurantes/,
+    }).parentElement!
+    const typical = row.querySelector(
+      '[data-mobile-summary] [data-summary-typical]'
+    )!
+    expect(typical.textContent).toBe(' · típico US$ 100,00')
   })
 
   describe('on a phone, Solo Hogar / Solo Personal show that part', () => {
@@ -250,8 +274,7 @@ describe('CategoryTable', () => {
     })
 
     it('in Solo Hogar the visible amount is the Hogar part, opening the Hogar rows', () => {
-      const { onOpen } = setup()
-      fireEvent.click(screen.getByRole('radio', { name: 'Solo Hogar' }))
+      const { onOpen } = setup({ view: 'hogar' })
       const row = restaurants()
 
       expect(cellOf(row, 'Ver los gastos en Restaurantes de 2025')).toHaveClass(
@@ -271,8 +294,7 @@ describe('CategoryTable', () => {
     })
 
     it('in Solo Personal the visible amount is the Personal part', () => {
-      const { onOpen } = setup()
-      fireEvent.click(screen.getByRole('radio', { name: 'Solo Personal' }))
+      const { onOpen } = setup({ view: 'personal' })
       const row = restaurants()
 
       const part = within(row).getByRole('button', {
