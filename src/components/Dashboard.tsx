@@ -32,11 +32,9 @@ import { AllIgnoredState, NoTransactionsState } from './dashboard/EmptyStates'
 import { CategoryTable } from './dashboard/CategoryTable'
 import { FxLine } from './dashboard/FxLine'
 import { MonthBars } from './dashboard/MonthBars'
-import { PartsRow } from './dashboard/PartsRow'
-import { PeriodHeadline } from './dashboard/PeriodHeadline'
 import { PeriodNav } from './dashboard/PeriodNav'
 import { PeriodNotices } from './dashboard/PeriodNotices'
-import { PeriodTotals } from './dashboard/PeriodTotals'
+import { ResumenStats } from './dashboard/ResumenStats'
 import { ResumenSection } from './dashboard/ResumenSection'
 import { SavingsCard, type SavingsMonth } from './dashboard/SavingsCard'
 import { SpendNudge } from './dashboard/SpendNudge'
@@ -277,13 +275,13 @@ export function Dashboard({
             {nudge}
           </div>
 
-          <PeriodHeadline
+          <ResumenStats
             scale={shown.scale}
             periodLabel={periodLabel}
-            total={spend.total}
-            typical={typical?.total ?? null}
-            typicalMonths={typical?.months.length ?? 0}
-            change={month?.change?.total ?? null}
+            currency={homeCurrency}
+            spend={spend}
+            typical={typical}
+            change={month?.change ?? null}
             monthState={
               month
                 ? month.inProgress
@@ -293,21 +291,11 @@ export function Dashboard({
                     : 'incomplete'
                 : null
             }
-            currency={homeCurrency}
-            onOpenTotal={drill && (() => drill({ type: 'debit' }))}
-          />
-
-          <PartsRow
-            spend={spend}
-            typical={typical}
-            change={
-              month?.change
-                ? { hogar: month.change.hogar, personal: month.change.personal }
-                : null
+            income={year?.income ?? month?.income ?? 0}
+            incomeUncategorized={
+              year?.incomeUncategorized ?? month?.incomeUncategorized ?? 0
             }
-            scale={shown.scale}
-            periodLabel={periodLabel}
-            currency={homeCurrency}
+            net={year?.net ?? month?.net ?? 0}
             onOpen={drill}
             noHouseholdEver={noHouseholdEver}
             onNavigateToCategories={onNavigateToCategories}
@@ -335,29 +323,16 @@ export function Dashboard({
             />
           </ResumenSection>
 
-          <ResumenSection title="Comercios e ingresos" period={periodLabel}>
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-              {topMerchants.length > 0 && (
-                <TopMerchantsCard
-                  topMerchants={topMerchants}
-                  homeCurrency={homeCurrency}
-                  period={urlPeriod}
-                  onNavigateToTransactions={onNavigateToTransactions}
-                />
-              )}
-              <PeriodTotals
-                income={year?.income ?? month?.income ?? 0}
-                incomeUncategorized={
-                  year?.incomeUncategorized ?? month?.incomeUncategorized ?? 0
-                }
-                spend={spend.total}
-                net={year?.net ?? month?.net ?? 0}
-                periodLabel={periodLabel}
-                currency={homeCurrency}
-                onOpenIncome={drill && (() => drill({ type: 'credit' }))}
+          {topMerchants.length > 0 && (
+            <ResumenSection title="Comercios" period={periodLabel}>
+              <TopMerchantsCard
+                topMerchants={topMerchants}
+                homeCurrency={homeCurrency}
+                period={urlPeriod}
+                onNavigateToTransactions={onNavigateToTransactions}
               />
-            </div>
-          </ResumenSection>
+            </ResumenSection>
+          )}
 
           {year && savingsMonths.length > 0 && (
             <SavingsCard

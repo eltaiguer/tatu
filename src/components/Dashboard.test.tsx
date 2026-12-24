@@ -113,8 +113,9 @@ describe('Dashboard — the period', () => {
     show(yearRows(), { onPeriodChange })
 
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Tu mes típico en 2026' })
+      screen.getByRole('region', { name: 'Resumen de 2026' })
     ).toBeInTheDocument()
+    expect(screen.getByText('Mediana de 3 meses completos')).toBeInTheDocument()
     expect(onPeriodChange).not.toHaveBeenCalled()
   })
 
@@ -127,7 +128,7 @@ describe('Dashboard — the period', () => {
     const total = screen.getByRole('button', {
       name: 'Ver todos los gastos de 2026',
     })
-    expect(total).toHaveTextContent('US$ 790,00 en 2026')
+    expect(total).toHaveTextContent('US$ 790,00')
     fireEvent.click(total)
     expect(go).toHaveBeenCalledWith({ type: 'debit', period: WHOLE_2026 })
   })
@@ -136,7 +137,7 @@ describe('Dashboard — the period', () => {
     show([usd('mid', '2026-03-15', Category.Groceries, 120)])
 
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Tus gastos en 2026' })
+      screen.getByRole('region', { name: 'Resumen de 2026' })
     ).toBeInTheDocument()
     expect(
       screen.getByText('Todavía no hay meses completos en 2026: sin mes típico')
@@ -159,7 +160,7 @@ describe('Dashboard — the period', () => {
   it("opens on the statement's year, not today's, when data is old", () => {
     show([usd('old', '2024-03-15', Category.Groceries, 70)])
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Tus gastos en 2024' })
+      screen.getByRole('region', { name: 'Resumen de 2024' })
     ).toBeInTheDocument()
   })
 
@@ -170,10 +171,7 @@ describe('Dashboard — the period', () => {
     ])
     fireEvent.click(screen.getByRole('radio', { name: 'Mes' }))
     expect(
-      screen.getByRole('heading', {
-        level: 2,
-        name: 'Tus gastos en marzo de 2026',
-      })
+      screen.getByRole('region', { name: 'Resumen de marzo de 2026' })
     ).toBeInTheDocument()
   })
 
@@ -219,10 +217,7 @@ describe('Dashboard — the period', () => {
     show(yearRows())
     fireEvent.click(screen.getByRole('button', { name: /^Ver marzo 2026/ }))
     expect(
-      screen.getByRole('heading', {
-        level: 2,
-        name: 'Tus gastos en marzo de 2026',
-      })
+      screen.getByRole('region', { name: 'Resumen de marzo de 2026' })
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /^Ver marzo 2026/ })
@@ -338,8 +333,8 @@ describe('Dashboard — Hogar | Personal', () => {
     expect(
       screen.getByRole('button', { name: 'Ver los gastos personales de 2026' })
     ).toHaveTextContent('US$ 150,00 en 2026')
-    expect(screen.getByText('81% del gasto de 2026')).toBeInTheDocument()
-    expect(screen.getByText('19% del gasto de 2026')).toBeInTheDocument()
+    expect(screen.getByText('81% del gasto')).toBeInTheDocument()
+    expect(screen.getByText('19% del gasto')).toBeInTheDocument()
     // Each part has its own mes típico (200 and 50).
     expect(screen.getAllByText('US$ 200,00').length).toBeGreaterThan(0)
     expect(screen.getAllByText('US$ 50,00').length).toBeGreaterThan(0)
@@ -502,7 +497,7 @@ describe('Dashboard — every summed figure opens exactly its rows', () => {
     const go = setup()
     const merchants = screen
       .getByRole('heading', { name: 'Mayores comercios' })
-      .closest('[data-slot="card"]') as HTMLElement
+      .closest('section') as HTMLElement
     fireEvent.click(within(merchants).getAllByRole('button')[0])
     expect(go).toHaveBeenLastCalledWith({
       merchant: expect.any(String),
@@ -558,10 +553,7 @@ describe('Dashboard — Mes', () => {
 
     // March 350 vs the median of Jan and Feb (150, 250) = 200.
     expect(
-      screen.getByRole('heading', {
-        level: 2,
-        name: 'Tus gastos en marzo de 2026',
-      })
+      screen.getByRole('region', { name: 'Resumen de marzo de 2026' })
     ).toBeInTheDocument()
     expect(screen.getAllByText(/▲ 75%/).length).toBeGreaterThan(0)
     expect(
@@ -1007,7 +999,6 @@ describe('Dashboard — the page', () => {
       'Mes a mes',
       'Categorías',
       'Mayores comercios',
-      'Ingresos y ahorro',
       '¿Estás ahorrando?',
     ]) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument()
