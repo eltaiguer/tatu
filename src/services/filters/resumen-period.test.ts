@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Transaction } from '../../models'
 import type { OverviewMonth } from '../charts/spend-overview'
 import {
+  fromUrlPeriod,
   inResumenPeriod,
   resolveResumenPeriod,
   resumenPeriodFromSearch,
@@ -249,5 +250,46 @@ describe('resumen period', () => {
     expect(resumenPeriodLabel({ scale: 'month', month: '2025-03' })).toBe(
       'marzo de 2025'
     )
+  })
+})
+
+describe('fromUrlPeriod', () => {
+  it('reads a month (0-based in, YYYY-MM out)', () => {
+    expect(fromUrlPeriod({ mode: 'month', y: 2025, m: 10 })).toEqual({
+      scale: 'month',
+      month: '2025-11',
+    })
+    expect(fromUrlPeriod({ mode: 'month', y: 2025, m: 0 })).toEqual({
+      scale: 'month',
+      month: '2025-01',
+    })
+  })
+
+  it('reads a range of exactly one calendar year as that year', () => {
+    expect(
+      fromUrlPeriod({ mode: 'range', from: '2025-01-01', to: '2025-12-31' })
+    ).toEqual({ scale: 'year', year: '2025' })
+  })
+
+  it('round-trips with toUrlPeriod', () => {
+    const year = { scale: 'year', year: '2024' } as const
+    const month = { scale: 'month', month: '2024-02' } as const
+    expect(fromUrlPeriod(toUrlPeriod(year))).toEqual(year)
+    expect(fromUrlPeriod(toUrlPeriod(month))).toEqual(month)
+  })
+
+  it('has no Resumen period for anything else', () => {
+    expect(fromUrlPeriod({ mode: 'all' })).toBeUndefined()
+    expect(fromUrlPeriod({ mode: 'recent', n: 3 })).toBeUndefined()
+    expect(
+      fromUrlPeriod({ mode: 'range', from: '2025-02-01', to: '2025-12-31' })
+    ).toBeUndefined()
+    expect(
+      fromUrlPeriod({ mode: 'range', from: '2024-01-01', to: '2025-12-31' })
+    ).toBeUndefined()
+    expect(
+      fromUrlPeriod({ mode: 'range', from: '2025-01-01', to: '' })
+    ).toBeUndefined()
+    expect(fromUrlPeriod(undefined)).toBeUndefined()
   })
 })

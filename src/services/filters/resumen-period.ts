@@ -52,6 +52,25 @@ export function toUrlPeriod(period: ResumenPeriod): UrlPeriod {
   }
 }
 
+// The other way, for the Gastos tab link from Movimientos: only a month or
+// exactly one calendar year has a Resumen equivalent; anything else (all
+// time, last N months, other ranges, no period) leaves Resumen on its default.
+export function fromUrlPeriod(
+  period: UrlPeriod | undefined
+): ResumenPeriod | undefined {
+  if (period?.mode === 'month') {
+    return {
+      scale: 'month',
+      month: `${period.y}-${String(period.m + 1).padStart(2, '0')}`,
+    }
+  }
+  if (period?.mode === 'range') {
+    const year = period.from.match(/^(\d{4})-01-01$/)?.[1]
+    if (year && period.to === `${year}-12-31`) return { scale: 'year', year }
+  }
+  return undefined
+}
+
 export function inResumenPeriod(
   tx: Pick<Transaction, 'date'>,
   period: ResumenPeriod
