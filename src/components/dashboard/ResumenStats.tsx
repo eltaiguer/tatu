@@ -22,27 +22,26 @@ import {
   householdShares,
   personalUncategorizedDrillLabel,
 } from '../../services/household/household-copy'
+import { formatCurrency, showsAsMoney } from '../../utils/formatting'
 import {
-  fitMonoFontSize,
-  formatCurrency,
-  showsAsMoney,
-} from '../../utils/formatting'
-import { StatStrip, StatTile } from '../ui/stat-strip'
+  StatFigure,
+  StatStrip,
+  StatTile,
+  fitStatFigures,
+} from '../ui/stat-strip'
 import { Delta } from './Delta'
 import { DrillTarget } from './DrillTarget'
 import { HOGAR_COLOR, PERSONAL_COLOR } from './part-colors'
 
-const FIGURE_MAX_PX = 26
-
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
 
-// A figure that shrinks to its tile instead of wrapping or spilling into the
-// next one: the wrapper is the size container, `fit` is one size for the whole
-// strip (from its longest text) so the figures read alike.
+// The strip's figure, opening its rows when it has a drill label: the hit area
+// is 4px wider than the text on each side; the text itself lines up with the
+// tile's other lines.
 function Figure({
   text,
   fit,
-  className = '',
+  className,
   onOpen,
   label,
   note,
@@ -52,40 +51,28 @@ function Figure({
   className?: string
   onOpen?: () => void
   label?: string
-  // A quiet line inside the button (Ingresos' "incluye … sin categoría").
   note?: ReactNode
 }) {
-  const amount = (
-    <span
-      data-amount
-      className={`font-mono font-semibold whitespace-nowrap tabular-nums ${className}`}
-      style={{ '--amt': fit, fontSize: 'var(--amt)' } as React.CSSProperties}
-    >
-      {text}
-    </span>
-  )
-  const content = (
-    <>
-      {amount}
-      {note}
-    </>
-  )
   return (
-    <div style={{ containerType: 'inline-size' }}>
-      {label ? (
-        // The hit area is 4px wider than the text on each side; the text
-        // itself lines up with the tile's other lines.
-        <DrillTarget
-          onOpen={onOpen}
-          label={label}
-          className="-mx-1 w-auto px-1 py-0.5"
-        >
-          {content}
-        </DrillTarget>
-      ) : (
-        <div className="py-0.5">{content}</div>
-      )}
-    </div>
+    <StatFigure
+      text={text}
+      fit={fit}
+      className={className}
+      note={note}
+      wrap={
+        label
+          ? (content) => (
+              <DrillTarget
+                onOpen={onOpen}
+                label={label}
+                className="-mx-1 w-auto px-1 py-0.5"
+              >
+                {content}
+              </DrillTarget>
+            )
+          : undefined
+      }
+    />
   )
 }
 
@@ -172,10 +159,7 @@ export function ResumenStats({
       ? [money(typical.total), money(typical.hogar), money(typical.personal)]
       : []),
   ]
-  const fit = fitMonoFontSize(
-    texts.reduce((a, b) => (b.length > a.length ? b : a)),
-    FIGURE_MAX_PX
-  )
+  const fit = fitStatFigures(texts)
 
   const uncategorizedDrill = showsAsMoney(spend.personalUncategorized) && (
     <DrillTarget

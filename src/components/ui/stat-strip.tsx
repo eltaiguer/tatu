@@ -1,6 +1,7 @@
 import { Children, useId, type CSSProperties, type ReactNode } from 'react'
 import { PANEL_CHROME_CLASS } from './panel'
 import { cn } from './utils'
+import { fitMonoFontSize } from '../../utils/formatting'
 
 // A row of figures in one panel: tiles side by side, split by hairlines, with
 // an optional footer under them (e.g. a share bar). Wraps to 2 columns below
@@ -98,4 +99,57 @@ export function StatTile({
       )}
     </div>
   )
+}
+
+// The largest figure of a strip, in px: every figure of one strip shares the
+// size that fits its longest text in a tile.
+export const FIGURE_MAX_PX = 26
+
+/** One font size for a whole strip, from its longest figure text. */
+export function fitStatFigures(texts: string[]): string {
+  return fitMonoFontSize(
+    texts.reduce((a, b) => (b.length > a.length ? b : a)),
+    FIGURE_MAX_PX
+  )
+}
+
+// A figure that shrinks to its tile instead of wrapping or spilling into the
+// next one: the wrapper is the size container, `fit` the strip's one size.
+// `wrap` puts the amount (and `note`) inside something else, e.g. a drill
+// button; by default a plain padded block.
+export function StatFigure({
+  text,
+  fit,
+  className = '',
+  color,
+  note,
+  wrap = (content) => <div className="py-0.5">{content}</div>,
+}: {
+  text: string
+  fit: string
+  className?: string
+  color?: string
+  // A quiet line inside `wrap` (Ingresos' "incluye … sin categoría").
+  note?: ReactNode
+  wrap?: (content: ReactNode) => ReactNode
+}) {
+  const content = (
+    <>
+      <span
+        data-amount
+        className={`font-mono font-semibold whitespace-nowrap tabular-nums ${className}`}
+        style={
+          {
+            '--amt': fit,
+            fontSize: 'var(--amt)',
+            ...(color && { color }),
+          } as CSSProperties
+        }
+      >
+        {text}
+      </span>
+      {note}
+    </>
+  )
+  return <div style={{ containerType: 'inline-size' }}>{wrap(content)}</div>
 }
