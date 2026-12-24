@@ -1,10 +1,12 @@
 // Categorías of the period: Categoría | Hogar | Personal | total | mes típico.
 // Año: the year's figures and each category's own "Mes típico"; Mes: the
 // month's figures and "vs. mes típico". Every summed cell opens exactly its
-// rows (total / Hogar / Personal); the mes típico is text. Below `sm` only the
-// name and one amount (still a button) remain, with the rest as one
-// aria-hidden summary line, so the DOM keeps one set of buttons: the total in
-// Todo, the part's own figure in Solo Hogar / Solo Personal. The view (Todo /
+// rows (total / Hogar / Personal); the mes típico is text. Below `xl` only the
+// name and one amount (still a button) remain, with the rest as one summary
+// line (text, in the accessibility tree: the hidden cells are display:none), so
+// the DOM keeps one set of buttons: the total in Todo, the part's own figure in
+// Solo Hogar / Solo Personal. The summary's mes típico shows only below `sm`;
+// from `sm` its own column does, and the amounts in it never wrap. The view (Todo /
 // Solo Hogar / Solo Personal) is the caller's: CategoriesPanel holds it with
 // its toggle in the panel header. The table runs edge to edge in its panel, so
 // its rows carry the panel's 24px padding.
@@ -48,9 +50,10 @@ export type CategoryView = 'all' | 'hogar' | 'personal'
 // One grid for the header and every row: name + one amount below `sm` (the
 // total, or the part in Solo Hogar / Solo Personal; the other cells are
 // hidden there); from `sm` one amount (same rule) and the mes típico; five
-// columns from `lg`.
+// columns from `xl`: with seven-digit amounts (`$U 1.234.567,89`) there is no
+// room for them at 1024.
 const GRID =
-  'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,8rem)] lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))_minmax(0,1.1fr)]'
+  'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,9.5rem)] xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))_minmax(0,1.1fr)]'
 
 export function CategoryTable({
   lines,
@@ -73,9 +76,9 @@ export function CategoryTable({
 
   const money = (value: number) => formatCurrency(value, currency)
   // Below `sm` exactly one amount shows: the total in Todo, the chosen part's
-  // in Solo Hogar / Solo Personal. From `sm` all of them do.
+  // in Solo Hogar / Solo Personal. All of them show only from `xl`.
   const cellClass = (onPhone: boolean) =>
-    onPhone ? 'sm:block' : 'hidden lg:block'
+    onPhone ? 'sm:block' : 'hidden xl:block'
 
   return (
     <div role="table" aria-label={`Categorías de ${periodLabel}`}>
@@ -117,7 +120,7 @@ export function CategoryTable({
             <DrillTarget
               onOpen={onOpen && (() => onOpen(patch))}
               label={label}
-              className="w-auto px-1 py-0.5 text-right font-mono whitespace-nowrap tabular-nums sm:ml-auto"
+              className="-mr-1 w-auto px-1 py-0.5 text-right font-mono whitespace-nowrap tabular-nums sm:ml-auto"
             >
               {money(value)}
             </DrillTarget>
@@ -141,12 +144,14 @@ export function CategoryTable({
                 <div className="truncate font-medium">{def.label}</div>
                 <div
                   data-mobile-summary
-                  aria-hidden="true"
-                  className="text-caption text-muted-foreground lg:hidden"
+                  className="text-caption text-muted-foreground xl:hidden"
                 >
-                  {`${HOGAR_LABEL} ${money(line.hogar)} · ${PERSONAL_LABEL} ${money(line.personal)}${
-                    typicalText ? ` · típico ${typicalText}` : ''
-                  }`}
+                  {`${HOGAR_LABEL} ${money(line.hogar)} · ${PERSONAL_LABEL} ${money(line.personal)}`}
+                  {typicalText && (
+                    <span data-summary-typical className="sm:hidden">
+                      {` · típico ${typicalText}`}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -187,14 +192,19 @@ export function CategoryTable({
               {typicalText === null ? (
                 '—'
               ) : scale === 'year' ? (
-                <span className="font-mono tabular-nums">{typicalText}</span>
+                <span className="font-mono whitespace-nowrap tabular-nums">
+                  {typicalText}
+                </span>
               ) : (
                 <span className="flex flex-col items-end gap-0.5">
                   {comparable && line.change && (
                     <Delta change={line.change} currency={currency} />
                   )}
-                  <span className="font-mono tabular-nums">
-                    típico {typicalText}
+                  <span>
+                    típico{' '}
+                    <span className="font-mono whitespace-nowrap tabular-nums">
+                      {typicalText}
+                    </span>
                   </span>
                 </span>
               )}

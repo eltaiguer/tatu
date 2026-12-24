@@ -218,17 +218,30 @@ describe('CategoryTable', () => {
     expect(typicalOf(row)).toBe('—')
   })
 
-  it('keeps the mobile summary line out of the accessibility tree', () => {
+  it('keeps the parts line in the accessibility tree, without buttons', () => {
+    // Between `sm` and `xl` the Hogar / Personal cells are not shown, so this
+    // line is what a screen reader hears of them; from `xl` it is display:none.
     setup()
     const row = screen.getByRole('rowheader', {
       name: /Restaurantes/,
     }).parentElement!
     const summary = row.querySelector('[data-mobile-summary]')!
-    expect(summary).toHaveAttribute('aria-hidden', 'true')
+    expect(summary.closest('[aria-hidden="true"]')).toBeNull()
     expect(summary.textContent).toBe(
       'Hogar US$ 30,00 · Personal US$ 270,00 · típico US$ 100,00'
     )
     expect(summary.querySelector('button')).toBeNull()
+  })
+
+  it('names the típico on that line apart, so it can go where its column shows', () => {
+    setup()
+    const row = screen.getByRole('rowheader', {
+      name: /Restaurantes/,
+    }).parentElement!
+    const typical = row.querySelector(
+      '[data-mobile-summary] [data-summary-typical]'
+    )!
+    expect(typical.textContent).toBe(' · típico US$ 100,00')
   })
 
   describe('on a phone, Solo Hogar / Solo Personal show that part', () => {
