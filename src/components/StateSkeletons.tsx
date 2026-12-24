@@ -40,7 +40,9 @@ function DashboardSkeleton() {
     <div className="space-y-4">
       <GastosBandSkeleton actions={RESUMEN_ACTIONS} />
 
-      <div className="space-y-6 pt-2">
+      <div className="space-y-6 pt-4">
+        {/* The rate line (FxLine) the loaded page opens with. */}
+        <Skeleton className="h-8 w-72 rounded-md" />
         <div
           data-testid="stat-strip-skeleton"
           className="overflow-hidden rounded-[var(--radius-md)] border border-border bg-card"
