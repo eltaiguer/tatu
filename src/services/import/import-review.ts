@@ -1,5 +1,5 @@
 // What an import leaves to review, counted the way the table it opens shows
-// it (#275): through the Transacciones filter, never by re-deriving the rule.
+// it (#275): through the Movimientos filter, never by re-deriving the rule.
 import type { FileType, Transaction, TransactionsFilter } from '../../models'
 import { currentHouseholdRules } from '../household/household'
 import { filterTransactions } from '../filters/transaction-filter'

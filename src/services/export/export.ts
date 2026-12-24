@@ -217,7 +217,7 @@ function printReport(html: string) {
 }
 
 // Writes exactly the rows it is given — callers decide which (Configuración
-// exports every row as a backup, Transacciones the rows on screen). Returns
+// exports every row as a backup, Movimientos the rows on screen). Returns
 // how many rows it wrote (for PDF, how many it sent to the print dialog);
 // throws a UserFacingError when the PDF report can't be opened.
 export function exportTransactions(

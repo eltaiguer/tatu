@@ -56,7 +56,7 @@ const same = (a: CategorySnapshot, b?: CategorySnapshot) =>
   a.categoryConfidence === b.categoryConfidence
 
 /**
- * What the Transacciones view does with a selection: the bulk bar's
+ * What the Movimientos view does with a selection: the bulk bar's
  * actions (categorize, auto-categorize, ignore, delete) and the open state +
  * save of the Etiquetas dialog. Clears the selection after a successful change.
  */

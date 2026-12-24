@@ -6,7 +6,7 @@ import type { UrlPeriod } from './url-filters'
 
 // What Resumen covers (ADR-0008): a year (Año, the default) or a month (Mes),
 // kept in the URL as `?periodo=2025` / `?periodo=2025-11` on `/`. Month keys
-// are 'YYYY-MM' strings, 1-based like toMonthKey; Transacciones' UrlPeriod is
+// are 'YYYY-MM' strings, 1-based like toMonthKey; Movimientos' UrlPeriod is
 // 0-based: convert ONLY in toUrlPeriod.
 
 export type ResumenScale = 'year' | 'month'

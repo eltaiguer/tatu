@@ -12,7 +12,7 @@ Built with React + TypeScript + Vite, backed by Supabase, hosted on Firebase Hos
 - Automatic categorization by Uruguayan merchant patterns, learning from your corrections; opt-in AI categorization with your own Claude API key
 - Multi-currency (USD + UYU): totals combined into a home currency with an editable exchange rate
 - **Resumen**: account cards, month summary, category breakdown, KPIs, charts and top merchants
-- **Transacciones**: filtering (search, category, account, type, currency, date, amount), bulk edits, splits, CSV + PDF export
+- **Movimientos** (a tab of Gastos): filtering (search, category, account, type, currency, date, amount), bulk edits, splits, CSV + PDF export
 - **Insights**: AI-generated spending insights over your whole history (requires a Claude API key)
 - **Categorías**: custom categories, colors and auto-categorization rules
 - **Configuración**: theme, home currency, FX rate, AI settings, data management

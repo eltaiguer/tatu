@@ -25,7 +25,7 @@ export const AFTER_EDIT = 'Se guardaron los cambios, pero no el de Hogar'
 export const AFTER_EDIT_RULE_KEPT = 'Se guardaron los cambios. '
 
 /**
- * Every household write the Transacciones view starts: the row's house, the
+ * Every household write the Movimientos view starts: the row's house, the
  * edit dialog's choice and the merchant rule, with the toasts around them
  * (the "Aplicar a las N similares" offer, retries). One counter per row marks
  * the newest write, so an old toast's action or retry never replays a click

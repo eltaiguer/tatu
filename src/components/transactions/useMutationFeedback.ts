@@ -27,7 +27,7 @@ export function txDone(count: number, participleStem: string): string {
 }
 
 /**
- * How the Transacciones view reports a mutation's outcome: error toasts
+ * How the Movimientos view reports a mutation's outcome: error toasts
  * (with retry / reload), delete toasts (with undo), and the confirm dialog
  * an irreversible delete asks through. Render `confirmDialog` once.
  */

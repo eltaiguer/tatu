@@ -46,12 +46,12 @@ export function householdMarkedToast(merchant: string, count: number): string {
     : `${householdValueLabel(true)} en ${count} transacciones de ${merchant}`
 }
 
-/** The two parts of Resumen and the Transacciones filter (ADR-0008). */
+/** The two parts of Resumen and the Movimientos filter (ADR-0008). */
 export const HOGAR_LABEL = 'Hogar'
 export const PERSONAL_LABEL = 'Personal'
-/** The Transacciones strip when the Personal filter is on. */
+/** The Movimientos strip when the Personal filter is on. */
 export const PERSONAL_EXPENSES_LABEL = 'Gastos personales'
-/** The Transacciones strip when the Hogar filter is on. */
+/** The Movimientos strip when the Hogar filter is on. */
 export const HOGAR_EXPENSES_LABEL = 'Gastos del hogar'
 /** What Personal is, said next to its name. */
 export const PERSONAL_DEFINITION = 'todo lo que no es Hogar'

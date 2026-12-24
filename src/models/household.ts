@@ -6,7 +6,7 @@
 export type HouseholdStatus = 'household' | 'not_household'
 
 /**
- * The Transacciones Hogar filter: everything, only the household expenses, or
+ * The Movimientos Hogar filter: everything, only the household expenses, or
  * only the counted expenses that are not household ("Personal" on Resumen and
  * in the filter chip; ADR-0008).
  */

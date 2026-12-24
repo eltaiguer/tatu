@@ -22,7 +22,7 @@ export function countsAsRow(tx: Transaction): boolean {
 
 // Counted in every income, expense and net total: a row whose category is
 // not ignored (transfers, the legacy 'ignored' id, or any category the user
-// flagged "Ignorar en totales"). Transacciones hides the rows that fail this
+// flagged "Ignorar en totales"). Movimientos hides the rows that fail this
 // unless "show ignored" is on, so a future exclusion lands there too.
 export function countsTowardTotals(tx: Transaction): boolean {
   return countsAsRow(tx) && !isCategoryIgnored(tx.category)
@@ -61,7 +61,7 @@ export function sumCountedTotals(
 }
 
 // The counted expense of the rows in each native currency, never converted:
-// the Transacciones strip shows it beside the combined figure.
+// the Movimientos strip shows it beside the combined figure.
 export function sumCountedExpenseByCurrency(
   rows: Transaction[]
 ): Record<Currency, number> {

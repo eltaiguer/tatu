@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Transaction } from '../../models'
 
 /**
- * The Transacciones view's row selection: ids picked across pages, pruned
+ * The Movimientos view's row selection: ids picked across pages, pruned
  * when rows disappear, plus the page header checkbox's tri-state.
  */
 export function useRowSelection({

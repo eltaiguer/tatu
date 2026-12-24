@@ -16,7 +16,7 @@ import {
 } from '../../utils/date-utils'
 import type { UrlFilterState, UrlPeriod } from './url-filters'
 
-// THE definition of "matches the Transacciones filter" (#121): one pure
+// THE definition of "matches the Movimientos filter" (#121): one pure
 // function over the rows and the same filter state the URL holds, period
 // included. useTransactionFiltering only keeps the React state around it;
 // anything else that needs filtered rows (export, if it ever filters) calls
