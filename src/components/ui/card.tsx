@@ -1,7 +1,6 @@
 import * as React from 'react'
 
 import { cn } from './utils'
-import { Section } from './section'
 
 function Card({ className, ...props }: React.ComponentProps<'div'>) {
   return (
@@ -82,24 +81,6 @@ function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-// A Section whose rows sit in one card: the h2 is above the card, the card
-// holds only the rows.
-function SectionCard({
-  title,
-  children,
-  className,
-}: {
-  title: string
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <Section title={title} className={className}>
-      <Card className="gap-0 overflow-hidden">{children}</Card>
-    </Section>
-  )
-}
-
 export {
   Card,
   CardHeader,
@@ -108,5 +89,4 @@ export {
   CardAction,
   CardDescription,
   CardContent,
-  SectionCard,
 }

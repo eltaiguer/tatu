@@ -453,10 +453,10 @@ describe('Settings', () => {
         'Cuenta',
         'Datos',
       ]) {
+        const region = screen.getByRole('region', { name })
         expect(
-          screen.getByRole('heading', { level: 2, name })
+          within(region).getByRole('heading', { level: 2, name })
         ).toBeInTheDocument()
-        expect(screen.getByRole('region', { name })).toBeInTheDocument()
       }
     })
 
