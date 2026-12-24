@@ -18,7 +18,6 @@ import { countsAsRow } from './services/spending/spending-rules'
 import {
   filterToSearch,
   householdModeFromSearch,
-  householdModeToSearch,
   parseFilterParams,
 } from './services/filters/url-filters'
 import {
@@ -147,15 +146,6 @@ function App({ auth, createRepository }: AppProps) {
   // Transacciones' own `hogar` filter is another thing.
   const householdMode =
     currentView === 'insights' && householdModeFromSearch(location.search)
-  const handleHouseholdModeChange = useCallback(
-    (on: boolean) => {
-      navigate(
-        { pathname: location.pathname, search: householdModeToSearch(on) },
-        { replace: true }
-      )
-    },
-    [location.pathname, navigate]
-  )
 
   // Resumen's period (`/?periodo=2025`, `/?periodo=2026-03`) is written with
   // REPLACE too. Anything unreadable or outside the data falls back inside
@@ -601,7 +591,6 @@ function App({ auth, createRepository }: AppProps) {
                     onNavigateToSettings={() => go('settings')}
                     onNavigateToImport={() => setImportOpen(true)}
                     householdMode={householdMode}
-                    onHouseholdModeChange={handleHouseholdModeChange}
                     onNavigateToCategories={() => go('categories')}
                     onApplyHouseholdToSimilar={handleApplyHouseholdToSimilar}
                   />

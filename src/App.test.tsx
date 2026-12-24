@@ -1295,7 +1295,8 @@ describe('App', () => {
           },
         })
       }
-      const group = () => screen.getByRole('radiogroup', { name: 'Ver gastos' })
+      const tab = (name: 'Todos tus gastos' | 'Gastos del hogar') =>
+        screen.getByRole('link', { name })
 
       it('opens in Hogar mode from /insights?hogar=si', async () => {
         seedInsights()
@@ -1306,19 +1307,16 @@ describe('App', () => {
             'Solo los gastos del hogar · toda tu historia'
           )
         ).toBeInTheDocument()
-        expect(
-          within(group()).getByRole('radio', { name: 'Hogar' })
-        ).toBeChecked()
+        expect(tab('Gastos del hogar')).toHaveAttribute('aria-current', 'page')
+        expect(tab('Todos tus gastos')).not.toHaveAttribute('aria-current')
       })
 
       it('reads any other value as Todo', async () => {
         seedInsights()
         renderApp('/insights?hogar=x')
 
-        await screen.findByRole('radiogroup', { name: 'Ver gastos' })
-        expect(
-          within(group()).getByRole('radio', { name: 'Todo' })
-        ).toBeChecked()
+        await screen.findByRole('link', { name: 'Gastos del hogar' })
+        expect(tab('Todos tus gastos')).toHaveAttribute('aria-current', 'page')
         expect(
           screen.queryByText('Solo los gastos del hogar · toda tu historia')
         ).not.toBeInTheDocument()
@@ -1327,9 +1325,9 @@ describe('App', () => {
       it('writes the mode to the URL, without stacking history', async () => {
         seedInsights()
         renderApp('/insights')
-        await screen.findByRole('radiogroup', { name: 'Ver gastos' })
+        await screen.findByRole('link', { name: 'Gastos del hogar' })
 
-        fireEvent.click(within(group()).getByRole('radio', { name: 'Hogar' }))
+        fireEvent.click(tab('Gastos del hogar'))
         await waitFor(() => expect(currentUrl()).toBe('/insights?hogar=si'))
         expect(
           await screen.findByText(
@@ -1337,7 +1335,7 @@ describe('App', () => {
           )
         ).toBeVisible()
 
-        fireEvent.click(within(group()).getByRole('radio', { name: 'Todo' }))
+        fireEvent.click(tab('Todos tus gastos'))
         await waitFor(() => expect(currentUrl()).toBe('/insights'))
         expect(
           screen.queryByText('Solo los gastos del hogar · toda tu historia')

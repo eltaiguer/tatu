@@ -7,7 +7,9 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { useState } from 'react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
+import { ROUTER_FUTURE } from '../router-future'
+import { householdModeFromSearch } from '../services/filters/url-filters'
 import { Insights } from './Insights'
 import type { Transaction, TransactionsFilter } from '../models'
 import { Category } from '../models'
@@ -25,7 +27,8 @@ import { merchantOverrideKey } from '../services/categorizer/category-overrides'
 import { UserFacingError } from '../utils/user-error'
 
 // Insights' Todo / Hogar mode (#251, step 8). The mode lives in the URL (App
-// owns it, see App.test.tsx); here a tiny harness plays that part.
+// owns it, see App.test.tsx); here a tiny harness plays that part: the tabs are
+// links, and the mode is read back from the router's location.
 
 let seq = 0
 function tx(overrides: Partial<Transaction> = {}): Transaction {
@@ -116,7 +119,30 @@ function Harness({
   claudeClient?: Parameters<typeof Insights>[0]['claudeClient']
   initialHousehold?: boolean
 }) {
-  const [household, setHousehold] = useState(initialHousehold)
+  return (
+    <MemoryRouter
+      future={ROUTER_FUTURE}
+      initialEntries={[initialHousehold ? '/insights?hogar=si' : '/insights']}
+    >
+      <HarnessInsights
+        transactions={transactions}
+        claudeClient={claudeClient}
+        noKey={noKey}
+      />
+    </MemoryRouter>
+  )
+}
+
+function HarnessInsights({
+  transactions,
+  claudeClient,
+  noKey,
+}: {
+  noKey: boolean
+  transactions: Transaction[]
+  claudeClient?: Parameters<typeof Insights>[0]['claudeClient']
+}) {
+  const household = householdModeFromSearch(useLocation().search)
   return (
     <Insights
       transactions={transactions}
@@ -127,7 +153,6 @@ function Harness({
       claudeApiKey={noKey ? '' : 'sk-test'}
       claudeClient={claudeClient}
       householdMode={household}
-      onHouseholdModeChange={setHousehold}
       onNavigateToTransactions={(f) => navigations.push(f)}
       onNavigateToSettings={() => {}}
       onNavigateToCategories={() => {}}
@@ -137,10 +162,9 @@ function Harness({
 
 function choose(name: 'Todo' | 'Hogar') {
   fireEvent.click(
-    within(screen.getByRole('radiogroup', { name: 'Ver gastos' })).getByRole(
-      'radio',
-      { name }
-    )
+    screen.getByRole('link', {
+      name: name === 'Hogar' ? 'Gastos del hogar' : 'Todos tus gastos',
+    })
   )
 }
 
@@ -173,27 +197,25 @@ describe('Insights: Todo / Hogar mode', () => {
     clearHouseholdRules()
   })
 
-  it('offers Todo / Hogar, with Todo selected by default', async () => {
+  it('offers Todo / Hogar as tabs, with Todo current by default', async () => {
     render(<Harness transactions={rows()} />)
     await screen.findByRole('button', { name: /Generar/ })
 
-    const group = screen.getByRole('radiogroup', { name: 'Ver gastos' })
-    expect(within(group).getByRole('radio', { name: 'Todo' })).toBeChecked()
+    const tabs = screen.getByRole('navigation', { name: 'Qué gastos' })
     expect(
-      within(group).getByRole('radio', { name: 'Hogar' })
-    ).not.toBeChecked()
+      within(tabs).getByRole('link', { name: 'Todos tus gastos' })
+    ).toHaveAttribute('aria-current', 'page')
+    expect(
+      within(tabs).getByRole('link', { name: 'Gastos del hogar' })
+    ).not.toHaveAttribute('aria-current')
   })
 
-  it('labels the Todo / Hogar toggle "Ver:" on Insights', async () => {
+  it('has no "Ver:" toggle', async () => {
     render(<Harness transactions={rows()} />)
     await screen.findByRole('button', { name: /Generar/ })
-    const group = screen.getByRole('radiogroup', { name: 'Ver gastos' })
-    const label = screen.getByText('Ver:')
 
-    expect(
-      label.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy()
-    expect(label.parentElement?.querySelector('svg')).toBeNull()
+    expect(screen.queryByText('Ver:')).toBeNull()
+    expect(screen.queryByRole('radiogroup', { name: 'Ver gastos' })).toBeNull()
   })
 
   it('sends Claude only the household figures in Hogar, with the household prompt', async () => {

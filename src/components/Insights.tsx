@@ -15,7 +15,9 @@ import { Card } from './ui/card'
 import { Button } from './ui/button'
 import { InsightCard } from './insights/InsightCard'
 import { useMutationFeedback } from './transactions/useMutationFeedback'
-import { HouseholdModeToggle } from './insights/HouseholdModeToggle'
+import { PageTabs } from './ui/page-tabs'
+import { householdModeToSearch } from '../services/filters/url-filters'
+import { pathForView } from '../routes'
 import { NoHouseholdState } from './insights/NoHouseholdState'
 import { todayAsUtcDate, toMonthKey } from '../utils/date-utils'
 import type { Currency, Transaction, TransactionsFilter } from '../models'
@@ -55,7 +57,6 @@ interface InsightsProps {
   onNavigateToImport?: () => void
   /** Hogar mode (`/insights?hogar=si`, owned by App): the household's rows only. */
   householdMode?: boolean
-  onHouseholdModeChange?: (householdMode: boolean) => void
   onNavigateToCategories?: () => void
   /** Recurring cards' "Marcar como hogar" (Todo): the merchant's household rule. */
   onApplyHouseholdToSimilar?: TransactionsProps['onApplyHouseholdToSimilar']
@@ -117,7 +118,6 @@ export function Insights({
   onNavigateToSettings,
   onNavigateToImport,
   householdMode = false,
-  onHouseholdModeChange,
   onNavigateToCategories,
   onApplyHouseholdToSimilar,
   claudeClient,
@@ -271,12 +271,22 @@ export function Insights({
     <div className="flex flex-col gap-[24px]">
       <PageHeader
         title="Insights"
-        actions={
-          hasTransactions &&
-          onHouseholdModeChange && (
-            <HouseholdModeToggle
-              householdMode={householdMode}
-              onChange={onHouseholdModeChange}
+        tabs={
+          hasTransactions && (
+            <PageTabs
+              label="Qué gastos"
+              items={[
+                {
+                  label: 'Todos tus gastos',
+                  to: `${pathForView('insights')}${householdModeToSearch(false)}`,
+                  current: !householdMode,
+                },
+                {
+                  label: 'Gastos del hogar',
+                  to: `${pathForView('insights')}${householdModeToSearch(true)}`,
+                  current: householdMode,
+                },
+              ]}
             />
           )
         }
