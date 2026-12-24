@@ -42,13 +42,13 @@ function StatStripSkeleton({
   tiles,
   footer = false,
   single = false,
-  tileClassName,
+  subLines = () => 1,
 }: {
   tiles: number
   footer?: boolean
   single?: boolean
-  // E.g. a min height standing for the sub-lines the loaded tiles will have.
-  tileClassName?: string
+  // How many quiet lines the loaded tile `i` has under its figure.
+  subLines?: (tile: number) => number
 }) {
   return (
     <div data-testid="stat-strip-skeleton" className={PANEL_CHROME_CLASS}>
@@ -60,13 +60,14 @@ function StatStripSkeleton({
             className={cn(
               'space-y-2',
               STAT_TILE_CLASS,
-              single && 'col-span-full',
-              tileClassName
+              single && 'col-span-full'
             )}
           >
             <Skeleton className="h-2.5 w-20" />
             <Skeleton className="h-6 w-3/5" />
-            <Skeleton className="h-2.5 w-2/5" />
+            {Array.from({ length: subLines(i) }).map((_, line) => (
+              <Skeleton key={line} className="h-2.5 w-2/5" />
+            ))}
           </div>
         ))}
       </StatGrid>
@@ -167,16 +168,15 @@ export function TransactionTableSkeleton({
         <ReviewBodySkeleton />
       ) : (
         <>
-          {/* "N movimientos · período", above the strip: the loaded line
-              hangs closer to the strip than a skeleton row plus the gap. */}
-          <div className="h-[7px]">
-            <Skeleton className="h-4 w-56" />
-          </div>
+          {/* "N movimientos · período", above the strip. */}
+          <Skeleton className="h-4 w-56" />
           <StatStripSkeleton
             tiles={householdFilter ? 1 : 5}
             single={householdFilter}
-            // The loaded tiles' height (Gastos' currency lines / the count).
-            tileClassName={householdFilter ? 'min-h-[143px]' : 'min-h-[156px]'}
+            // Only the first tile has lines under its figure when loaded:
+            // Gastos' native amounts and total (the Hogar tile: the count
+            // and the same).
+            subLines={(i) => (i === 0 ? 2 : 0)}
           />
           {/* One card: the filters head the movements, as in the view. */}
           <Card

@@ -121,6 +121,15 @@ describe('ViewSkeleton transactions body', () => {
     expect(tile.className).toMatch(/col-span-full/)
   })
 
+  it('gives only the first tile lines under its figure, as the loaded strip does', () => {
+    render(<ViewSkeleton view="transactions" />)
+    const lines = screen
+      .getAllByTestId('stat-tile-skeleton')
+      .map((tile) => tile.children.length)
+    // Label + figure, plus Gastos' sub-lines on the first.
+    expect(lines).toEqual([4, 2, 2, 2, 2])
+  })
+
   it('has no strip in the review mode', () => {
     render(<ViewSkeleton view="transactions" reviewMode />)
     expect(screen.queryByTestId('stat-strip-skeleton')).toBeNull()

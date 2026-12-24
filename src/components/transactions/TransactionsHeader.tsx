@@ -65,7 +65,7 @@ export function TransactionsHeader({
           </>
         }
       />
-      <p className="m-0 text-body text-muted-foreground">
+      <p className="text-body text-muted-foreground">
         {rows.length} movimiento{rows.length !== 1 ? 's' : ''}
         {filtered ? ' · filtrado' : ''} · {getPeriodLabel(period)}
       </p>
