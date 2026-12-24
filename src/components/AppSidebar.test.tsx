@@ -14,7 +14,6 @@ function renderSidebar(view: View = 'overview', isDark = false) {
     <AppSidebar
       view={view}
       onNavigate={vi.fn()}
-      onImport={vi.fn()}
       isDark={isDark}
       onToggleTheme={onToggleTheme}
       onSignOut={onSignOut}
@@ -37,6 +36,14 @@ describe('AppSidebar', () => {
     expect(names('Analizar')).toEqual(['Resumen', 'Transacciones3', 'Insights'])
     expect(names('Gestionar')).toEqual(['Categorías'])
     expect(names('Ajustes')).toEqual(['Configuración'])
+  })
+
+  it('has no Importar button', () => {
+    renderSidebar()
+
+    expect(
+      screen.queryByRole('button', { name: 'Importar' })
+    ).not.toBeInTheDocument()
   })
 
   it('switches the theme from the sidebar', () => {

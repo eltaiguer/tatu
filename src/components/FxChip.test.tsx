@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { FxChip } from './FxChip'
-import { AppSidebar } from './AppSidebar'
 
 describe('FxChip', () => {
   const BUTTON = '1 US$ = $U 40,50 (manual) · cambiar'
@@ -143,28 +142,4 @@ describe('FxChip', () => {
       expect(screen.getByRole('button', { name: /cambiar/ })).toHaveFocus()
     }
   )
-})
-
-describe('brand-filled controls', () => {
-  it('use the theme-aware text color, not hard-coded white', () => {
-    // In dark mode the brand is a light teal; white text on it fails AA.
-    render(
-      <AppSidebar
-        view="overview"
-        onNavigate={vi.fn()}
-        onImport={vi.fn()}
-        isDark={false}
-        onToggleTheme={vi.fn()}
-        onSignOut={vi.fn()}
-        session={null}
-        uncategorizedCount={0}
-        supabaseEnabled
-      />
-    )
-
-    // jsdom doesn't load Tailwind, so assert the token-based class.
-    const importButton = screen.getAllByRole('button', { name: /Importar/ })[0]
-    expect(importButton).toHaveClass('text-[var(--primary-foreground)]')
-    expect(importButton.className).not.toMatch(/white|#fff/i)
-  })
 })

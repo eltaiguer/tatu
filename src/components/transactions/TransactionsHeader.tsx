@@ -6,6 +6,7 @@ import { getPeriodLabel } from '../../services/filters/period-label'
 import { currentHouseholdRules } from '../../services/household/household'
 import { Button } from '../ui/button'
 import { PageHeader } from '../ui/page-header'
+import { ImportButton } from '../ImportButton'
 import { MonthNav } from './MonthNav'
 
 type MonthNavProps = Parameters<typeof MonthNav>[0]
@@ -22,6 +23,7 @@ export function TransactionsHeader({
   monthNav,
   merchantLabel,
   onClearMerchant,
+  onImport,
   children,
 }: {
   // The rows listed (and exported).
@@ -33,6 +35,7 @@ export function TransactionsHeader({
   // The merchant filter's label, empty when there is none.
   merchantLabel: string
   onClearMerchant: () => void
+  onImport?: () => void
   children?: ReactNode
 }) {
   return (
@@ -56,6 +59,7 @@ export function TransactionsHeader({
               <Download size={15} />
               Exportar
             </Button>
+            {onImport && <ImportButton onClick={onImport} />}
           </>
         }
       />

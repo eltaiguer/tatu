@@ -1040,6 +1040,18 @@ describe('Dashboard — the page', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Escala' })).toBeNull()
   })
 
+  it('has Importar in the header, which opens the import dialog', () => {
+    const onNavigateToImport = vi.fn()
+    show(yearRows(), { onNavigateToImport })
+
+    const header = screen.getByRole('heading', { level: 1 }).closest('header')!
+    fireEvent.click(within(header).getByRole('button', { name: 'Importar' }))
+    expect(onNavigateToImport).toHaveBeenCalledTimes(1)
+    expect(
+      within(header).getByRole('button', { name: 'Importar' })
+    ).toHaveClass('text-primary-foreground')
+  })
+
   it('is titled Resumen, without a greeting or subtitle', () => {
     show(yearRows())
     expect(

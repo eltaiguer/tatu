@@ -4,7 +4,6 @@ import {
   Sparkles,
   Tag,
   Settings,
-  Upload,
   Moon,
   Sun,
   LogOut,
@@ -34,8 +33,6 @@ interface AppSidebarProps {
   view: View
   onNavigate: (v: View) => void
   // Whether the screen is dark now; the switch offers the other theme.
-  // Interim: leaves with commit 3, when Importar moves to the page headers.
-  onImport: () => void
   isDark: boolean
   onToggleTheme: () => void
   onSignOut: () => void
@@ -88,7 +85,6 @@ export function BrandMark() {
 export function SidebarInner({
   view,
   onNavigate,
-  onImport,
   isDark,
   onToggleTheme,
   onSignOut,
@@ -195,20 +191,6 @@ export function SidebarInner({
           Tatú
         </div>
       </div>
-
-      {/* Import button (interim, see props) */}
-      <button
-        onClick={() => {
-          onImport()
-          onClose?.()
-        }}
-        className={`flex w-full cursor-pointer items-center justify-center gap-[8px] rounded-[var(--radius-md)] border-none bg-[var(--brand)] px-[14px] py-[11px] font-[family-name:var(--font-sans)] text-[14px] font-semibold text-[var(--primary-foreground)] shadow-[var(--shadow-sm)] [transition:background_0.15s,translate_0.06s] hover:bg-brand-hover active:translate-y-px ${FOCUS_RING}`}
-      >
-        <span aria-hidden="true">
-          <Upload size={15} strokeWidth={2.2} />
-        </span>
-        Importar
-      </button>
 
       {groups.map((group) => renderGroup(group))}
 

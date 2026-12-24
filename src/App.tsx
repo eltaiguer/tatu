@@ -424,7 +424,6 @@ function App({ auth, createRepository }: AppProps) {
       <AppSidebar
         view={currentView}
         onNavigate={(v) => go(v)}
-        onImport={() => setImportOpen(true)}
         isDark={isDark}
         onToggleTheme={toggleTheme}
         onSignOut={() => {
@@ -449,10 +448,6 @@ function App({ auth, createRepository }: AppProps) {
             view={currentView}
             onNavigate={(v) => {
               go(v)
-              setMobileMenuOpen(false)
-            }}
-            onImport={() => {
-              setImportOpen(true)
               setMobileMenuOpen(false)
             }}
             isDark={isDark}
@@ -571,6 +566,7 @@ function App({ auth, createRepository }: AppProps) {
                     transactions={transactions}
                     initialFilters={parseFilterParams(location.search)}
                     onFiltersChange={handleTransactionFiltersChange}
+                    onImport={() => setImportOpen(true)}
                     homeCurrency={preferredCurrency}
                     fxRate={fxRate}
                     repository={repository}

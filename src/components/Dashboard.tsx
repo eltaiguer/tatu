@@ -4,6 +4,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { PageHeader } from './ui/page-header'
+import { ImportButton } from './ImportButton'
 import type { Currency, Transaction, TransactionsFilter } from '../models'
 import { Category } from '../models'
 import {
@@ -218,18 +219,23 @@ export function Dashboard({
       <PageHeader
         title="Resumen"
         actions={
-          showData && (
-            <PeriodNav
-              period={shown}
-              label={periodLabel}
-              onScale={setScale}
-              onStep={step}
-              canStep={{
-                back: stepResumenPeriod(shown, -1, overview) !== null,
-                forward: stepResumenPeriod(shown, 1, overview) !== null,
-              }}
-            />
-          )
+          <>
+            {showData && (
+              <PeriodNav
+                period={shown}
+                label={periodLabel}
+                onScale={setScale}
+                onStep={step}
+                canStep={{
+                  back: stepResumenPeriod(shown, -1, overview) !== null,
+                  forward: stepResumenPeriod(shown, 1, overview) !== null,
+                }}
+              />
+            )}
+            {onNavigateToImport && (
+              <ImportButton onClick={onNavigateToImport} />
+            )}
+          </>
         }
       />
 

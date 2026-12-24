@@ -168,14 +168,16 @@ describe('App', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('opens import view when clicking the sidebar Importar button', async () => {
+  it('opens import view when clicking the first-run import button', async () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Importar' })
+        screen.getByRole('button', { name: 'Seleccionar archivo CSV' })
       ).toBeInTheDocument()
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Importar' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Seleccionar archivo CSV' })
+    )
 
     expect(
       screen.getByRole('heading', { name: 'Importar transacciones' })
@@ -185,9 +187,11 @@ describe('App', () => {
     ).toBeInTheDocument()
   })
 
-  it('returns focus to the sidebar Importar button when the import dialog closes', async () => {
+  it('returns focus to the first-run import button when the import dialog closes', async () => {
     renderApp()
-    const opener = await screen.findByRole('button', { name: 'Importar' })
+    const opener = await screen.findByRole('button', {
+      name: 'Seleccionar archivo CSV',
+    })
     const user = userEvent.setup()
 
     opener.focus()
@@ -206,7 +210,9 @@ describe('App', () => {
   it('keeps the import dialog open on a summary until the user picks "Ver transacciones" (#202)', async () => {
     const user = userEvent.setup()
     renderApp()
-    const opener = await screen.findByRole('button', { name: 'Importar' })
+    const opener = await screen.findByRole('button', {
+      name: 'Seleccionar archivo CSV',
+    })
     await user.click(opener)
 
     await user.upload(
@@ -230,7 +236,6 @@ describe('App', () => {
     await waitFor(() =>
       expect(currentUrl()).toBe('/transacciones?periodo=2025-11')
     )
-    await waitFor(() => expect(opener).toHaveFocus())
   })
 
   it('opens the review mode on what the import leaves to review from "Revisar N" on the summary (#275, #305)', async () => {
@@ -350,7 +355,9 @@ describe('App', () => {
   it('starts the import dialog over when another user signs in under it (#275)', async () => {
     const user = userEvent.setup()
     renderApp()
-    await user.click(await screen.findByRole('button', { name: 'Importar' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Seleccionar archivo CSV' })
+    )
     await user.upload(
       screen.getByLabelText('Seleccionar archivo'),
       new File([UYU_STATEMENT_CSV], 'UYUmovements.csv', { type: 'text/csv' })
@@ -372,10 +379,12 @@ describe('App', () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Importar' })
+        screen.getByRole('button', { name: 'Seleccionar archivo CSV' })
       ).toBeInTheDocument()
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Importar' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Seleccionar archivo CSV' })
+    )
 
     expect(screen.getByText('Tarjeta de crédito')).toBeInTheDocument()
     expect(screen.getByText('Cuenta USD')).toBeInTheDocument()
@@ -581,11 +590,12 @@ describe('App', () => {
     renderApp()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Importar' })
+        screen.getByRole('button', { name: 'Seleccionar archivo CSV' })
       ).toBeInTheDocument()
     )
-    expect(screen.getByRole('button', { name: 'Importar' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Importar' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Seleccionar archivo CSV' })
+    )
 
     expect(
       screen.getByRole('heading', { name: 'Importar transacciones' })
