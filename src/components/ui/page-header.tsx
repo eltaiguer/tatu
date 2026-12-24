@@ -12,7 +12,7 @@ import { cn } from './utils'
 // behind it (`::before`, one viewport wide, centred) paints the fill and the
 // hairline. Nothing here clips, so a popover opened from the actions (the
 // month picker) shows in full; `main` clips the layer's overflow sideways.
-// 24px (mb-6) separate the band from the page's first line, on every view.
+// 24px (mb-[24px]; rem is 15px here) separate the band from the page's first line, on every view.
 export function PageHeader({
   title,
   tabs,
@@ -27,7 +27,7 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "relative isolate mb-6 flex flex-wrap items-stretch gap-x-6 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:border-b before:border-[var(--border)] before:bg-[var(--surface)] before:content-['']",
+        "relative isolate mb-[24px] flex flex-wrap items-stretch gap-x-6 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:border-b before:border-[var(--border)] before:bg-[var(--surface)] before:content-['']",
         className
       )}
     >

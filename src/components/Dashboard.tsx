@@ -240,7 +240,7 @@ export function Dashboard({
       />
 
       {showData && (
-        <div className="mb-6">
+        <div className="mb-[24px]">
           <FxLine
             fxRate={fxRate}
             homeCurrency={homeCurrency}
