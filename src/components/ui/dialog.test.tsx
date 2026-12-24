@@ -87,7 +87,24 @@ describe('DialogContent focus', () => {
     await waitFor(() => expect(opener).toHaveFocus())
   })
 
-  it('falls back to the page when the opener is gone after closing', async () => {
+  it('falls back to the main region when the opener is gone after closing', async () => {
+    const user = userEvent.setup()
+    render(
+      <main id="main" tabIndex={-1}>
+        <ControlledDialog removeOpenerOnClose />
+      </main>
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Abrir' }))
+    await screen.findByRole('dialog')
+    await user.keyboard('{Escape}')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByRole('button', { name: 'Abrir' })).toBeNull()
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus())
+  })
+
+  it('leaves focus on the page when the opener is gone and there is no main region', async () => {
     const user = userEvent.setup()
     render(<ControlledDialog removeOpenerOnClose />)
 
@@ -96,7 +113,6 @@ describe('DialogContent focus', () => {
     await user.keyboard('{Escape}')
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(screen.queryByRole('button', { name: 'Abrir' })).toBeNull()
     await waitFor(() => expect(document.body).toHaveFocus())
   })
 

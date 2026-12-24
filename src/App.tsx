@@ -490,9 +490,7 @@ function App({ auth, createRepository }: AppProps) {
           )}
 
           {syncStatus === 'loading' ? (
-            <div className="pt-6">
-              <ViewSkeleton view={currentView} />
-            </div>
+            <ViewSkeleton view={currentView} />
           ) : syncStatus === 'error' ? (
             <div className="pt-6">
               <ConnectionLostState onRetry={refetch} />
@@ -502,13 +500,7 @@ function App({ auth, createRepository }: AppProps) {
               resetKey={currentView}
               onReset={resetFailedViews}
             >
-              <Suspense
-                fallback={
-                  <div className="pt-6">
-                    <ViewSkeleton view={currentView} />
-                  </div>
-                }
-              >
+              <Suspense fallback={<ViewSkeleton view={currentView} />}>
                 {currentView === 'overview' && transactions.length === 0 && (
                   <div className="pt-6">
                     <Onboarding
