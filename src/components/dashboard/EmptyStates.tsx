@@ -47,13 +47,13 @@ export function AllIgnoredState({
         <EyeOff className="text-primary" size={28} />
       </div>
       <div>
-        <h2 className="mb-2">Todas tus transacciones están ignoradas</h2>
+        <h2 className="mb-2">Todos tus movimientos están ignorados</h2>
         <p className="text-muted-foreground max-w-md mx-auto">
           Importaste {transactionCount}{' '}
-          {transactionCount === 1 ? 'transacción' : 'transacciones'}, pero todas
+          {transactionCount === 1 ? 'movimiento' : 'movimientos'}, pero todos
           caen en categorías ignoradas (transferencias u otras que marcaste),
           así que no suman a ningún total. Cambiales la categoría o desmarcá
-          “ignorar” para verlas acá.
+          “ignorar” para verlos acá.
         </p>
       </div>
       {onNavigateToCategories && (

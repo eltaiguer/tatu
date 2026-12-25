@@ -41,8 +41,8 @@ export interface DuplicatesReviewProps {
 
 function txDone(count: number, participleStem: string): string {
   return count === 1
-    ? `1 transacción ${participleStem}a`
-    : `${count} transacciones ${participleStem}as`
+    ? `1 movimiento ${participleStem}o`
+    : `${count} movimientos ${participleStem}os`
 }
 
 function copies(count: number): string {
@@ -172,7 +172,7 @@ export function DuplicatesReview({
             <DialogTitle>Posibles duplicados</DialogTitle>
             <DialogDescription>
               {empty
-                ? 'Revisamos todas tus transacciones.'
+                ? 'Revisamos todos tus movimientos.'
                 : 'Revisá las copias marcadas antes de eliminarlas. Podés deshacerlo después.'}
             </DialogDescription>
           </DialogHeader>

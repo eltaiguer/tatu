@@ -219,7 +219,7 @@ export function CategorizerEval({
   return (
     <div style={{ fontSize: 13 }}>
       <p style={{ margin: '0 0 8px', color: 'var(--text-muted)' }}>
-        {rows.length} transacciones categorizadas por vos (confianza 1) son la
+        {rows.length} movimientos categorizados por vos (confianza 1) son la
         referencia
         {rows.length > sample.length
           ? `; se evalúan las ${sample.length} más recientes`
@@ -356,7 +356,7 @@ export function CategorizerEval({
           <table data-testid="eval-mismatches" style={tableStyle}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                <th style={head}>Transacción</th>
+                <th style={head}>Movimiento</th>
                 <th style={head}>Vos</th>
                 {shown.map((e) => (
                   <th key={e.key} style={head}>

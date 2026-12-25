@@ -405,7 +405,7 @@ describe('Settings', () => {
       fireEvent.click(screen.getByRole('button', { name: /Exportar CSV/ }))
 
       expect(
-        await screen.findByText('CSV exportado: 4 transacciones')
+        await screen.findByText('CSV exportado: 4 movimientos')
       ).toBeInTheDocument()
 
       const [header, ...rows] = await csv.rows()

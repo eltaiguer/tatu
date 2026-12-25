@@ -151,7 +151,7 @@ describe('TransactionFilters', () => {
       ).toBeInTheDocument()
       expect(screen.queryByLabelText('Tarjeta')).toBeNull()
       expect(
-        screen.queryByRole('radiogroup', { name: 'Tipo de transacción' })
+        screen.queryByRole('radiogroup', { name: 'Tipo de movimiento' })
       ).toBeNull()
       expect(screen.queryByRole('radiogroup', { name: 'Moneda' })).toBeNull()
       expect(screen.queryByLabelText('Monto mínimo')).toBeNull()
@@ -174,7 +174,7 @@ describe('TransactionFilters', () => {
       expect(panel.getByLabelText('Tarjeta')).toBeInTheDocument()
       expect(panel.getByLabelText('Cuenta bancaria')).toBeInTheDocument()
       expect(
-        panel.getByRole('radiogroup', { name: 'Tipo de transacción' })
+        panel.getByRole('radiogroup', { name: 'Tipo de movimiento' })
       ).toBeInTheDocument()
       expect(
         panel.getByRole('radiogroup', { name: 'Moneda' })
@@ -359,10 +359,10 @@ describe('TransactionFilters', () => {
       const props = renderFilters()
       await openFilters()
 
-      fireEvent.click(segment('Tipo de transacción', 'Gastos'))
+      fireEvent.click(segment('Tipo de movimiento', 'Gastos'))
       expect(props.onChange).toHaveBeenLastCalledWith({ type: 'debit' })
 
-      fireEvent.click(segment('Tipo de transacción', 'Ingresos'))
+      fireEvent.click(segment('Tipo de movimiento', 'Ingresos'))
       expect(props.onChange).toHaveBeenLastCalledWith({ type: 'credit' })
     })
 
@@ -373,7 +373,7 @@ describe('TransactionFilters', () => {
       expect(props.onChange).toHaveBeenCalledWith({ type: 'all' })
 
       await openFilters()
-      expect(segment('Tipo de transacción', 'Gastos')).toBeChecked()
+      expect(segment('Tipo de movimiento', 'Gastos')).toBeChecked()
     })
   })
 
@@ -543,7 +543,7 @@ describe('TransactionFilters', () => {
         within(screen.getByRole('radiogroup', { name: group }))
           .getAllByRole('radio')
           .map((r) => r.getAttribute('aria-label') ?? r.textContent)
-      expect(first('Tipo de transacción')).toEqual([
+      expect(first('Tipo de movimiento')).toEqual([
         'Ambos',
         'Ingresos',
         'Gastos',
@@ -593,7 +593,7 @@ describe('TransactionFilters', () => {
     it('picking Ingresos while Hogar is on goes back to Todo in Hogar', async () => {
       const props = renderFilters({ household: 'household' })
       await openFilters()
-      fireEvent.click(segment('Tipo de transacción', 'Ingresos'))
+      fireEvent.click(segment('Tipo de movimiento', 'Ingresos'))
       expect(props.onChange).toHaveBeenCalledWith({
         type: 'credit',
         household: 'all',
@@ -603,7 +603,7 @@ describe('TransactionFilters', () => {
     it('picking Gastos keeps the household filter', async () => {
       const props = renderFilters({ household: 'household' })
       await openFilters()
-      fireEvent.click(segment('Tipo de transacción', 'Gastos'))
+      fireEvent.click(segment('Tipo de movimiento', 'Gastos'))
       expect(props.onChange).toHaveBeenCalledWith({ type: 'debit' })
     })
 

@@ -125,7 +125,7 @@ export function Settings({
     }
     toast.success(
       format === 'csv'
-        ? `CSV exportado: ${written} transacciones`
+        ? `CSV exportado: ${written} movimientos`
         : 'Reporte PDF generado'
     )
   }
@@ -135,7 +135,7 @@ export function Settings({
     const confirmed = await confirmReset({
       title: '¿Eliminar todos los datos?',
       description:
-        'Esto eliminará todas tus transacciones, categorías y reglas guardadas. Esta acción no se puede deshacer.',
+        'Esto eliminará todos tus movimientos, categorías y reglas guardadas. Esta acción no se puede deshacer.',
       confirmLabel: 'Eliminar todo',
     })
     if (!confirmed) return
@@ -220,7 +220,7 @@ export function Settings({
       <Panel title="Inteligencia Artificial">
         <SettingRow
           label="Categorización con IA"
-          description="Usa Claude para categorizar y limpiar los nombres de transacciones al importar"
+          description="Usa Claude para categorizar y limpiar los nombres de movimientos al importar"
           control={
             <button
               type="button"
@@ -389,7 +389,7 @@ export function Settings({
         )}
         <SettingRow
           label="Exportar todo como CSV"
-          description={`${transactions.length} transacciones`}
+          description={`${transactions.length} movimientos`}
           control={
             <Button
               variant="outline"
@@ -427,7 +427,7 @@ export function Settings({
         <SettingRow
           label="Eliminar todos los datos"
           tone="danger"
-          description="Borra todas las transacciones, categorías y reglas guardadas"
+          description="Borra todos los movimientos, categorías y reglas guardadas"
           control={
             <Button
               variant="destructive"

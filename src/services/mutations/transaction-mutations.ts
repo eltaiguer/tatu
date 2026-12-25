@@ -88,10 +88,10 @@ import {
 } from '../../utils/user-error'
 
 const MISSING_TRANSACTION = new UserFacingError(
-  'La transacción ya no existe. Recargá para ver el estado actual.'
+  'El movimiento ya no existe. Recargá para ver el estado actual.'
 )
 const MISSING_ON_SERVER =
-  'La transacción ya no existe en el servidor. Recargá para ver el estado actual.'
+  'El movimiento ya no existe en el servidor. Recargá para ver el estado actual.'
 
 /** Throws unless `repo`'s user still owns the in-memory workspace. */
 function assertOwner(repo: Repository): void {
@@ -367,7 +367,7 @@ export async function importTransactions(
     if (!owner) throw new WorkspaceChangedError()
     if (saved.length === 0) throw error
     throw new UserFacingError(
-      `Se guardaron ${saved.length} de ${toStore.length} transacciones nuevas. Importá el archivo de nuevo para completar el resto.`,
+      `Se guardaron ${saved.length} de ${toStore.length} movimientos nuevos. Importá el archivo de nuevo para completar el resto.`,
       { cause: error }
     )
   }
@@ -737,7 +737,7 @@ export async function editTransaction(
       const outcome = await writePatches(repo, changes)
       settle(outcome, {
         message: (done, total) =>
-          `Se guardó la regla, pero se actualizaron ${done} de ${total} transacciones`,
+          `Se guardó la regla, pero se actualizaron ${done} de ${total} movimientos`,
         retry: (failed) => retryPatches(repo, changes, failed),
         alwaysPartial: true,
       })
@@ -771,7 +771,7 @@ export async function editTransaction(
   settle(outcome, {
     message:
       edit.applyScope === 'future_matching_only'
-        ? () => 'Se guardó la regla, pero no se pudo actualizar la transacción'
+        ? () => 'Se guardó la regla, pero no se pudo actualizar el movimiento'
         : updatedMessage,
     retry: (failed) => retryPatches(repo, changes, failed),
     alwaysPartial: edit.applyScope === 'future_matching_only',
@@ -944,7 +944,7 @@ function buildParts(parent: Transaction, parts: SplitPart[]): Transaction[] {
 }
 
 const INCOMPLETE_SPLIT_MESSAGE =
-  'No se pudo terminar la operación: la transacción quedó junto a sus partes sin dividir. Eliminá las partes o intentá de nuevo.'
+  'No se pudo terminar la operación: el movimiento quedó junto a sus partes sin dividir. Eliminá las partes o intentá de nuevo.'
 
 export async function splitTransaction(
   repo: Repository,
@@ -1131,7 +1131,7 @@ export async function applyHouseholdToSimilar(
     const outcome = await writePatches(repo, clears)
     settle(outcome, {
       message: (done, total) =>
-        `Se guardó la regla, pero se actualizaron ${done} de ${total} transacciones`,
+        `Se guardó la regla, pero se actualizaron ${done} de ${total} movimientos`,
       retry: (failed) => retryPatches(repo, clears, failed),
       alwaysPartial: true,
     })

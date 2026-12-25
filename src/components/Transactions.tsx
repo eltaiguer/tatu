@@ -343,14 +343,14 @@ export function Transactions({
         (allowIrreversible) =>
           onDeleteTransaction(transaction.id, { allowIrreversible }),
         {
-          title: '¿Eliminar transacción dividida?',
+          title: '¿Eliminar movimiento dividido?',
           description:
             'Las partes divididas se eliminan definitivamente. Esta acción no se puede deshacer.',
         }
       )
       if (result) reportDeleted(result)
     } catch (error) {
-      reportError(error, 'No se pudo eliminar la transacción')
+      reportError(error, 'No se pudo eliminar el movimiento')
     } finally {
       setPending(transaction.id, false)
     }
@@ -363,10 +363,10 @@ export function Transactions({
     setSplitPending(true)
     try {
       const result = await onSplitTransaction(splittingTransaction.id, parts)
-      toast.success(`Transacción dividida en ${result.parts} partes`)
+      toast.success(`Movimiento dividido en ${result.parts} partes`)
       setSplittingTransaction(null)
     } catch (error) {
-      reportError(error, 'No se pudo dividir la transacción')
+      reportError(error, 'No se pudo dividir el movimiento')
     } finally {
       setSplitPending(false)
     }
@@ -375,9 +375,9 @@ export function Transactions({
   async function handleUnsplit(transaction: Transaction) {
     if (!onUnsplitTransaction) return
     const confirmed = await confirmDeletion({
-      title: '¿Restaurar transacción?',
+      title: '¿Restaurar movimiento?',
       description:
-        'Se eliminarán las partes divididas y la transacción original se restaurará.',
+        'Se eliminarán las partes divididas y el movimiento original se restaurará.',
       confirmLabel: 'Restaurar',
     })
     if (!confirmed) return
@@ -386,7 +386,7 @@ export function Transactions({
       await onUnsplitTransaction(transaction.id)
       toast.success('División deshecha')
     } catch (error) {
-      reportError(error, 'No se pudo restaurar la transacción')
+      reportError(error, 'No se pudo restaurar el movimiento')
     } finally {
       setPending(transaction.id, false)
     }

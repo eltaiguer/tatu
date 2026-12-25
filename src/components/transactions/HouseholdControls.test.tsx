@@ -701,7 +701,7 @@ describe('review round 1 of step 4 (#251)', () => {
           transactions={[tx('Cena', { category: 'restaurants' })]}
           onReload={onReload}
           onSetHousehold={() =>
-            Promise.reject(new UserFacingError('La transacción ya no existe.'))
+            Promise.reject(new UserFacingError('El movimiento ya no existe.'))
           }
         />
         <Toaster />
@@ -815,7 +815,7 @@ describe('review round 1 of step 4 (#251)', () => {
           transactions={[tx('Devoto')]}
           onUpdateTransaction={() => Promise.resolve({ affected: 1 })}
           onSetHousehold={() =>
-            Promise.reject(new UserFacingError('La transacción ya no existe.'))
+            Promise.reject(new UserFacingError('El movimiento ya no existe.'))
           }
         />
         <Toaster />
@@ -830,7 +830,7 @@ describe('review round 1 of step 4 (#251)', () => {
 
     expect(
       await screen.findByText(
-        /Se guardaron los cambios, pero no el de Hogar\..*La transacción ya no existe/
+        /Se guardaron los cambios, pero no el de Hogar\..*El movimiento ya no existe/
       )
     ).toBeInTheDocument()
     expect(screen.queryByText('Cambios guardados')).toBeNull()
@@ -987,7 +987,7 @@ describe('the house shows Hogar or No (#265)', () => {
   }
   const typeRadio = (panel: ReturnType<typeof within>, name: string) =>
     within(
-      panel.getByRole('radiogroup', { name: 'Tipo de transacción' })
+      panel.getByRole('radiogroup', { name: 'Tipo de movimiento' })
     ).getByRole('radio', { name })
 
   it('picking Hogar while Ingresos is chosen goes back to Ambos', async () => {

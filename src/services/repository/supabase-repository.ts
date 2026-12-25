@@ -184,7 +184,7 @@ export function createSupabaseRepository(userId: string): Repository {
       const unmarked = await setSplitParentFlag(userId, parent.id, false)
       if (unmarked === 0) {
         throw new UserFacingError(
-          'La transacción ya no existe. Recargá para ver el estado actual.'
+          'El movimiento ya no existe. Recargá para ver el estado actual.'
         )
       }
       try {

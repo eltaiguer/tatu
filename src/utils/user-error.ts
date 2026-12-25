@@ -131,7 +131,7 @@ export function aiDiagnosticMessage(error: unknown): string {
 export function importAiErrorMessage(error: unknown): string {
   const message = aiErrorMessage(error)
   return error instanceof AiError && error.kind === 'truncated'
-    ? `${message}; probá importar menos transacciones a la vez`
+    ? `${message}; probá importar menos movimientos a la vez`
     : message
 }
 

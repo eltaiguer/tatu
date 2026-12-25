@@ -113,7 +113,7 @@ export function SplitTransactionDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
       <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>Dividir transacción</DialogTitle>
+          <DialogTitle>Dividir movimiento</DialogTitle>
           {/* The subtitle names the transaction being split, so it is the
               dialog's accessible description. asChild keeps the element and
               its classes exactly as they were (no default description

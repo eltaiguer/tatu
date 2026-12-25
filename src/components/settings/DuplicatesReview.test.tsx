@@ -279,7 +279,7 @@ describe('Configuración → Datos: Buscar posibles duplicados (#167)', () => {
     )
 
     await waitFor(() => expect(onBulkDelete).toHaveBeenCalledWith(['newer']))
-    expect(await screen.findByText('1 transacción eliminada')).toBeTruthy()
+    expect(await screen.findByText('1 movimiento eliminado')).toBeTruthy()
     await waitFor(() =>
       expect(
         screen.queryByRole('dialog', { name: 'Posibles duplicados' })
@@ -289,7 +289,7 @@ describe('Configuración → Datos: Buscar posibles duplicados (#167)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
 
     expect(onRestoreTransactions).toHaveBeenCalledWith([newer])
-    expect(await screen.findByText('1 transacción restaurada')).toBeTruthy()
+    expect(await screen.findByText('1 movimiento restaurado')).toBeTruthy()
   })
 
   it('keeps the review open and never shows raw error text', async () => {

@@ -225,10 +225,10 @@ export function AiCategorizationPreview({
         </Button>
         <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
           {runState === 'running'
-            ? `Procesando ${sample.length} transacciones de ${label}…`
+            ? `Procesando ${sample.length} movimientos de ${label}…`
             : noSample
-              ? `Sin transacciones en ${label}`
-              : `${sample.length} transacciones de ${label}`}
+              ? `Sin movimientos en ${label}`
+              : `${sample.length} movimientos de ${label}`}
         </span>
       </div>
 

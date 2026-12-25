@@ -485,7 +485,7 @@ describe('Transactions', () => {
       screen.getAllByRole('button', { name: 'Editar merchant' })[0]
     )
 
-    expect(screen.getByText('Editar transacción')).toBeInTheDocument()
+    expect(screen.getByText('Editar movimiento')).toBeInTheDocument()
     expect(screen.getByLabelText('Descripción edición')).toBeInTheDocument()
   })
 
@@ -1122,7 +1122,7 @@ describe('Transactions', () => {
     )
 
     expect(
-      await screen.findByText('No se pudo eliminar la transacción')
+      await screen.findByText('No se pudo eliminar el movimiento')
     ).toBeTruthy()
     expect(screen.queryByText(/eliminada/)).not.toBeInTheDocument()
   })

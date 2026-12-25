@@ -127,7 +127,7 @@ export function EditTransactionDialog({
           />
         ) : (
           <DialogHeader>
-            <DialogTitle>Editar transacción</DialogTitle>
+            <DialogTitle>Editar movimiento</DialogTitle>
             <DialogDescription>
               Actualizá descripción visible, categoría y etiquetas.
             </DialogDescription>
@@ -265,7 +265,7 @@ function EditTransactionForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Editar transacción</DialogTitle>
+        <DialogTitle>Editar movimiento</DialogTitle>
         <DialogDescription>
           {`${formatDate(transaction.date)} · ${
             transaction.type === 'credit' ? '+' : '-'

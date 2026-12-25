@@ -145,7 +145,7 @@ async function openEdit() {
 }
 async function pickInDialog(label: string) {
   const dialog = await screen.findByRole('dialog', {
-    name: 'Editar transacción',
+    name: 'Editar movimiento',
   })
   fireEvent.click(within(dialog).getByLabelText('Categoría dropdown'))
   // The picker's list is a popover, outside the dialog's own subtree.
@@ -163,7 +163,7 @@ async function saveDialog() {
   })
   await waitFor(() =>
     expect(
-      screen.queryByRole('dialog', { name: 'Editar transacción' })
+      screen.queryByRole('dialog', { name: 'Editar movimiento' })
     ).toBeNull()
   )
 }

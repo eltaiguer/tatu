@@ -557,7 +557,7 @@ function App({ auth, createRepository }: AppProps) {
                       <Upload size={40} className="text-[var(--text-faint)]" />
                       <div>
                         <p className="mb-[6px] text-[16px] font-semibold">
-                          No hay transacciones
+                          No hay movimientos
                         </p>
                         <p className="mx-auto my-0 max-w-[280px] text-[14px] text-[var(--text-muted)]">
                           Importá tu primer extracto CSV de Santander para

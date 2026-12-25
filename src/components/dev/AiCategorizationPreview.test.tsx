@@ -83,7 +83,7 @@ describe('AiCategorizationPreview', () => {
       />
     )
 
-    expect(screen.getByText(/^2 transacciones de marzo/)).toBeTruthy()
+    expect(screen.getByText(/^2 movimientos de marzo/)).toBeTruthy()
   })
 
   // The import path (enrichTransactionsWithAi -> validateCategory) stores an

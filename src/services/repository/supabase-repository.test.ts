@@ -243,7 +243,7 @@ describe('Supabase repository — imports (#61)', () => {
     const { saved, error } = await repo.insertTransactions([tx('tx-1')])
 
     expect(saved).toEqual([])
-    expect((error as Error).message).toMatch(/ya estaban guardadas/)
+    expect((error as Error).message).toMatch(/ya estaban guardados/)
     expect(stored('tx-1')?.category).toBe('travel')
   })
 })

@@ -147,7 +147,7 @@ export async function persistTransactions(
   if (error) {
     if (error.code === UNIQUE_VIOLATION) {
       throw new UserFacingError(
-        'Algunas transacciones ya estaban guardadas (¿otra importación en curso?). Recargá e importá de nuevo.'
+        'Algunos movimientos ya estaban guardados (¿otra importación en curso?). Recargá e importá de nuevo.'
       )
     }
     throw new Error(error.message)
