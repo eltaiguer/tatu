@@ -317,8 +317,8 @@ function GroupSection({
               <ul className="m-0 flex list-none flex-col gap-[6px] p-0">
                 {group.rows.map((tx) => {
                   const imported = tx.createdAt
-                    ? `importado el ${formatLocalDate(tx.createdAt)}`
-                    : 'importado recién'
+                    ? `importada el ${formatLocalDate(tx.createdAt)}`
+                    : 'importada recién'
                   const id = `dup-${tx.id}`
                   return (
                     <li key={tx.id} className="flex items-center gap-[10px]">
