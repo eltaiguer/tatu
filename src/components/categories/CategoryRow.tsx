@@ -57,10 +57,7 @@ export function CategoryRow({
     <tr className={TR_CLASS}>
       <th
         scope="row"
-        className={cn(
-          TD_CLASS,
-          'order-1 col-span-3 min-w-0 text-left font-normal'
-        )}
+        className={cn(TD_CLASS, 'order-1 min-w-0 flex-1 text-left font-normal')}
       >
         <div className="flex min-w-0 items-center gap-2.5">
           <IconTile color={cat.color} size="md" aria-hidden="true">
@@ -81,7 +78,7 @@ export function CategoryRow({
         </div>
       </th>
 
-      <td className={cn(TD_CLASS, 'order-4 text-center')}>
+      <td className={cn(TD_CLASS, 'order-5 text-center max-md:w-10')}>
         {onToggleHousehold ? (
           <button
             type="button"
@@ -116,7 +113,7 @@ export function CategoryRow({
       <td
         className={cn(
           TD_CLASS,
-          'order-3 text-small text-[var(--text-muted)] md:text-body'
+          'order-4 flex-1 text-small text-[var(--text-muted)] md:text-body'
         )}
       >
         <span className="font-mono tabular-nums">{count}</span>
@@ -145,7 +142,7 @@ export function CategoryRow({
           )}
       </td>
 
-      <td className={cn(TD_CLASS, 'order-2 text-right')}>
+      <td className={cn(TD_CLASS, 'order-2 shrink-0 text-right')}>
         {total ? (
           onNavigateToTransactions ? (
             <button
@@ -175,7 +172,7 @@ export function CategoryRow({
         )}
       </td>
 
-      <td className={cn(TD_CLASS, 'order-5 col-span-2 md:text-right')}>
+      <td className={cn(TD_CLASS, 'order-6 max-md:w-[60px] md:text-right')}>
         {!cat.isOrphan && (
           <div className="flex justify-end gap-[4px]">
             <button

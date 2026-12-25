@@ -332,8 +332,8 @@ export function Categories({
 
       {/* Category grid: tiles straight on the page, no wrapping card */}
       {tab === 'categorias' && (
-        <>
-          <p className="m-0 text-small text-[var(--text-muted)]">
+        <div className="space-y-3">
+          <p className="text-small text-[var(--text-muted)]">
             El ícono de la casa marca las categorías del hogar; podés cambiarlo
             en cada movimiento.
           </p>
@@ -364,7 +364,7 @@ export function Categories({
               />
             ))}
           </CategoriesTable>
-        </>
+        </div>
       )}
 
       {/* Pattern rules */}

@@ -272,17 +272,20 @@ function GastosBandSkeleton({
   actions,
   className,
   tabs = GASTOS_TABS,
+  title = 'w-24',
 }: {
   actions: [number, number][]
   className?: string
   // The widths (Tailwind w-*) of the tab bars: two for the Gastos views and
   // Insights, three for Categorías.
   tabs?: string[]
+  // The title's width (Tailwind w-*): the tabs start right after it.
+  title?: string
 }) {
   return (
     <div className={cn(BAND_CLASS, 'items-stretch', className)}>
       <div className="flex h-[65px] items-center">
-        <Skeleton className="h-7 w-24" />
+        <Skeleton className={cn('h-7', title)} />
       </div>
       <div
         className={cn(
@@ -319,7 +322,7 @@ const RESUMEN_ACTIONS: [number, number][] = [
   [91, 30],
 ]
 // Categorías': "Nueva categoría" (the rules tab's "Nueva regla" is as tall).
-const CATEGORIAS_ACTIONS: [number, number][] = [[152, 38]]
+const CATEGORIAS_ACTIONS: [number, number][] = [[156, 34]]
 const MOVIMIENTOS_ACTIONS: [number, number][] = [
   [254, 23],
   [94, 30],
@@ -404,24 +407,31 @@ function CategoriesSkeleton() {
     <div className="space-y-8">
       <GastosBandSkeleton
         actions={CATEGORIAS_ACTIONS}
-        tabs={['w-20', 'w-32', 'w-28']}
+        tabs={['w-[71px]', 'w-[124px]', 'w-[104px]']}
+        title="w-[128px]"
       />
-      <Skeleton data-testid="categories-line-skeleton" className="h-5 w-96" />
-      <div
-        data-testid="categories-table-skeleton"
-        className={PANEL_CHROME_CLASS}
-      >
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div
-            key={i}
-            data-testid="categories-row-skeleton"
-            className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0"
-          >
-            <Skeleton className="h-[34px] w-[34px] rounded-[9px]" />
-            <Skeleton className="h-3 w-1/4" />
-            <Skeleton className="ml-auto h-3 w-16" />
-          </div>
-        ))}
+      {/* The tab's line and its panel sit 12px apart, as in the view. */}
+      <div className="space-y-3">
+        <Skeleton
+          data-testid="categories-line-skeleton"
+          className="h-[19.5px] w-96 max-w-full"
+        />
+        <div
+          data-testid="categories-table-skeleton"
+          className={PANEL_CHROME_CLASS}
+        >
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div
+              key={i}
+              data-testid="categories-row-skeleton"
+              className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0"
+            >
+              <Skeleton className="h-[34px] w-[34px] rounded-[9px]" />
+              <Skeleton className="h-3 w-1/4" />
+              <Skeleton className="ml-auto h-3 w-16" />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   )

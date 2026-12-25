@@ -317,8 +317,8 @@ export function PatternRulesTable({
     'mb-[6px] block text-[12px] font-medium text-[var(--text-muted)]'
 
   return (
-    <>
-      <p className="m-0 text-small text-[var(--text-muted)]">
+    <div className="space-y-3">
+      <p className="text-small text-[var(--text-muted)]">
         Creá reglas para categorizar movimientos automáticamente según el texto
         de la descripción.
       </p>
@@ -477,7 +477,7 @@ export function PatternRulesTable({
                 const reach = matchCounts.get(cp.id) ?? 0
                 return (
                   <tr key={cp.id} className={TR_CLASS}>
-                    <td className={cn(TD_CLASS, 'order-1 col-span-3 min-w-0')}>
+                    <td className={cn(TD_CLASS, 'order-1 min-w-0 flex-1')}>
                       <div className="flex min-w-0 flex-wrap items-center gap-[8px] text-[13px]">
                         <Badge variant="outline">{matchLabel}</Badge>
                         <span className="min-w-0 font-[family-name:var(--font-mono)] text-[12px] break-all">
@@ -490,18 +490,18 @@ export function PatternRulesTable({
                         </div>
                       )}
                     </td>
-                    <td className={cn(TD_CLASS, 'order-2 justify-self-end')}>
+                    <td className={cn(TD_CLASS, 'order-2 shrink-0')}>
                       <CategoryBadge categoryId={cp.category} size="sm" />
                     </td>
                     <td
                       className={cn(
                         TD_CLASS,
-                        'order-3 text-small whitespace-nowrap text-[var(--text-muted)] md:text-body'
+                        'order-4 flex-1 text-small whitespace-nowrap text-[var(--text-muted)] md:text-body'
                       )}
                     >
                       {reach} {reach === 1 ? 'movimiento' : 'movimientos'}
                     </td>
-                    <td className={cn(TD_CLASS, 'order-4 col-span-3')}>
+                    <td className={cn(TD_CLASS, 'order-5 shrink-0')}>
                       <div className="flex shrink-0 items-center justify-end gap-[6px]">
                         {toChange > 0 && onApplyPatternToPast && (
                           <Button
@@ -553,6 +553,6 @@ export function PatternRulesTable({
           </p>
         )}
       </TablePanel>
-    </>
+    </div>
   )
 }

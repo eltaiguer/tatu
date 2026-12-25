@@ -124,8 +124,8 @@ export function HouseholdRulesSection({
   }
 
   return (
-    <>
-      <p className="m-0 text-small text-[var(--text-muted)]">
+    <div className="space-y-3">
+      <p className="text-small text-[var(--text-muted)]">
         Comercios para los que recordaste si son gastos del hogar.
       </p>
       <TablePanel title="Reglas del hogar" headingRef={headingRef}>
@@ -164,7 +164,7 @@ export function HouseholdRulesSection({
                       scope="row"
                       className={cn(
                         TD_CLASS,
-                        'order-1 col-span-3 min-w-0 text-left font-normal'
+                        'order-1 min-w-0 flex-1 text-left font-normal'
                       )}
                     >
                       <span
@@ -177,7 +177,7 @@ export function HouseholdRulesSection({
                     <td
                       className={cn(
                         TD_CLASS,
-                        'order-2 text-small whitespace-nowrap text-[var(--text-muted)] md:text-body'
+                        'order-2 shrink-0 text-small whitespace-nowrap text-[var(--text-muted)] md:text-body'
                       )}
                     >
                       {householdValueLabel(rule.isHousehold)}
@@ -185,7 +185,7 @@ export function HouseholdRulesSection({
                     <td
                       className={cn(
                         TD_CLASS,
-                        'order-3 text-small whitespace-nowrap text-[var(--text-muted)] md:text-body'
+                        'order-4 text-small whitespace-nowrap text-[var(--text-muted)] md:text-body'
                       )}
                     >
                       {count} {count === 1 ? 'movimiento' : 'movimientos'}
@@ -193,12 +193,12 @@ export function HouseholdRulesSection({
                     <td
                       className={cn(
                         TD_CLASS,
-                        'order-4 font-mono text-small whitespace-nowrap tabular-nums text-[var(--text-muted)] md:text-body'
+                        'order-5 flex-1 font-mono text-small whitespace-nowrap tabular-nums text-[var(--text-muted)] md:text-body'
                       )}
                     >
                       {formatLocalDate(new Date(rule.createdAt))}
                     </td>
-                    <td className={cn(TD_CLASS, 'order-5 col-span-2')}>
+                    <td className={cn(TD_CLASS, 'order-6 shrink-0')}>
                       <div className="flex justify-end">
                         <button
                           type="button"
@@ -230,6 +230,6 @@ export function HouseholdRulesSection({
           </p>
         )}
       </TablePanel>
-    </>
+    </div>
   )
 }
