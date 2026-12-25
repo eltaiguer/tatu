@@ -17,6 +17,17 @@ describe('Panel', () => {
     expect(within(region).getByText('Tema')).toBeInTheDocument()
   })
 
+  it('can sit one level down, under another section', () => {
+    render(
+      <Panel title="Cobertura" headingLevel={3}>
+        <p>x</p>
+      </Panel>
+    )
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Cobertura' })
+    ).toBeInTheDocument()
+  })
+
   it('shows an aside after the title and actions in the header, both optional', () => {
     render(
       <Panel

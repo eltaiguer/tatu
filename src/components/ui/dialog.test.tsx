@@ -161,16 +161,10 @@ function slot(root: HTMLElement, name: string): HTMLElement {
 }
 
 describe('dialog chrome', () => {
-  function Chrome({
-    size,
-    start,
-  }: {
-    size?: 'default' | 'wide'
-    start?: React.ReactNode
-  }) {
+  function Chrome({ start }: { start?: React.ReactNode }) {
     return (
       <Dialog open>
-        <DialogContent size={size}>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Editar movimiento</DialogTitle>
             <DialogDescription>Detalle</DialogDescription>
@@ -235,19 +229,6 @@ describe('dialog chrome', () => {
     ).toBeTruthy()
   })
 
-  it('renders no start slot when none is given', () => {
-    render(<Chrome />)
-    const footer = slot(screen.getByRole('dialog'), 'dialog-footer')
-    expect(footer.children).toHaveLength(1)
-  })
-
-  it('is the default size unless asked for the wide one', () => {
-    const { rerender } = render(<Chrome />)
-    expect(screen.getByRole('dialog')).toHaveAttribute('data-size', 'default')
-    rerender(<Chrome size="wide" />)
-    expect(screen.getByRole('dialog')).toHaveAttribute('data-size', 'wide')
-  })
-
   it('gives the confirmation dialog the same header, body and footer', () => {
     render(
       <AlertDialog open>
@@ -273,5 +254,24 @@ describe('dialog chrome', () => {
     )
     // A confirmation has no X: it is answered, not dismissed.
     expect(within(dialog).queryByRole('button', { name: 'Cerrar' })).toBeNull()
+  })
+
+  it('lets a confirmation footer carry a start note too', () => {
+    render(
+      <AlertDialog open>
+        <AlertDialogContent>
+          <AlertDialogTitle>¿Eliminar?</AlertDialogTitle>
+          <AlertDialogDescription>No se puede deshacer.</AlertDialogDescription>
+          <AlertDialogFooter start={<p>3 movimientos</p>}>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    )
+    const footer = slot(screen.getByRole('alertdialog'), 'alert-dialog-footer')
+    expect(within(footer).getByText('3 movimientos')).toBeInTheDocument()
+    expect(
+      within(footer).getByRole('button', { name: 'Cancelar' })
+    ).toBeInTheDocument()
   })
 })

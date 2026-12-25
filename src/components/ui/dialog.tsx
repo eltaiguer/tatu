@@ -6,6 +6,12 @@ import { XIcon } from 'lucide-react'
 
 import { cn } from './utils'
 import { useReturnFocus } from './use-return-focus'
+import {
+  DIALOG_BODY_CLASS,
+  DIALOG_HEADER_CLASS,
+  DialogFooterBar,
+  type DialogFooterProps,
+} from './dialog-chrome'
 
 function Dialog({
   ...props
@@ -47,11 +53,15 @@ const DialogOverlay = React.forwardRef<
 ))
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
-/** `default` is a form-sized dialog; `wide` suits a list or a table. */
-type DialogSize = 'default' | 'wide'
+/**
+ * `default` is a form-sized dialog, `medium` a form with a little more
+ * width (Dividir), `wide` suits a list or a table.
+ */
+type DialogSize = 'default' | 'medium' | 'wide'
 
 const DIALOG_SIZE_CLASS: Record<DialogSize, string> = {
   default: 'sm:max-w-lg',
+  medium: 'sm:max-w-[560px]',
   wide: 'sm:max-w-[720px]',
 }
 
@@ -77,7 +87,6 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
-        data-size={size}
         className={cn(
           'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 flex max-h-[min(720px,calc(100dvh-2rem))] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-0 rounded-lg border p-0 shadow-lg duration-200 max-sm:top-0 max-sm:left-0 max-sm:right-0 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:w-full max-sm:max-w-full max-sm:max-h-[100dvh] max-sm:rounded-t-lg max-sm:rounded-b-none',
           DIALOG_SIZE_CLASS[size],
@@ -100,10 +109,8 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn(
-        'flex shrink-0 flex-col gap-1.5 border-b border-[var(--border)] px-6 pt-6 pr-12 pb-4 text-left',
-        className
-      )}
+      // pr-12 keeps a long title clear of the close button.
+      className={cn(DIALOG_HEADER_CLASS, 'pr-12', className)}
       {...props}
     />
   )
@@ -113,45 +120,14 @@ function DialogBody({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-body"
-      className={cn('min-h-0 flex-1 overflow-y-auto px-6 py-4', className)}
+      className={cn(DIALOG_BODY_CLASS, className)}
       {...props}
     />
   )
 }
 
-/**
- * The actions sit on the right, the primary last (on top below sm). `start`
- * is a note or a secondary action on the left.
- */
-function DialogFooter({
-  className,
-  start,
-  children,
-  ...props
-}: React.ComponentProps<'div'> & { start?: React.ReactNode }) {
-  return (
-    <div
-      data-slot="dialog-footer"
-      className={cn(
-        'flex shrink-0 flex-col gap-3 border-t border-[var(--border)] px-6 py-4 sm:flex-row sm:items-center sm:justify-end',
-        start != null && start !== false && 'sm:justify-between',
-        className
-      )}
-      {...props}
-    >
-      {start != null && start !== false && (
-        <div data-slot="dialog-footer-start" className="min-w-0">
-          {start}
-        </div>
-      )}
-      <div
-        data-slot="dialog-footer-actions"
-        className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
-      >
-        {children}
-      </div>
-    </div>
-  )
+function DialogFooter(props: DialogFooterProps) {
+  return <DialogFooterBar slotName="dialog-footer" {...props} />
 }
 
 function DialogTitle({

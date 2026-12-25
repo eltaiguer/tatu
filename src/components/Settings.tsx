@@ -13,7 +13,7 @@ import { CoverageAnalysis } from './dev/CoverageAnalysis'
 import { AiCategorizationPreview } from './dev/AiCategorizationPreview'
 import { AiPatternAnalysis } from './dev/AiPatternAnalysis'
 import { CategorizerEval } from './dev/CategorizerEval'
-import { PANEL_CHROME_CLASS, Panel } from './ui/panel'
+import { Panel } from './ui/panel'
 import { SettingRow } from './ui/setting-row'
 import { ImportButton } from './ImportButton'
 import { IconTile } from './ui/icon-tile'
@@ -61,8 +61,8 @@ type DeleteProps =
 
 type SettingsProps = BaseSettingsProps & DeleteProps
 
-// One developer panel inside "Herramientas de desarrollo": a card with its
-// own h3 title, a level below the page's sections.
+// One developer panel inside "Herramientas de desarrollo": a Panel one heading
+// level below the page's sections.
 function DevPanel({
   title,
   children,
@@ -71,12 +71,9 @@ function DevPanel({
   children: React.ReactNode
 }) {
   return (
-    <div className={`mb-4 ${PANEL_CHROME_CLASS}`}>
-      <h3 className="m-0 border-b border-[var(--border)] px-6 py-4 text-[15px] font-semibold">
-        {title}
-      </h3>
-      <div>{children}</div>
-    </div>
+    <Panel title={title} headingLevel={3} className="mb-4">
+      {children}
+    </Panel>
   )
 }
 

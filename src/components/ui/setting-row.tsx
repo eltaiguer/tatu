@@ -19,7 +19,6 @@ export function SettingRow({
     <div className="flex items-center justify-between gap-[24px] border-b border-[var(--border)] px-[24px] py-[16px] last:border-b-0">
       <div>
         <div
-          data-tone={tone}
           className={cn(
             'text-body font-semibold',
             tone === 'danger' ? 'text-[var(--neg)]' : 'text-[var(--text)]'

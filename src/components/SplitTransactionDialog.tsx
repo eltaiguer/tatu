@@ -111,7 +111,7 @@ export function SplitTransactionDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
-      <DialogContent className="sm:max-w-[560px]">
+      <DialogContent size="medium">
         <DialogHeader>
           <DialogTitle>Dividir movimiento</DialogTitle>
           {/* The subtitle names the transaction being split, so it is the

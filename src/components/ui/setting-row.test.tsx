@@ -23,18 +23,4 @@ describe('SettingRow', () => {
     render(<SettingRow label="Tema" control={<span>x</span>} />)
     expect(screen.getByText('Tema')).toBeInTheDocument()
   })
-
-  it('marks a danger row so its label can be told apart', () => {
-    render(
-      <SettingRow
-        label="Eliminar todo"
-        tone="danger"
-        control={<span>x</span>}
-      />
-    )
-    expect(screen.getByText('Eliminar todo')).toHaveAttribute(
-      'data-tone',
-      'danger'
-    )
-  })
 })

@@ -115,7 +115,7 @@ Real strings from `src/`:
 | "Probá ampliar el rango o limpiarlos."                            | "Prueba ampliar el rango…"                      | `TransactionTable.tsx`     |
 | "Revisá tu casilla y confirmá tu email."                          | "Revisa tu casilla y confirma tu email."        | `auth-errors.ts`           |
 | "Subí el extracto de tu tarjeta o caja de ahorro Santander."      | "Sube el extracto…"                             | `Onboarding.tsx`           |
-| "La transacción ya no existe. Recargá para ver el estado actual." | "Recarga para ver…"                             | `transaction-mutations.ts` |
+| "El movimiento ya no existe. Recargá para ver el estado actual."  | "Recarga para ver…"                             | `transaction-mutations.ts` |
 | "Tu sesión terminó. Iniciá sesión de nuevo para guardar cambios." | "Inicia sesión…"                                | `repository.ts`            |
 | "Seleccioná la cuenta o tarjeta que querés exportar"              | "Selecciona la cuenta… que quieres exportar"    | `ImportCSV.tsx`            |
 
@@ -133,13 +133,13 @@ With an enclitic pronoun the stress moves and the accent goes away:
 
 Sentence case everywhere: headings, buttons, labels, menu items. Only the first
 word and proper nouns are capitalised: "Mes a mes", "Mayores comercios",
-"Ignorar en totales", "Moneda principal", "Dividir transacción". Sidebar group
+"Ignorar en totales", "Moneda principal", "Dividir movimiento". Sidebar group
 labels ("Analizar", "Gestionar", "Ajustes") follow the same rule.
 
 ### Hogar
 
 "Hogar" is the flag's name, so it is capitalised mid-sentence on purpose
-("Hogar: Sí en 3 transacciones", "cuando elegís Hogar para…"), like a label.
+("Hogar: Sí en 3 movimientos", "cuando elegís Hogar para…"), like a label.
 
 | Kind of text                                                                      | Form                                                              |
 | --------------------------------------------------------------------------------- | ----------------------------------------------------------------- |

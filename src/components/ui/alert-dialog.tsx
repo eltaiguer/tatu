@@ -5,6 +5,12 @@ import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
 
 import { cn } from './utils'
 import { useReturnFocus } from './use-return-focus'
+import {
+  DIALOG_BODY_CLASS,
+  DIALOG_HEADER_CLASS,
+  DialogFooterBar,
+  type DialogFooterProps,
+} from './dialog-chrome'
 import { buttonVariants } from './button'
 
 function AlertDialog({
@@ -76,10 +82,7 @@ function AlertDialogHeader({
   return (
     <div
       data-slot="alert-dialog-header"
-      className={cn(
-        'flex shrink-0 flex-col gap-1.5 border-b border-[var(--border)] px-6 pt-6 pb-4 text-left',
-        className
-      )}
+      className={cn(DIALOG_HEADER_CLASS, className)}
       {...props}
     />
   )
@@ -89,26 +92,14 @@ function AlertDialogBody({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="alert-dialog-body"
-      className={cn('min-h-0 flex-1 overflow-y-auto px-6 py-4', className)}
+      className={cn(DIALOG_BODY_CLASS, className)}
       {...props}
     />
   )
 }
 
-function AlertDialogFooter({
-  className,
-  ...props
-}: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="alert-dialog-footer"
-      className={cn(
-        'flex shrink-0 flex-col-reverse gap-2 border-t border-[var(--border)] px-6 py-4 sm:flex-row sm:justify-end',
-        className
-      )}
-      {...props}
-    />
-  )
+function AlertDialogFooter(props: DialogFooterProps) {
+  return <DialogFooterBar slotName="alert-dialog-footer" {...props} />
 }
 
 function AlertDialogTitle({
