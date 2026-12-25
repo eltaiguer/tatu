@@ -81,6 +81,32 @@ describe('EditTransactionDialog', () => {
     ).toBeInTheDocument()
   })
 
+  it('puts the original text in the header, before the date, account and amount', () => {
+    render(<EditTransactionDialog {...baseProps()} />)
+
+    const header = screen
+      .getByText('Editar movimiento')
+      .closest('[data-slot="dialog-header"]') as HTMLElement
+    expect(
+      within(header).getByText('Original: POS COMPRA DISCO 123')
+    ).toBeInTheDocument()
+    expect(header).toHaveTextContent(/Original: POS COMPRA DISCO 123 · .*100/)
+  })
+
+  it('lays the form out in two columns: name, category and tags | household and scope', () => {
+    render(<EditTransactionDialog {...baseProps()} />)
+
+    const column = (el: HTMLElement) =>
+      el.closest('[data-edit-column]')?.getAttribute('data-edit-column')
+    expect(column(screen.getByLabelText('Descripción edición'))).toBe('main')
+    expect(column(screen.getByLabelText('Categoría dropdown'))).toBe('main')
+    expect(column(screen.getByLabelText('Etiquetas dropdown'))).toBe('main')
+    expect(
+      column(screen.getByRole('group', { name: 'Aplicar nombre y categoría a' }))
+    ).toBe('side')
+    expect(column(screen.getByRole('group', { name: /^Hogar/ }))).toBe('side')
+  })
+
   it('saves the unchanged draft as it started', () => {
     const props = baseProps()
     render(<EditTransactionDialog {...props} />)
