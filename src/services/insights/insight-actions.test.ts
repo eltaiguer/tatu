@@ -296,10 +296,10 @@ describe('insightActions: "Marcar como hogar"', () => {
 describe('householdMarkedToast', () => {
   it('says one or many', () => {
     expect(householdMarkedToast('Netflix', 1)).toBe(
-      'Hogar: Sí en 1 transacción de Netflix'
+      'Hogar: Sí en 1 movimiento de Netflix'
     )
     expect(householdMarkedToast('Netflix', 3)).toBe(
-      'Hogar: Sí en 3 transacciones de Netflix'
+      'Hogar: Sí en 3 movimientos de Netflix'
     )
   })
 })

@@ -373,7 +373,7 @@ export function Insights({
           <div>
             <h2 className="mb-2">Importá tus movimientos primero</h2>
             <p className="text-muted-foreground max-w-md mx-auto">
-              Los insights se generan a partir de tu historial de transacciones.
+              Los insights se generan a partir de tu historial de movimientos.
               Importá un extracto para empezar.
             </p>
           </div>
@@ -440,7 +440,7 @@ export function Insights({
             <Notice>
               {householdMode
                 ? 'Desde la última vez que generaste los insights del hogar cambiaron tus gastos del hogar o se completó un mes.'
-                : 'Desde la última vez que generaste insights cambiaron tus transacciones o se completó un mes.'}{' '}
+                : 'Desde la última vez que generaste insights cambiaron tus movimientos o se completó un mes.'}{' '}
               Los insights pueden estar desactualizados.
             </Notice>
           )}

@@ -218,7 +218,7 @@ describe('Insights', () => {
     // A month can become complete on the 1st with no transaction changed.
     expect(
       screen.getByText(
-        /Desde la última vez que generaste insights cambiaron tus transacciones o se completó un mes\./
+        /Desde la última vez que generaste insights cambiaron tus movimientos o se completó un mes\./
       )
     ).toBeInTheDocument()
   })
@@ -709,6 +709,36 @@ describe('Insights', () => {
     })
   })
 
+  describe('"movimientos" copy (#318)', () => {
+    it('says movimientos in the empty state and the stale notice', async () => {
+      renderInsights({ transactions: [] })
+      expect(
+        screen.getByText(/a partir de tu historial de movimientos/)
+      ).toBeInTheDocument()
+    })
+
+    it('says movimientos in the stale notice', async () => {
+      cacheInsights({ stale: true })
+      renderInsights()
+      expect(
+        await screen.findByText(/cambiaron tus movimientos o se completó/)
+      ).toBeInTheDocument()
+      expect(screen.queryByText(/transacciones/)).toBeNull()
+    })
+
+    it('says "en cada movimiento" when Hogar has no spend', async () => {
+      renderInsights({
+        transactions: [
+          makeTransaction('r', { category: Category.Restaurants }),
+        ],
+        householdMode: true,
+      })
+      expect(
+        await screen.findByText(/en cada movimiento, y acá vas/)
+      ).toBeInTheDocument()
+    })
+  })
+
   describe('actionable cards (#286)', () => {
     const netflixRows = [
       makeTransaction('n1', {
@@ -814,9 +844,7 @@ describe('Insights', () => {
 
       expect(onApplyHouseholdToSimilar).toHaveBeenCalledWith('n3', true)
       expect(
-        await screen.findByText(
-          `Hogar: Sí en 3 transacciones de ${netflixLabel}`
-        )
+        await screen.findByText(`Hogar: Sí en 3 movimientos de ${netflixLabel}`)
       ).toBeInTheDocument()
     })
 
@@ -906,7 +934,7 @@ describe('Insights', () => {
       )
 
       expect(
-        await screen.findByText('Hogar: Sí en 5 transacciones de Netflix')
+        await screen.findByText('Hogar: Sí en 5 movimientos de Netflix')
       ).toBeInTheDocument()
       expect(onApplyHouseholdToSimilar).toHaveBeenCalledTimes(2)
     })
@@ -935,7 +963,7 @@ describe('Insights', () => {
       )
 
       expect(
-        await screen.findByText('Hogar: Sí en 6 transacciones de Netflix')
+        await screen.findByText('Hogar: Sí en 6 movimientos de Netflix')
       ).toBeInTheDocument()
       expect(
         await screen.findByText('No se pudo marcar como hogar')
