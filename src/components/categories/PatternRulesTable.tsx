@@ -6,7 +6,17 @@ import { RadioGroup } from '../ui/radio-group'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Badge } from '../ui/badge'
-import { Section } from '../ui/section'
+import { CategoryBadge } from '../CategoryBadge'
+import { cn } from '../ui/utils'
+import {
+  TABLE_CLASS,
+  TBODY_CLASS,
+  THEAD_CLASS,
+  TH_CLASS,
+  TD_CLASS,
+  TR_CLASS,
+  TablePanel,
+} from './TablePanel'
 import type { Transaction } from '../../models'
 import { Category } from '../../models'
 import { countsAsRow } from '../../services/spending/spending-rules'
@@ -35,8 +45,12 @@ import {
   type Repository,
 } from '../../services/repository/repository'
 
-interface PatternRulesCardProps {
+interface PatternRulesTableProps {
   transactions: Transaction[]
+  // Whether the rule form is open: the view owns it, because "Nueva regla"
+  // sits in the page's band, away from this table.
+  formOpen: boolean
+  onFormOpenChange: (open: boolean) => void
   // Applies a new rule to existing transactions; resolves with how many
   // were updated and how many failed.
   onApplyPatternToPast?: (
@@ -86,18 +100,20 @@ function toastAppliedToPast(
   }
 }
 
-// "Reglas de auto-categorización": the rules list. The form opens from
-// "Nueva regla" or a row's "Editar"; each row can apply its rule to the rows
-// it would change now ("Aplicar a las N").
-export function PatternRulesCard({
+// "Reglas automáticas": the rules table. The form opens from the band's
+// "Nueva regla" or a row's "Editar" and sits above the table; each row can
+// apply its rule to the rows it would change now ("Aplicar a las N").
+export function PatternRulesTable({
   transactions,
+  formOpen,
+  onFormOpenChange,
   onApplyPatternToPast,
   repository,
-}: PatternRulesCardProps) {
+}: PatternRulesTableProps) {
   const [customPatterns, setCustomPatterns] = useState(() =>
     listCustomPatterns()
   )
-  const [formOpen, setFormOpen] = useState(false)
+  const setFormOpen = onFormOpenChange
   const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   // Rules with a save, delete or apply in flight: their buttons are off, so
@@ -129,13 +145,6 @@ export function PatternRulesCard({
       else next.delete(id)
       return next
     })
-  }
-
-  function openNewForm() {
-    formGeneration.current += 1
-    setEditingId(null)
-    setPatternForm(EMPTY_FORM)
-    setFormOpen(true)
   }
 
   function openEditForm(rule: CustomPattern) {
@@ -308,27 +317,14 @@ export function PatternRulesCard({
     'mb-[6px] block text-[12px] font-medium text-[var(--text-muted)]'
 
   return (
-    <Section title="Reglas de auto-categorización">
-      <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] px-[24px] py-[20px]">
-        <div className="mb-[16px] flex flex-wrap items-center justify-between gap-[10px]">
-          <p className="text-[13px] text-[var(--text-muted)]">
-            Creá reglas para categorizar transacciones automáticamente según el
-            texto de la descripción.
-          </p>
-          {!formOpen && (
-            <Button
-              id="new-rule-button"
-              variant="outline"
-              onClick={openNewForm}
-            >
-              <Plus size={15} />
-              Nueva regla
-            </Button>
-          )}
-        </div>
-
+    <>
+      <p className="m-0 text-small text-[var(--text-muted)]">
+        Creá reglas para categorizar movimientos automáticamente según el texto
+        de la descripción.
+      </p>
+      <TablePanel title="Reglas automáticas">
         {formOpen && (
-          <div className="mb-[16px] flex flex-col gap-[10px]">
+          <div className="flex flex-col gap-[10px] border-b border-border px-6 py-5">
             <div className="flex items-center justify-between">
               <h3 className="font-sans text-[15px] font-semibold">
                 {editingId ? 'Editar regla' : 'Nueva regla'}
@@ -451,94 +447,112 @@ export function PatternRulesCard({
         )}
 
         {customPatterns.length > 0 ? (
-          <div className="flex flex-col gap-[6px]">
-            {customPatterns.map((cp) => {
-              const catDisplay = resolveCategory(cp.category)
-              const matchLabel =
-                cp.matchType === 'contains'
-                  ? 'contiene'
-                  : cp.matchType === 'starts_with'
-                    ? 'empieza con'
-                    : 'exacto'
-              const busy = busyRuleIds.has(cp.id)
-              const toChange = changeCounts.get(cp.id) ?? 0
-              return (
-                <div
-                  key={cp.id}
-                  className="flex flex-wrap items-center justify-between gap-[10px] rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg)] px-[12px] py-[10px]"
-                >
-                  <div className="flex min-w-0 flex-wrap items-center gap-[8px] text-[13px]">
-                    <Badge variant="outline">{matchLabel}</Badge>
-                    <span className="overflow-hidden font-[family-name:var(--font-mono)] text-[12px] text-ellipsis whitespace-nowrap">
-                      &quot;{cp.pattern}&quot;
-                    </span>
-                    <span className="text-[var(--text-faint)]">→</span>
-                    <Badge
-                      className="border-none text-[color:var(--text)]"
-                      style={{ backgroundColor: catDisplay.color + '20' }}
+          <table className={TABLE_CLASS}>
+            <thead className={THEAD_CLASS}>
+              <tr className="border-b border-border bg-muted/50">
+                <th scope="col" className={TH_CLASS}>
+                  Si la descripción contiene
+                </th>
+                <th scope="col" className={TH_CLASS}>
+                  Categoría
+                </th>
+                <th scope="col" className={TH_CLASS}>
+                  Alcanza
+                </th>
+                <th scope="col" className={cn(TH_CLASS, 'text-right')}>
+                  <span className="sr-only">Acciones</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className={TBODY_CLASS}>
+              {customPatterns.map((cp) => {
+                const matchLabel =
+                  cp.matchType === 'contains'
+                    ? 'contiene'
+                    : cp.matchType === 'starts_with'
+                      ? 'empieza con'
+                      : 'exacto'
+                const busy = busyRuleIds.has(cp.id)
+                const toChange = changeCounts.get(cp.id) ?? 0
+                const reach = matchCounts.get(cp.id) ?? 0
+                return (
+                  <tr key={cp.id} className={TR_CLASS}>
+                    <td className={cn(TD_CLASS, 'order-1 col-span-3 min-w-0')}>
+                      <div className="flex min-w-0 flex-wrap items-center gap-[8px] text-[13px]">
+                        <Badge variant="outline">{matchLabel}</Badge>
+                        <span className="min-w-0 font-[family-name:var(--font-mono)] text-[12px] break-all">
+                          &quot;{cp.pattern}&quot;
+                        </span>
+                      </div>
+                      {cp.description && (
+                        <div className="mt-[2px] text-[12px] text-[var(--text-faint)]">
+                          &quot;{cp.description}&quot;
+                        </div>
+                      )}
+                    </td>
+                    <td className={cn(TD_CLASS, 'order-2 justify-self-end')}>
+                      <CategoryBadge categoryId={cp.category} size="sm" />
+                    </td>
+                    <td
+                      className={cn(
+                        TD_CLASS,
+                        'order-3 text-small whitespace-nowrap text-[var(--text-muted)] md:text-body'
+                      )}
                     >
-                      {catDisplay.icon} {catDisplay.label}
-                    </Badge>
-                    {cp.description && (
-                      <span className="overflow-hidden text-[12px] text-ellipsis whitespace-nowrap text-[var(--text-faint)]">
-                        · &quot;{cp.description}&quot;
-                      </span>
-                    )}
-                    <span className="text-[12px] whitespace-nowrap text-[var(--text-muted)]">
-                      · {matchCounts.get(cp.id) ?? 0}{' '}
-                      {matchCounts.get(cp.id) === 1
-                        ? 'transacción coincide'
-                        : 'transacciones coinciden'}
-                    </span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-[6px]">
-                    {toChange > 0 && onApplyPatternToPast && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => {
-                          void handleApplyRule(cp)
-                        }}
-                        aria-label={`Aplicar regla ${cp.pattern} a ${toChange} ${plural(toChange)}`}
-                      >
-                        {toChange === 1
-                          ? 'Aplicar a 1'
-                          : `Aplicar a las ${toChange}`}
-                      </Button>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() => openEditForm(cp)}
-                      aria-label={`Editar regla ${cp.pattern}`}
-                    >
-                      <Pencil size={13} />
-                      Editar
-                    </Button>
-                    <button
-                      onClick={() => {
-                        void handleRemovePattern(cp.id)
-                      }}
-                      disabled={busy}
-                      aria-label={`Eliminar regla ${cp.pattern}`}
-                      className="grid shrink-0 cursor-pointer place-items-center rounded-[6px] border-none bg-none p-[4px] text-[var(--neg)] disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <Trash size={13} />
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+                      {reach} {reach === 1 ? 'movimiento' : 'movimientos'}
+                    </td>
+                    <td className={cn(TD_CLASS, 'order-4 col-span-3')}>
+                      <div className="flex shrink-0 items-center justify-end gap-[6px]">
+                        {toChange > 0 && onApplyPatternToPast && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => {
+                              void handleApplyRule(cp)
+                            }}
+                            aria-label={`Aplicar regla ${cp.pattern} a ${toChange} ${plural(toChange)}`}
+                          >
+                            {toChange === 1
+                              ? 'Aplicar a 1'
+                              : `Aplicar a las ${toChange}`}
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={busy}
+                          onClick={() => openEditForm(cp)}
+                          aria-label={`Editar regla ${cp.pattern}`}
+                        >
+                          <Pencil size={13} />
+                          Editar
+                        </Button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void handleRemovePattern(cp.id)
+                          }}
+                          disabled={busy}
+                          aria-label={`Eliminar regla ${cp.pattern}`}
+                          className="grid shrink-0 cursor-pointer place-items-center rounded-[6px] border-none bg-none p-[4px] text-[var(--neg)] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <Trash size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         ) : (
-          <p className="py-[16px] text-center text-[13px] text-[var(--text-faint)]">
+          <p className="px-6 py-8 text-center text-[13px] text-[var(--text-faint)]">
             No hay reglas personalizadas. Creá una para categorizar
             automáticamente tus transacciones.
           </p>
         )}
-      </div>
-    </Section>
+      </TablePanel>
+    </>
   )
 }

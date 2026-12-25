@@ -129,7 +129,7 @@ describe('Categories', () => {
       render(<Categories repository={repo} transactions={[]} />)
 
       expect(
-        screen.getByRole('region', { name: 'Reglas de auto-categorización' })
+        screen.getByRole('region', { name: 'Reglas automáticas' })
       ).toBeInTheDocument()
       expect(
         screen.queryByRole('region', { name: 'Tus categorías' })
@@ -150,7 +150,7 @@ describe('Categories', () => {
         screen.queryByRole('region', { name: 'Tus categorías' })
       ).toBeNull()
       expect(
-        screen.queryByRole('region', { name: 'Reglas de auto-categorización' })
+        screen.queryByRole('region', { name: 'Reglas automáticas' })
       ).toBeNull()
     })
 
@@ -171,6 +171,89 @@ describe('Categories', () => {
         ).toBeNull()
       }
     )
+  })
+
+  describe('Reglas automáticas as a table, Nueva regla in the band (#318)', () => {
+    beforeEach(() => {
+      initialEntry = '/categorias?ver=reglas'
+    })
+    const band = () =>
+      screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement
+
+    it('puts "Nueva regla" in the band, with the first line under it', () => {
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(
+        within(band()).getByRole('button', { name: /Nueva regla/ })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText(
+          'Creá reglas para categorizar movimientos automáticamente según el texto de la descripción.'
+        )
+      ).toBeInTheDocument()
+    })
+
+    it.each(['/categorias', '/categorias?ver=hogar'])(
+      'has no "Nueva regla" on %s',
+      (entry) => {
+        initialEntry = entry
+        render(<Categories repository={repo} transactions={[]} />)
+        expect(screen.queryByRole('button', { name: /Nueva regla/ })).toBeNull()
+      }
+    )
+
+    it('lists a rule as a row: condition, category, reach, actions', () => {
+      addCustomPattern({
+        pattern: 'uber',
+        matchType: 'starts_with',
+        category: 'transport',
+        description: 'Uber',
+      })
+      render(
+        <Categories
+          repository={repo}
+          transactions={[
+            makeTx({ id: '1', description: 'UBER TRIP' }),
+            makeTx({ id: '2', description: 'UBER EATS' }),
+          ]}
+        />
+      )
+
+      const region = screen.getByRole('region', { name: 'Reglas automáticas' })
+      expect(
+        within(region)
+          .getAllByRole('columnheader')
+          .map((h) => h.textContent)
+      ).toEqual([
+        'Si la descripción contiene',
+        'Categoría',
+        'Alcanza',
+        'Acciones',
+      ])
+      const row = within(region).getByRole('row', { name: /uber/ })
+      const cells = within(row).getAllByRole('cell')
+      expect(cells[0]).toHaveTextContent('empieza con')
+      expect(cells[0]).toHaveTextContent('"uber"')
+      expect(cells[0]).toHaveTextContent('"Uber"')
+      expect(cells[1]).toHaveTextContent('Transporte')
+      expect(cells[2]).toHaveTextContent('2 movimientos')
+      expect(
+        within(row).getByRole('button', { name: 'Editar regla uber' })
+      ).toBeInTheDocument()
+      expect(
+        within(row).getByRole('button', { name: 'Eliminar regla uber' })
+      ).toBeInTheDocument()
+    })
+
+    it('keeps the rows table out of the way of an empty list', () => {
+      render(<Categories repository={repo} transactions={[]} />)
+
+      const region = screen.getByRole('region', { name: 'Reglas automáticas' })
+      expect(within(region).queryByRole('table')).toBeNull()
+      expect(
+        within(region).getByText(/No hay reglas personalizadas/)
+      ).toBeInTheDocument()
+    })
   })
 
   describe('Categorías as a table (#318)', () => {
@@ -327,7 +410,7 @@ describe('Categories', () => {
     expect(
       screen.getByRole('heading', {
         level: 2,
-        name: 'Reglas de auto-categorización',
+        name: 'Reglas automáticas',
       })
     ).toBeInTheDocument()
     rules.unmount()
@@ -639,7 +722,11 @@ describe('Categories', () => {
       />
     )
 
-    expect(screen.getByText(/2 transacciones coinciden/)).toBeInTheDocument()
+    expect(
+      within(
+        screen.getByRole('region', { name: 'Reglas automáticas' })
+      ).getByRole('cell', { name: '2 movimientos' })
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /Nueva regla/ })
     ).toBeInTheDocument()
@@ -790,7 +877,7 @@ describe('Categories', () => {
       initialEntry = '/categorias?ver=reglas'
     })
     const rulesRegion = () =>
-      screen.getByRole('region', { name: 'Reglas de auto-categorización' })
+      screen.getByRole('region', { name: 'Reglas automáticas' })
     const patternInput = () =>
       within(rulesRegion()).getByPlaceholderText(/Ej\. "farmacia"/)
     const uber = () =>
@@ -830,7 +917,7 @@ describe('Categories', () => {
         within(rulesRegion()).getByText(/No hay reglas personalizadas/)
       ).toBeInTheDocument()
       expect(
-        within(rulesRegion()).getByRole('button', { name: /Nueva regla/ })
+        screen.getByRole('button', { name: /Nueva regla/ })
       ).toBeInTheDocument()
       expect(
         screen.queryByPlaceholderText(/Ej\. "farmacia"/)
@@ -846,7 +933,7 @@ describe('Categories', () => {
         })
       ).toBeInTheDocument()
       expect(
-        within(rulesRegion()).queryByRole('button', { name: /Nueva regla/ })
+        screen.queryByRole('button', { name: /Nueva regla/ })
       ).not.toBeInTheDocument()
     })
 
@@ -861,9 +948,7 @@ describe('Categories', () => {
       expect(
         screen.queryByPlaceholderText(/Ej\. "farmacia"/)
       ).not.toBeInTheDocument()
-      expect(
-        within(rulesRegion()).getByRole('button', { name: /Nueva regla/ })
-      ).toHaveFocus()
+      expect(screen.getByRole('button', { name: /Nueva regla/ })).toHaveFocus()
     })
 
     it('closes the form once a rule is created', async () => {
@@ -966,7 +1051,9 @@ describe('Categories', () => {
 
       // The pattern matches 4 rows; it would change 2 (one is applied, one
       // was categorized by hand).
-      expect(screen.getByText(/4 transacciones coinciden/)).toBeInTheDocument()
+      expect(
+        within(rulesRegion()).getByRole('cell', { name: '4 movimientos' })
+      ).toBeInTheDocument()
       const apply = screen.getByRole('button', {
         name: 'Aplicar regla uber a 2 transacciones',
       })

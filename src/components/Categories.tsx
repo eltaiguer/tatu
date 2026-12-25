@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { PageHeader } from './ui/page-header'
 import { PageTabs } from './ui/page-tabs'
@@ -40,7 +40,7 @@ import {
 } from './categories/CategoryForm'
 import { CategoryRow } from './categories/CategoryRow'
 import { CategoriesTable } from './categories/CategoriesTable'
-import { PatternRulesCard } from './categories/PatternRulesCard'
+import { PatternRulesTable } from './categories/PatternRulesTable'
 import { HouseholdRulesSection } from './categories/HouseholdRulesSection'
 import {
   requireRepository,
@@ -61,6 +61,9 @@ interface CategoriesProps {
   repository?: Repository | null
 }
 
+const BAND_ACTION_CLASS =
+  'flex cursor-pointer items-center gap-[6px] rounded-[var(--radius-md)] border-none bg-[var(--brand)] px-[16px] py-[9px] text-[14px] leading-[20px] font-semibold text-[var(--primary-foreground)] hover:bg-[var(--brand)] has-[>svg]:px-[16px]'
+
 const TAB_LINKS: { tab: CategoriesTab; label: string }[] = [
   { tab: 'categorias', label: 'Categorías' },
   { tab: 'reglas', label: 'Reglas automáticas' },
@@ -80,6 +83,13 @@ export function Categories({
   const tab = categoriesTabFromSearch(useLocation().search)
   const [categoriesVersion, setCategoriesVersion] = useState(0)
   const [showForm, setShowForm] = useState(false)
+  // The rule form of Reglas automáticas: "Nueva regla" is in the band, the
+  // form in the table's tab, so the view owns whether it is open.
+  const [ruleFormOpen, setRuleFormOpen] = useState(false)
+  // Leaving the tab drops its form (the table's own state goes with it).
+  useEffect(() => {
+    if (tab !== 'reglas') setRuleFormOpen(false)
+  }, [tab])
   // Tiles whose household flip is being saved (their toggle is disabled).
   const [savingHousehold, setSavingHousehold] = useState<ReadonlySet<string>>(
     new Set()
@@ -289,15 +299,21 @@ export function Categories({
           />
         }
         actions={
-          tab === 'categorias' && (
-            <Button
-              onClick={openNewForm}
-              className="flex cursor-pointer items-center gap-[6px] rounded-[var(--radius-md)] border-none bg-[var(--brand)] px-[16px] py-[9px] text-[14px] leading-[20px] font-semibold text-[var(--primary-foreground)] hover:bg-[var(--brand)] has-[>svg]:px-[16px]"
-            >
+          tab === 'categorias' ? (
+            <Button onClick={openNewForm} className={BAND_ACTION_CLASS}>
               <Plus size={15} strokeWidth={2.5} />
               Nueva categoría
             </Button>
-          )
+          ) : tab === 'reglas' && !ruleFormOpen ? (
+            <Button
+              id="new-rule-button"
+              onClick={() => setRuleFormOpen(true)}
+              className={BAND_ACTION_CLASS}
+            >
+              <Plus size={15} strokeWidth={2.5} />
+              Nueva regla
+            </Button>
+          ) : undefined
         }
       />
 
@@ -353,8 +369,10 @@ export function Categories({
 
       {/* Pattern rules */}
       {tab === 'reglas' && (
-        <PatternRulesCard
+        <PatternRulesTable
           transactions={transactions}
+          formOpen={ruleFormOpen}
+          onFormOpenChange={setRuleFormOpen}
           onApplyPatternToPast={onApplyPatternToPast}
           repository={repository}
         />
