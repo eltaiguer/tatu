@@ -6,6 +6,7 @@ import { Button } from '../ui/button'
 import { Checkbox } from '../ui/checkbox'
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -170,8 +171,8 @@ export function DuplicatesReview({
       </div>
 
       <Dialog open={scan !== null} onOpenChange={(next) => !next && close()}>
-        <DialogContent className="flex max-h-[min(720px,calc(100dvh-2rem))] flex-col gap-0 p-0 sm:max-w-[640px]">
-          <DialogHeader className="border-b border-[var(--border)] px-[24px] pt-[24px] pb-[16px]">
+        <DialogContent size="wide">
+          <DialogHeader>
             <DialogTitle>Posibles duplicados</DialogTitle>
             <DialogDescription>
               {empty
@@ -180,7 +181,7 @@ export function DuplicatesReview({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-[24px] py-[16px]">
+          <DialogBody>
             {empty && (
               <div className="py-[24px] text-center">
                 <p className="mb-[6px] text-body font-semibold">
@@ -221,15 +222,17 @@ export function DuplicatesReview({
                 disabled={deleting}
               />
             )}
-          </div>
+          </DialogBody>
 
-          <DialogFooter className="items-center border-t border-[var(--border)] px-[24px] py-[16px] sm:justify-between">
-            {empty ? (
-              <Button variant="outline" onClick={close} className="ml-auto">
+          {empty ? (
+            <DialogFooter>
+              <Button variant="outline" onClick={close}>
                 Cerrar
               </Button>
-            ) : (
-              <>
+            </DialogFooter>
+          ) : (
+            <DialogFooter
+              start={
                 <p
                   className="m-0 text-small text-[var(--text-muted)]"
                   aria-live="polite"
@@ -244,22 +247,21 @@ export function DuplicatesReview({
                     </>
                   )}
                 </p>
-                <div className="flex w-full flex-col-reverse gap-[8px] sm:w-auto sm:flex-row">
-                  <Button variant="outline" onClick={close} disabled={deleting}>
-                    Cancelar
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    onClick={() => void handleDelete()}
-                    disabled={deleting || selectedRows.length === 0}
-                  >
-                    {deleting && <Loader2 size={14} className="animate-spin" />}
-                    Eliminar {copies(selectedRows.length)}
-                  </Button>
-                </div>
-              </>
-            )}
-          </DialogFooter>
+              }
+            >
+              <Button variant="outline" onClick={close} disabled={deleting}>
+                Cancelar
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => void handleDelete()}
+                disabled={deleting || selectedRows.length === 0}
+              >
+                {deleting && <Loader2 size={14} className="animate-spin" />}
+                Eliminar {copies(selectedRows.length)}
+              </Button>
+            </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
     </>

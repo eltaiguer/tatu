@@ -5,6 +5,7 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -275,7 +276,7 @@ function EditTransactionForm({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="space-y-3">
+      <DialogBody className="space-y-3">
         <div>
           <label className="text-sm font-medium">Descripción visible</label>
           <Input
@@ -479,7 +480,7 @@ function EditTransactionForm({
             {error}
           </p>
         )}
-      </div>
+      </DialogBody>
 
       <DialogFooter>
         <Button
