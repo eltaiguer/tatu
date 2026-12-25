@@ -181,7 +181,9 @@ export function Insights({
   const handleGenerate = generate
 
   // A result is on screen: the band's Regenerar, the date, the groups.
-  const shown = hasRows && isConfigured ? cached : null
+  // The AI is on and the mode has rows: the states below the band apply.
+  const canAnalyse = hasRows && isConfigured
+  const shown = canAnalyse ? cached : null
 
   const groups = useMemo(
     () => groupAndSortInsights(cached?.result.insights ?? []),
@@ -317,18 +319,20 @@ export function Insights({
           {shown && (
             <>
               {' · generado el '}
-              {new Date(shown.generatedAt).toLocaleString('es-UY', {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
+              <span className="whitespace-nowrap">
+                {new Date(shown.generatedAt).toLocaleString('es-UY', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </span>
             </>
           )}
         </p>
       )}
 
-      {hasRows && isConfigured && !lookedUp && <InsightsBodySkeleton />}
+      {canAnalyse && !lookedUp && <InsightsBodySkeleton />}
 
-      {hasRows && isConfigured && input && lookedUp && (
+      {canAnalyse && input && lookedUp && (
         <InsightsStats
           input={input}
           findings={
@@ -386,7 +390,7 @@ export function Insights({
         </EmptyPanel>
       )}
 
-      {hasRows && isConfigured && lookedUp && !cached && (
+      {canAnalyse && lookedUp && !cached && (
         <EmptyPanel
           icon={Sparkles}
           title={

@@ -215,6 +215,7 @@ describe('Insights', () => {
     await waitFor(() =>
       expect(screen.getByText(/desactualizados/)).toBeInTheDocument()
     )
+    expect(screen.queryByText(/transacciones/)).not.toBeInTheDocument()
     // A month can become complete on the 1st with no transaction changed.
     expect(
       screen.getByText(
@@ -489,7 +490,7 @@ describe('Insights', () => {
       renderInsights()
 
       expect(
-        await screen.findByText(/^Toda tu historia · generado el /)
+        await screen.findByText(/^Toda tu historia · generado el/)
       ).toBeInTheDocument()
       expect(screen.queryByText(/^Generado el/)).not.toBeInTheDocument()
     })
