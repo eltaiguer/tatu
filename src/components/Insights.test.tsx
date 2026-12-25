@@ -186,7 +186,7 @@ describe('Insights', () => {
       ).toBeInTheDocument()
     )
     expect(screen.getByText('¿Dónde se fue tu dinero?')).toBeInTheDocument()
-    expect(screen.getByText('Toda tu historia')).toBeInTheDocument()
+    expect(screen.getByText(/^Toda tu historia/)).toBeInTheDocument()
     expect(screen.getByText('US$ 100,00')).toBeInTheDocument()
     expect(screen.queryByText(/desactualizados/)).not.toBeInTheDocument()
   })
@@ -454,6 +454,51 @@ describe('Insights', () => {
       expect(within(rows[1]).getByText('Prioridad baja')).toBeInTheDocument()
       const trend = screen.getByRole('region', { name: /Tendencias/ })
       expect(within(trend).getByText('Prioridad media')).toBeInTheDocument()
+    })
+  })
+
+  describe('band and first line (#318)', () => {
+    it('puts the one Regenerar button in the band', async () => {
+      cacheInsights({ stale: false })
+      renderInsights()
+
+      const band = await screen.findByRole('banner')
+      const button = await within(band).findByRole('button', {
+        name: /regenerar/i,
+      })
+      expect(button).toBeEnabled()
+      expect(
+        screen.getAllByRole('button', { name: /regenerar/i })
+      ).toHaveLength(1)
+    })
+
+    it('keeps Generar insights in the first-run state, with no Regenerar', async () => {
+      renderInsights()
+
+      await screen.findByText('Generá tus primeros insights')
+      expect(
+        screen.queryByRole('button', { name: /regenerar/i })
+      ).not.toBeInTheDocument()
+      expect(
+        screen.getByRole('button', { name: 'Generar insights' })
+      ).toBeInTheDocument()
+    })
+
+    it('adds the generated date to the first line, and nothing separate', async () => {
+      cacheInsights({ stale: false })
+      renderInsights()
+
+      expect(
+        await screen.findByText(/^Toda tu historia · generado el /)
+      ).toBeInTheDocument()
+      expect(screen.queryByText(/^Generado el/)).not.toBeInTheDocument()
+    })
+
+    it('says only "Toda tu historia" while there is no result', async () => {
+      renderInsights()
+
+      await screen.findByText('Generá tus primeros insights')
+      expect(screen.getByText('Toda tu historia')).toBeInTheDocument()
     })
   })
 

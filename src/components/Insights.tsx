@@ -261,6 +261,21 @@ export function Insights({
       <PageHeader
         className="mb-0"
         title="Insights"
+        actions={
+          hasRows &&
+          isConfigured &&
+          cached && (
+            <Button
+              variant={cached.isStale ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => void handleGenerate()}
+              disabled={generating}
+            >
+              <RefreshCw size={14} />
+              {generating ? 'Regenerando…' : 'Regenerar'}
+            </Button>
+          )
+        }
         tabs={
           hasTransactions && (
             <PageTabs
@@ -287,6 +302,15 @@ export function Insights({
           {householdMode
             ? 'Solo los gastos del hogar · toda tu historia'
             : 'Toda tu historia'}
+          {hasRows && isConfigured && cached && (
+            <>
+              {' · generado el '}
+              {new Date(cached.generatedAt).toLocaleString('es-UY', {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              })}
+            </>
+          )}
         </p>
       )}
 
@@ -367,25 +391,6 @@ export function Insights({
 
       {hasRows && isConfigured && cached && (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-[10px]">
-            <p className="m-0 text-[12px] text-[var(--text-faint)]">
-              Generado el{' '}
-              {new Date(cached.generatedAt).toLocaleString('es-UY', {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
-            </p>
-            <Button
-              variant={cached.isStale ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => void handleGenerate()}
-              disabled={generating}
-            >
-              <RefreshCw size={14} />
-              {generating ? 'Regenerando…' : 'Regenerar'}
-            </Button>
-          </div>
-
           {cached.isStale && (
             <Card className="p-4 border-[var(--accent)] bg-[var(--accent-soft)]">
               <p className="m-0 text-[13px]">
