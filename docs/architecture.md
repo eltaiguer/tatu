@@ -44,8 +44,8 @@ own section.
 When the import finishes, the dialog stays open on a summary: per file its
 account, the period it covers and its row count (`fileRange` / `fileRows` of
 `StatementImportResult`: the whole file, whatever was new, "mar. 2025 – dic.
-2025 · 64 movimientos"), and the `ImportResult` counts (nuevas · a revisar ·
-duplicadas omitidas, plus corregidas when the import
+2025 · 64 movimientos"), and the `ImportResult` counts (nuevos · a revisar ·
+duplicados omitidos, plus corregidos when the import
 repaired descriptions; one entry per count in `summaryLines`). Several files
 get one section each, one heading and one set of buttons. A file with nothing
 new shows a neutral "No había movimientos nuevos" state instead of success,
@@ -211,7 +211,7 @@ Details that matter:
   - The import result and `completeImportRun` report new / duplicate /
     repaired counts. The import run has no column for repaired rows; they were
     not inserted, so they count in `duplicate_rows` (total = inserted +
-    duplicates). The import dialog's summary adds "N corregidas".
+    duplicates). The import dialog's summary adds "N corregidos".
 
   The import run's SHA-256 (`sha256Hex`) is a file checksum for the audit
   record, not part of the ID.

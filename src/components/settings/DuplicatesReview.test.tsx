@@ -126,12 +126,12 @@ describe('Configuración → Datos: Buscar posibles duplicados (#167)', () => {
     expect(dialog).toHaveTextContent('01/03/2026')
     expect(
       within(dialog).getByRole('checkbox', {
-        name: 'Eliminar la copia de COMPRA CON TARJETA DEBITO DISCO importada el 20/03/2026',
+        name: 'Eliminar la copia de COMPRA CON TARJETA DEBITO DISCO importado el 20/03/2026',
       })
     ).not.toBeChecked()
     expect(
       within(dialog).getByRole('checkbox', {
-        name: 'Eliminar la copia de COMPRA CON TARJETA DEBITO DISCO importada el 02/04/2026',
+        name: 'Eliminar la copia de COMPRA CON TARJETA DEBITO DISCO importado el 02/04/2026',
       })
     ).toBeChecked()
   })
@@ -142,16 +142,16 @@ describe('Configuración → Datos: Buscar posibles duplicados (#167)', () => {
     const dialog = openReview()
 
     expect(
-      within(dialog).getByText('Importadas más de una vez')
+      within(dialog).getByText('Importados más de una vez')
     ).toBeInTheDocument()
     expect(
       within(dialog).getByRole('checkbox', {
-        name: 'Eliminar la copia de COMPRA CON TARJETA DEBITO DISCO importada el 02/04/2026',
+        name: 'Eliminar la copia de COMPRA CON TARJETA DEBITO DISCO importado el 02/04/2026',
       })
     ).toBeChecked()
     expect(
       within(dialog).getByRole('checkbox', {
-        name: 'Eliminar la copia de COMPRA CON TARJETA DEBITO DISCO importada el 20/03/2026',
+        name: 'Eliminar la copia de COMPRA CON TARJETA DEBITO DISCO importado el 20/03/2026',
       })
     ).not.toBeChecked()
     expect(dialog).toHaveTextContent(
@@ -187,7 +187,7 @@ describe('Configuración → Datos: Buscar posibles duplicados (#167)', () => {
 
     fireEvent.click(
       within(dialog).getByRole('checkbox', {
-        name: 'Eliminar la copia de AMAZON importada el 02/04/2026',
+        name: 'Eliminar la copia de AMAZON importado el 02/04/2026',
       })
     )
 
@@ -256,7 +256,7 @@ describe('Configuración → Datos: Buscar posibles duplicados (#167)', () => {
     ).toBeInTheDocument()
     expect(
       within(dialog).getByRole('checkbox', {
-        name: 'Eliminar la copia de COMPRA CON TARJETA DEBITO DISCO importada el 20/03/2026',
+        name: 'Eliminar la copia de COMPRA CON TARJETA DEBITO DISCO importado el 20/03/2026',
       })
     ).toBeDisabled()
     within(dialog)

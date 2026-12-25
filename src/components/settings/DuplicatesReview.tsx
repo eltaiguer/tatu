@@ -190,7 +190,7 @@ export function DuplicatesReview({
             )}
             {scan && scan.flagged.length > 0 && (
               <GroupSection
-                title="Importadas más de una vez"
+                title="Importados más de una vez"
                 hint="El mismo movimiento aparece en archivos distintos que importaste. Marcamos todas las copias menos la más antigua."
                 groups={scan.flagged}
                 selected={selected}
@@ -317,8 +317,8 @@ function GroupSection({
               <ul className="m-0 flex list-none flex-col gap-[6px] p-0">
                 {group.rows.map((tx) => {
                   const imported = tx.createdAt
-                    ? `importada el ${formatLocalDate(tx.createdAt)}`
-                    : 'importada recién'
+                    ? `importado el ${formatLocalDate(tx.createdAt)}`
+                    : 'importado recién'
                   const id = `dup-${tx.id}`
                   return (
                     <li key={tx.id} className="flex items-center gap-[10px]">

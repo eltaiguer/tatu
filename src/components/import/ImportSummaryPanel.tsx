@@ -40,8 +40,8 @@ function summaryLines(
   const lines = [
     {
       count: summary.added,
-      one: 'nueva',
-      many: 'nuevas',
+      one: 'nuevo',
+      many: 'nuevos',
       hint: undefined,
       actionable: false,
       quiet: false,
@@ -62,8 +62,8 @@ function summaryLines(
       : []),
     {
       count: summary.duplicates,
-      one: 'duplicada omitida',
-      many: 'duplicadas omitidas',
+      one: 'duplicado omitido',
+      many: 'duplicados omitidos',
       hint: undefined,
       actionable: false,
       quiet: true,
@@ -73,8 +73,8 @@ function summaryLines(
       ? [
           {
             count: summary.repaired,
-            one: 'corregida',
-            many: 'corregidas',
+            one: 'corregido',
+            many: 'corregidos',
             hint: undefined,
             actionable: false,
             quiet: false,

@@ -160,7 +160,7 @@ const paragraph = (text: string) => (_: string, el: Element | null) =>
 const periodLine = (text: string) => (_: string, el: Element | null) =>
   el?.tagName === 'P' && el.textContent === text
 
-// A line of the import summary, e.g. "2 nuevas" (count and label are
+// A line of the import summary, e.g. "2 nuevos" (count and label are
 // separate elements).
 const isSummaryLine = (text: string) => (_: string, el: Element | null) =>
   el?.tagName === 'LI' && el.textContent === text
@@ -628,8 +628,8 @@ describe('ImportCSV', () => {
     expect(
       await screen.findByText('Importación completada')
     ).toBeInTheDocument()
-    expect(summaryLine('1 nueva')).toBeInTheDocument()
-    expect(summaryLine('2 duplicadas omitidas')).toBeInTheDocument()
+    expect(summaryLine('1 nuevo')).toBeInTheDocument()
+    expect(summaryLine('2 duplicados omitidos')).toBeInTheDocument()
     expect(importer).toHaveBeenCalledTimes(1)
     // Navigating is the user's choice ("Ver movimientos"), never automatic.
     expect(onViewTransactions).not.toHaveBeenCalled()
@@ -653,8 +653,8 @@ describe('ImportCSV', () => {
     expect(
       await screen.findByText('Importación completada')
     ).toBeInTheDocument()
-    expect(summaryLine('2 nuevas')).toBeInTheDocument()
-    expect(summaryLine('1 duplicada omitida')).toBeInTheDocument()
+    expect(summaryLine('2 nuevos')).toBeInTheDocument()
+    expect(summaryLine('1 duplicado omitido')).toBeInTheDocument()
 
     // ... but the user is told the AI step did not run, and why.
     await waitFor(() => expect(toastMock.warning).toHaveBeenCalledTimes(1))
@@ -690,8 +690,8 @@ describe('ImportCSV', () => {
     expect(
       screen.getByText('Se corrigieron 2 descripciones.')
     ).toBeInTheDocument()
-    expect(summaryLine('2 corregidas')).toBeInTheDocument()
-    expect(summaryLine('1 duplicada omitida')).toBeInTheDocument()
+    expect(summaryLine('2 corregidos')).toBeInTheDocument()
+    expect(summaryLine('1 duplicado omitido')).toBeInTheDocument()
     expect(toastMock.success).not.toHaveBeenCalled()
   })
 
@@ -711,7 +711,7 @@ describe('ImportCSV', () => {
     expect(
       await screen.findByRole('heading', { name: 'Importación completada' })
     ).toBeInTheDocument()
-    expect(summaryLine('1 corregida')).toBeInTheDocument()
+    expect(summaryLine('1 corregido')).toBeInTheDocument()
     expect(screen.queryByText(/Se corrigi/)).not.toBeInTheDocument()
   })
 
@@ -849,9 +849,9 @@ describe('ImportCSV', () => {
       })
       expect(heading).toHaveFocus()
       expect(summaryLines()).toEqual([
-        '2 nuevas',
+        '2 nuevos',
         '0 a revisar · sin categoría o con poca seguridad',
-        '1 duplicada omitida',
+        '1 duplicado omitido',
       ])
       expect(onViewTransactions).not.toHaveBeenCalled()
       // The dialog reports the counts; a toast saying the same is noise.
@@ -909,7 +909,7 @@ describe('ImportCSV', () => {
       expect(
         screen.queryByText('Importación completada')
       ).not.toBeInTheDocument()
-      expect(summaryLines()).toEqual(['0 nuevas', '2 duplicadas omitidas'])
+      expect(summaryLines()).toEqual(['0 nuevos', '2 duplicados omitidos'])
 
       // Still lets the user look at the file's month.
       await user.click(screen.getByRole('button', { name: 'Ver movimientos' }))
@@ -1870,7 +1870,7 @@ describe('ImportCSV', () => {
         .getAllByRole('listitem')
         .map((item) => item.textContent)
       expect(lines).toEqual([
-        '1 nueva',
+        '1 nuevo',
         '0 a revisar · sin categoría o con poca seguridad',
       ])
       unmount()
@@ -1880,9 +1880,9 @@ describe('ImportCSV', () => {
       pickMany(['card.csv'])
       await screen.findByRole('heading', { name: 'Importación completada' })
       expect(summaryLines()).toEqual([
-        '1 nueva',
+        '1 nuevo',
         '0 a revisar · sin categoría o con poca seguridad',
-        '0 duplicadas omitidas',
+        '0 duplicados omitidos',
       ])
     })
 
@@ -1954,7 +1954,7 @@ describe('ImportCSV', () => {
       expect(
         await screen.findByRole('heading', { name: 'Importación completada' })
       ).toBeInTheDocument()
-      expect(summaryLine('13 nuevas')).toBeInTheDocument()
+      expect(summaryLine('13 nuevos')).toBeInTheDocument()
       expect(screen.getAllByText('Cuenta $U')).toHaveLength(2)
       expect(repo.rows()).toHaveLength(13)
 

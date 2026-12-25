@@ -240,7 +240,7 @@ describe('App', () => {
     ).toHaveFocus()
     expect(
       screen.getByRole('list', { name: 'Resumen de la importación' })
-    ).toHaveTextContent('4 nuevas')
+    ).toHaveTextContent('4 nuevos')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(currentUrl()).toBe('/')
 
