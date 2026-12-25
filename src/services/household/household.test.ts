@@ -16,6 +16,7 @@ import {
   rowsReachedByMerchantKey,
   rowsSharingMerchantRule,
   rowHouseholdView,
+  sumHouseholdParts,
 } from './household'
 import type { Transaction } from '../../models'
 import { replaceCustomCategories } from '../categories/category-store'
@@ -454,6 +455,57 @@ describe('householdExpenses', () => {
       const status = rowHouseholdView(tx, NONE)?.status
       expect(household.includes(tx)).toBe(status === 'household')
     }
+  })
+})
+
+describe('sumHouseholdParts', () => {
+  const rows = [
+    expense({ id: 'g', amount: 4000 }),
+    expense({ id: 'usd', amount: 50, currency: 'USD', household: true }),
+    expense({ id: 'r', amount: 999, category: Category.Restaurants }),
+    expense({ id: 'u', amount: 40, category: Category.Uncategorized }),
+    expense({
+      id: 'in',
+      amount: 9000,
+      type: 'credit',
+      category: Category.Income,
+    }),
+    expense({ id: 'mv', amount: 777, category: Category.InternalTransfer }),
+  ]
+
+  it('splits the counted expense into Hogar and the rest, in the home currency', () => {
+    // Hogar: 4000 / 40 + 50 = 150. Personal: 999 / 40 + 40 / 40 = 25,975.
+    const parts = sumHouseholdParts(rows, NONE, 'USD', 40)
+    expect(parts.hogar).toBeCloseTo(150)
+    expect(parts.personal).toBeCloseTo(25.975)
+  })
+
+  it('leaves income and ignored rows out of both parts', () => {
+    const parts = sumHouseholdParts([rows[4], rows[5]], NONE, 'UYU', 40)
+    expect(parts).toEqual({ hogar: 0, personal: 0 })
+  })
+
+  it('follows a merchant rule and a category default like the filter', () => {
+    const rules = householdRulesOf({
+      categories: [[Category.Restaurants, true]],
+    })
+    const parts = sumHouseholdParts(rows, rules, 'UYU', 40)
+    expect(parts.hogar).toBeCloseTo(4000 + 50 * 40 + 999)
+    expect(parts.personal).toBeCloseTo(40)
+  })
+
+  it('counts split parts and never the parent', () => {
+    const parent = expense({ id: 'p', amount: 300, isSplitParent: true })
+    const part = expense({ id: 'p1', amount: 100, splitParentId: 'p' })
+    const other = expense({
+      id: 'p2',
+      amount: 200,
+      splitParentId: 'p',
+      category: Category.Restaurants,
+    })
+    const parts = sumHouseholdParts([parent, part, other], NONE, 'UYU', 40)
+    expect(parts.hogar + parts.personal).toBeCloseTo(300)
+    expect(parts.hogar).toBeCloseTo(100)
   })
 })
 

@@ -414,7 +414,7 @@ describe('bulk Hogar menu (#251)', () => {
     expect(repo.row('Sueldo')?.household ?? null).toBeNull()
     expect(
       await screen.findByText(
-        'Hogar: Sí en 3 transacciones, 1 no cuenta como gasto, sin cambios'
+        'Hogar: Sí en 3 movimientos, 1 no cuenta como gasto, sin cambios'
       )
     ).toBeInTheDocument()
     // The selection is cleared like after the other bulk actions.
@@ -432,7 +432,7 @@ describe('bulk Hogar menu (#251)', () => {
     expect(repo.row('Devoto')?.household).toBe(false)
     expect(repo.row('Luz')?.household).toBe(false)
     expect(
-      await screen.findByText('Hogar: No en 2 transacciones')
+      await screen.findByText('Hogar: No en 2 movimientos')
     ).toBeInTheDocument()
   })
 
@@ -448,7 +448,7 @@ describe('bulk Hogar menu (#251)', () => {
     expect(repo.row('Cena')?.household ?? null).toBeNull()
     expect(repo.row('Devoto')?.household ?? null).toBeNull()
     expect(
-      await screen.findByText('Elección quitada en 2 transacciones')
+      await screen.findByText('Elección quitada en 2 movimientos')
     ).toBeInTheDocument()
   })
 
@@ -466,7 +466,7 @@ describe('bulk Hogar menu (#251)', () => {
     await choose('Según categoría')
 
     expect(
-      await screen.findByText('Elección quitada en 1 transacción')
+      await screen.findByText('Elección quitada en 1 movimiento')
     ).toBeInTheDocument()
     expect(screen.queryByText(/vuelve/)).toBeNull()
   })
@@ -481,7 +481,7 @@ describe('bulk Hogar menu (#251)', () => {
     await choose('Hogar: Sí')
 
     expect(
-      await screen.findByText('Hogar: Sí en 2 transacciones')
+      await screen.findByText('Hogar: Sí en 2 movimientos')
     ).toBeInTheDocument()
   })
 
@@ -496,7 +496,7 @@ describe('bulk Hogar menu (#251)', () => {
 
     expect(
       await screen.findByText(
-        'Elección quitada en 1 transacción, 1 no cuenta como gasto, sin cambios'
+        'Elección quitada en 1 movimiento, 1 no cuenta como gasto, sin cambios'
       )
     ).toBeInTheDocument()
   })
@@ -509,7 +509,7 @@ describe('bulk Hogar menu (#251)', () => {
 
     expect(
       await screen.findByText(
-        'Ninguna de las seleccionadas cuenta como gasto, sin cambios'
+        'Ninguno de los seleccionados cuenta como gasto, sin cambios'
       )
     ).toBeInTheDocument()
     expect(repo.row('Sueldo')).not.toHaveProperty('household')
@@ -564,7 +564,7 @@ describe('bulk Hogar menu (#251)', () => {
     await user.keyboard('{Enter}')
 
     expect(
-      await screen.findByText('Hogar: Sí en 1 transacción')
+      await screen.findByText('Hogar: Sí en 1 movimiento')
     ).toBeInTheDocument()
     expect(repo.row('Cena')?.household).toBe(true)
   })
@@ -764,7 +764,7 @@ describe('review round 1 of step 4 (#251)', () => {
 
     expect(
       await screen.findByText(
-        'Hogar: Sí en 1 transacción, 1 no cuenta como gasto, sin cambios'
+        'Hogar: Sí en 1 movimiento, 1 no cuenta como gasto, sin cambios'
       )
     ).toBeInTheDocument()
   })
@@ -782,7 +782,7 @@ describe('review round 1 of step 4 (#251)', () => {
 
     expect(
       await screen.findByText(
-        'Hogar: Sí en 1 transacción, 2 no cuentan como gasto, sin cambios'
+        'Hogar: Sí en 1 movimiento, 2 no cuentan como gasto, sin cambios'
       )
     ).toBeInTheDocument()
   })
@@ -1108,7 +1108,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     expect(on(D1) && on(D2) && on(D3)).toBe(true)
     expect(on('Tienda Inglesa')).toBe(false)
     expect(repo.householdRules.size).toBe(1)
-    expect(await screen.findByText('Se aplicó a 3 transacciones')).toBeVisible()
+    expect(await screen.findByText('Se aplicó a 3 movimientos')).toBeVisible()
   })
 
   it('a covered row opens checked on the rule; switching to No turns the whole merchant off', async () => {
@@ -1276,7 +1276,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
 
     expect(await screen.findByText(`Ya no se recuerda ${D1}`)).toBeVisible()
     expect(
-      screen.getByText('2 transacciones vuelven a su categoría')
+      screen.getByText('2 movimientos vuelven a su categoría')
     ).toBeVisible()
     await waitFor(() => expect(repo.householdRules.size).toBe(0))
     await act(async () => {
@@ -1424,7 +1424,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     await openEdit(D1)
 
     expect(
-      screen.getByText('Se aplica a 3 transacciones y a las que importes')
+      screen.getByText('Se aplica a 3 movimientos y a los que importes')
     ).toBeVisible()
     expect(
       screen.queryByRole('group', { name: 'Aplicar “gasto del hogar” a' })
@@ -1507,7 +1507,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     expect(repo.row(D2)?.category).toBe('groceries')
     expect(
       await screen.findByText(
-        'Cambios aplicados a 3 transacciones · Hogar: Sí en 3'
+        'Cambios aplicados a 3 movimientos · Hogar: Sí en 3'
       )
     ).toBeVisible()
   })
@@ -1604,7 +1604,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
     expect(repo.householdRules.size).toBe(1)
     expect(
       await screen.findByText(
-        'Se aplicó a 2 transacciones',
+        'Se aplicó a 2 movimientos',
         {},
         { timeout: 5000 }
       )

@@ -99,11 +99,13 @@ function App({ auth, createRepository }: AppProps) {
   const currentView = viewFromPath(location.pathname)
   // The review mode (`?modo=revisar`) has its own band: its loading shape
   // draws no Gastos tabs.
-  const inReviewMode =
-    currentView === 'transactions' &&
-    parseFilterParams(location.search).reviewMode
+  const movimientosFilters =
+    currentView === 'transactions' ? parseFilterParams(location.search) : null
+  const inReviewMode = movimientosFilters?.reviewMode ?? false
   // Resumen's loading shape follows the URL's scale (Mes has one tile fewer).
   const resumenScale = resumenPeriodFromSearch(location.search)?.scale ?? 'year'
+  // So is Movimientos' strip: one tile under the Hogar / Personal filter.
+  const householdFilter = (movimientosFilters?.household ?? 'all') !== 'all'
   const [importOpen, setImportOpen] = useState(false)
   // The summary closed into the review mode: its card owns focus, not the
   // opener the dialog would return it to (#305).
@@ -501,6 +503,7 @@ function App({ auth, createRepository }: AppProps) {
               view={currentView}
               reviewMode={inReviewMode}
               resumenScale={resumenScale}
+              householdFilter={householdFilter}
             />
           ) : syncStatus === 'error' ? (
             <div className="pt-6">
@@ -517,6 +520,7 @@ function App({ auth, createRepository }: AppProps) {
                     view={currentView}
                     reviewMode={inReviewMode}
                     resumenScale={resumenScale}
+                    householdFilter={householdFilter}
                   />
                 }
               >

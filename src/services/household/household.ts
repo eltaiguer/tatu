@@ -16,7 +16,8 @@ import {
 import { listMerchantHouseholdRules } from './household-rules-store'
 import { merchantOverrideKey } from '../categorizer/category-overrides'
 import { isCountedExpense } from '../spending/spending-rules'
-import type { Transaction } from '../../models'
+import type { Currency, Transaction } from '../../models'
+import { convert } from '../currency/convert'
 
 // THE answer to "is this a household expense?" (Hogar sí / no). Every
 // surface (the row toggle, the Hogar filter, the Resumen mode) calls
@@ -359,4 +360,31 @@ let cached: {
 
 function statusOf(household: boolean): HouseholdResolution['status'] {
   return household ? 'household' : 'not_household'
+}
+
+/**
+ * The counted expense of `rows`, in the home currency, split into the
+ * household part and the rest: the partition of `buildSpendOverview`
+ * (Resumen's Hogar and Personal) over any list of rows. Household status
+ * comes from `rowHouseholdView`, so it agrees with `householdExpenses` and
+ * the row toggle. The order of summing is the rows' own, not Resumen's
+ * month > category > part grouping, so a half-cent total can round a cent
+ * apart from Resumen's (a logged follow-up: sum money in cents).
+ */
+export function sumHouseholdParts(
+  rows: readonly Transaction[],
+  householdRules: HouseholdRules,
+  homeCurrency: Currency,
+  fxRate: number
+): { hogar: number; personal: number } {
+  let hogar = 0
+  let personal = 0
+  for (const tx of rows) {
+    const status = rowHouseholdView(tx, householdRules)?.status
+    if (status === undefined) continue // not a counted expense
+    const value = convert(tx.amount, tx.currency, homeCurrency, fxRate)
+    if (status === 'household') hogar += value
+    else personal += value
+  }
+  return { hogar, personal }
 }

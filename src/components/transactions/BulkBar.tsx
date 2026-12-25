@@ -75,7 +75,7 @@ export function BulkBar({
             aria-live="polite"
             className="text-[14px] font-semibold whitespace-nowrap"
           >
-            {count} seleccionada{count !== 1 ? 's' : ''}
+            {count} seleccionado{count !== 1 ? 's' : ''}
           </span>
 
           {count < total && (
@@ -84,7 +84,7 @@ export function BulkBar({
               disabled={isBusy}
               className="cursor-pointer border-none bg-transparent bg-none p-0 text-[13px] whitespace-nowrap text-[var(--brand)]"
             >
-              Seleccionar las {total} transacciones
+              Seleccionar los {total} movimientos
             </button>
           )}
         </div>

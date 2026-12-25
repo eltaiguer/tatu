@@ -3,6 +3,8 @@ import { ArrowUpDown, Search } from 'lucide-react'
 import { Button } from './ui/button'
 import { EmptyState } from './EmptyState'
 import { Card } from './ui/card'
+import { PANEL_SURFACE_CLASS } from './ui/panel'
+import { cn } from './ui/utils'
 import { Checkbox } from './ui/checkbox'
 import type { Transaction } from '../models'
 import type { SortField, SortDirection } from '../hooks/useTransactionFiltering'
@@ -78,9 +80,10 @@ export function TransactionTable({
     <Card
       role="region"
       aria-label="Movimientos"
-      // No overflow-hidden here: the filter dropdowns in the header must
-      // overlay the rows. Only the body below clips to the card's corners.
-      className="gap-0"
+      // The panel's look, but no overflow-hidden here: the filter dropdowns
+      // in the header must overlay the rows. Only the body below clips to
+      // the card's corners.
+      className={cn('gap-0', PANEL_SURFACE_CLASS)}
     >
       {filters}
       {/* Toolbar row: selection count + hidden-transfers hint */}
@@ -91,7 +94,7 @@ export function TransactionTable({
           aria-live="polite"
         >
           {selectionCount > 0
-            ? `${selectionCount} de ${totalCount} seleccionada${selectionCount !== 1 ? 's' : ''}`
+            ? `${selectionCount} de ${totalCount} seleccionado${selectionCount !== 1 ? 's' : ''}`
             : `${totalCount} movimiento${totalCount !== 1 ? 's' : ''} en la vista`}
         </span>
         {!showIgnored && ignoredCount > 0 && (
@@ -105,15 +108,18 @@ export function TransactionTable({
         )}
       </div>
 
-      <div className="overflow-hidden rounded-b-xl">
+      <div className="overflow-hidden rounded-b-[var(--radius-md)]">
         {/* Desktop table */}
-        <div className="hidden md:block overflow-x-auto">
+        {/* `relative`: the rows' absolutely positioned sr-only hints need this
+            scroller as their containing block, or they escape its clip and the
+            whole document scrolls sideways. */}
+        <div className="relative hidden md:block overflow-x-auto">
           <table className="w-full">
             <thead className="bg-muted/50 border-b border-border">
               <tr>
                 <th className="px-3.5 py-3 w-10">
                   <Checkbox
-                    aria-label="Seleccionar todas"
+                    aria-label="Seleccionar todos"
                     checked={
                       allPageSelected
                         ? true
@@ -254,7 +260,7 @@ export function TransactionTable({
           {paginatedTransactions.length > 0 && (
             <div className="p-4 flex items-center gap-3 bg-muted/30">
               <Checkbox
-                aria-label="Seleccionar todas"
+                aria-label="Seleccionar todos"
                 checked={
                   allPageSelected
                     ? true
@@ -268,7 +274,7 @@ export function TransactionTable({
                 disabled={isBusy}
               />
               <span className="text-sm text-muted-foreground">
-                Seleccionar todas
+                Seleccionar todos
               </span>
             </div>
           )}

@@ -163,7 +163,7 @@ export function useHouseholdWrites({
       toast.success(
         others === 1
           ? 'Se aplicó a la otra similar'
-          : `Se aplicó a ${others} transacciones`
+          : `Se aplicó a ${others} movimientos`
       )
     } catch (error) {
       const held = rowChoice(id)
@@ -309,7 +309,7 @@ export function useHouseholdWrites({
           saved: true,
           message:
             applied > 1
-              ? `Se aplicó a ${applied} transacciones`
+              ? `Se aplicó a ${applied} movimientos`
               : 'Cambios guardados',
         }
       }
@@ -344,7 +344,7 @@ export function useHouseholdWrites({
           duration: 8000,
           description:
             reached > 0
-              ? `${reached === 1 ? '1 transacción vuelve' : `${reached} transacciones vuelven`} a su categoría`
+              ? `${reached === 1 ? '1 movimiento vuelve' : `${reached} movimientos vuelven`} a su categoría`
               : undefined,
           action: {
             label: 'Deshacer',

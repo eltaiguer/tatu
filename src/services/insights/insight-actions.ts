@@ -160,7 +160,7 @@ function drillFor(
     }
   }
   if (base.category || base.merchant) {
-    return { label: 'Ver transacciones →', filter: base }
+    return { label: 'Ver movimientos →', filter: base }
   }
   return null
 }

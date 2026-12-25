@@ -42,10 +42,10 @@ export function BulkTagsDialog({
         <DialogHeader>
           <DialogTitle>
             Etiquetas para {selectionCount}{' '}
-            {selectionCount === 1 ? 'transacción' : 'transacciones'}
+            {selectionCount === 1 ? 'movimiento' : 'movimientos'}
           </DialogTitle>
           <DialogDescription>
-            Se agregan a las seleccionadas; las que ya la tienen no cambian.
+            Se agregan a los seleccionados; los que ya la tienen no cambian.
           </DialogDescription>
         </DialogHeader>
         <BulkTagsForm

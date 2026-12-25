@@ -58,7 +58,7 @@ a later file completes should stop counting. When at least one new row needs
 review, "Revisar N movimientos" opens the review mode (`?revisar=si&modo=revisar`, #305) over the
 files' dates (`reviewLink`: the account too when every file shares one; N is
 what that link lists, so it can exceed the per-file lines by older rows in the
-same dates). Nothing navigates on its own: "Ver transacciones" closes the dialog and opens
+same dates). Nothing navigates on its own: "Ver movimientos" closes the dialog and opens
 Movimientos on the month of the newest new row (the file's newest when
 nothing was new; `newestDataMonth` in `src/utils/date-utils.ts`; the newest
 among several files), through the same `navigateToTransactions` link Resumen

@@ -65,7 +65,7 @@ export function TransactionsHeader({
           </>
         }
       />
-      <p className="m-0 text-body text-muted-foreground">
+      <p className="text-body text-muted-foreground">
         {rows.length} movimiento{rows.length !== 1 ? 's' : ''}
         {filtered ? ' · filtrado' : ''} · {getPeriodLabel(period)}
       </p>
@@ -74,7 +74,7 @@ export function TransactionsHeader({
           type="button"
           onClick={onClearMerchant}
           aria-label={`Quitar filtro de comercio ${merchantLabel}`}
-          className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-xs"
+          className="-mt-2 flex w-fit items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-xs"
         >
           Comercio: <strong>{merchantLabel}</strong>
           <X size={12} aria-hidden />

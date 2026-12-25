@@ -97,3 +97,47 @@ describe('ViewSkeleton overview body', () => {
     expect(columns()).toBe(5)
   })
 })
+
+// Movimientos loads as the panels it becomes: the strip, then the table.
+describe('ViewSkeleton transactions body', () => {
+  const tiles = () => screen.getAllByTestId('stat-tile-skeleton').length
+
+  it('draws the strip before the table, five tiles', () => {
+    render(<ViewSkeleton view="transactions" />)
+    const shapes = screen
+      .getAllByTestId(/^(stat-strip|table)-skeleton$/)
+      .map((el) => el.dataset.testid)
+    expect(shapes).toEqual(['stat-strip-skeleton', 'table-skeleton'])
+    expect(tiles()).toBe(5)
+  })
+
+  it('draws one tile, spanning the strip, under the Hogar filter', () => {
+    render(<ViewSkeleton view="transactions" householdFilter />)
+    expect(tiles()).toBe(1)
+    const tile = screen.getByTestId('stat-tile-skeleton')
+    expect(tile.parentElement!.style.getPropertyValue('--stat-columns')).toBe(
+      '1'
+    )
+    expect(tile.className).toMatch(/col-span-full/)
+  })
+
+  it('gives only the first tile lines under its figure, as the loaded strip does', () => {
+    render(<ViewSkeleton view="transactions" />)
+    const subs = screen
+      .getAllByTestId('stat-tile-skeleton')
+      .map((tile) => tile.querySelector('[data-testid=stat-sub-skeleton]'))
+    expect(subs.map((sub) => sub?.children.length ?? 0)).toEqual([
+      4, 0, 0, 0, 0,
+    ])
+  })
+
+  it('gives the one Hogar tile three', () => {
+    render(<ViewSkeleton view="transactions" householdFilter />)
+    expect(screen.getByTestId('stat-sub-skeleton').children.length).toBe(3)
+  })
+
+  it('has no strip in the review mode', () => {
+    render(<ViewSkeleton view="transactions" reviewMode />)
+    expect(screen.queryByTestId('stat-strip-skeleton')).toBeNull()
+  })
+})

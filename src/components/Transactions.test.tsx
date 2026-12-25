@@ -156,12 +156,14 @@ describe('Transactions', () => {
       />
     )
 
-    const totals = screen.getByRole('group', { name: 'Totales del período' })
+    const totals = screen.getByRole('region', { name: 'Totales del período' })
     expect(
       within(totals)
-        .getAllByText(/^(Ingresos|Gastos|Balance|Transferencias)$/)
+        .getAllByText(
+          /^(Ingresos|Gastos|Hogar|Personal|Balance|Transferencias)$/
+        )
         .map((el) => el.textContent)
-    ).toEqual(['Ingresos', 'Gastos', 'Balance'])
+    ).toEqual(['Gastos', 'Hogar', 'Personal', 'Ingresos', 'Balance'])
     // The toolbar says rows are hidden without opening anything.
     expect(screen.getByText('1 movimiento oculto')).toBeInTheDocument()
     const panel = await openFilters()
@@ -202,7 +204,7 @@ describe('Transactions', () => {
       },
     ]
     const strip = () =>
-      screen.getByRole('group', { name: 'Totales del período' })
+      screen.getByRole('region', { name: 'Totales del período' })
     const view = (household: 'all' | 'household') =>
       render(
         <Transactions
@@ -228,13 +230,13 @@ describe('Transactions', () => {
       }
     })
 
-    it('keeps the three tiles without the filter', () => {
+    it('keeps the five tiles without the filter', () => {
       view('all')
       expect(
         within(strip())
-          .getAllByText(/^(Ingresos|Gastos|Balance)$/)
+          .getAllByText(/^(Ingresos|Gastos|Hogar|Personal|Balance)$/)
           .map((el) => el.textContent)
-      ).toEqual(['Ingresos', 'Gastos', 'Balance'])
+      ).toEqual(['Gastos', 'Hogar', 'Personal', 'Ingresos', 'Balance'])
     })
   })
 
@@ -537,7 +539,7 @@ describe('Transactions', () => {
       })[0]
     )
 
-    expect(screen.getAllByText('1 seleccionada').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('1 seleccionado').length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByRole('button', { name: 'Categorizar' }))
     fireEvent.click(screen.getByRole('button', { name: /Volver a sugerir/ }))
@@ -547,7 +549,7 @@ describe('Transactions', () => {
     resolveAutoCategorize?.()
 
     await waitFor(() =>
-      expect(screen.queryByText(/seleccionada/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/seleccionado/)).not.toBeInTheDocument()
     )
   })
 
@@ -565,11 +567,11 @@ describe('Transactions', () => {
     render(<Transactions transactions={manyTransactions()} />)
 
     const headerCheckboxes = screen.getAllByRole('checkbox', {
-      name: 'Seleccionar todas',
+      name: 'Seleccionar todos',
     })
     fireEvent.click(headerCheckboxes[0])
 
-    expect(screen.getAllByText(`${P} seleccionadas`).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(`${P} seleccionados`).length).toBeGreaterThan(0)
     expect(
       screen.getAllByRole('checkbox', {
         name: `Seleccionar merchant ${N - 1}`,
@@ -586,13 +588,13 @@ describe('Transactions', () => {
     render(<Transactions transactions={transactions} />)
 
     const headerCheckboxes = screen.getAllByRole('checkbox', {
-      name: 'Seleccionar todas',
+      name: 'Seleccionar todos',
     })
     fireEvent.click(headerCheckboxes[0])
-    expect(screen.getAllByText('2 seleccionadas').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('2 seleccionados').length).toBeGreaterThan(0)
 
     fireEvent.click(headerCheckboxes[0])
-    expect(screen.queryByText(/seleccionada/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/seleccionado/)).not.toBeInTheDocument()
   })
 
   it('unchecking page header only deselects current page — other pages remain selected', () => {
@@ -601,11 +603,11 @@ describe('Transactions', () => {
 
     // Select all N via header + "select all" link
     const headerCheckboxes = screen.getAllByRole('checkbox', {
-      name: 'Seleccionar todas',
+      name: 'Seleccionar todos',
     })
     fireEvent.click(headerCheckboxes[0])
-    fireEvent.click(screen.getByText(`Seleccionar las ${N} transacciones`))
-    expect(screen.getAllByText(`${N} seleccionadas`).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByText(`Seleccionar los ${N} movimientos`))
+    expect(screen.getAllByText(`${N} seleccionados`).length).toBeGreaterThan(0)
 
     // Navigate to page 2, then back to page 1 — all page-1 items remain checked
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
@@ -613,27 +615,27 @@ describe('Transactions', () => {
 
     // Uncheck header on page 1 — should only deselect the P page-1 items
     const page1HeaderCheckboxes = screen.getAllByRole('checkbox', {
-      name: 'Seleccionar todas',
+      name: 'Seleccionar todos',
     })
     fireEvent.click(page1HeaderCheckboxes[0])
 
     // 13 page-2 selections remain (not 0, which the old bug would have caused)
-    expect(screen.getAllByText('13 seleccionadas').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('13 seleccionados').length).toBeGreaterThan(0)
   })
 
   it('shows select-all link after selecting full page on multi-page results', () => {
     render(<Transactions transactions={manyTransactions()} />)
 
     const headerCheckboxes = screen.getAllByRole('checkbox', {
-      name: 'Seleccionar todas',
+      name: 'Seleccionar todos',
     })
     fireEvent.click(headerCheckboxes[0])
 
-    expect(screen.getAllByText(`${P} seleccionadas`).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(`${P} seleccionados`).length).toBeGreaterThan(0)
 
-    fireEvent.click(screen.getByText(`Seleccionar las ${N} transacciones`))
+    fireEvent.click(screen.getByText(`Seleccionar los ${N} movimientos`))
 
-    expect(screen.getAllByText(`${N} seleccionadas`).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(`${N} seleccionados`).length).toBeGreaterThan(0)
   })
 
   it('triggers transaction update from modal edit', async () => {
@@ -826,7 +828,7 @@ describe('Transactions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
     expect(
-      await screen.findByText('Cambios aplicados a 13 transacciones')
+      await screen.findByText('Cambios aplicados a 13 movimientos')
     ).toBeTruthy()
   })
 
@@ -849,7 +851,7 @@ describe('Transactions', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^Editar/ })[0])
 
     expect(
-      screen.getByLabelText(/se aplica a 3 transacciones/)
+      screen.getByLabelText(/se aplica a 3 movimientos/)
     ).toBeInTheDocument()
   })
 
@@ -1017,12 +1019,12 @@ describe('Transactions', () => {
         allowIrreversible: false,
       })
     )
-    expect(await screen.findByText('1 transacción eliminada')).toBeTruthy()
+    expect(await screen.findByText('1 movimiento eliminado')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
 
     expect(onRestoreTransactions).toHaveBeenCalledWith([tx])
-    expect(await screen.findByText('1 transacción restaurada')).toBeTruthy()
+    expect(await screen.findByText('1 movimiento restaurado')).toBeTruthy()
   })
 
   it('asks for confirmation only when the delete cannot be undone', async () => {
@@ -1064,7 +1066,7 @@ describe('Transactions', () => {
         allowIrreversible: true,
       })
     )
-    expect(await screen.findByText('1 transacción eliminada')).toBeTruthy()
+    expect(await screen.findByText('1 movimiento eliminado')).toBeTruthy()
     expect(
       screen.queryByRole('button', { name: 'Deshacer' })
     ).not.toBeInTheDocument()
@@ -1188,7 +1190,7 @@ describe('Transactions', () => {
         allowIrreversible: false,
       })
     )
-    expect(await screen.findByText('2 transacciones eliminadas')).toBeTruthy()
+    expect(await screen.findByText('2 movimientos eliminados')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
     expect(onRestoreTransactions).toHaveBeenCalledWith([a, b])
   })
@@ -1258,7 +1260,7 @@ describe('Transactions', () => {
     expect(
       await screen.findByText('Se eliminaron 1 de 2 — reintentar')
     ).toBeTruthy()
-    expect(await screen.findByText('1 transacción eliminada')).toBeTruthy()
+    expect(await screen.findByText('1 movimiento eliminado')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
     expect(onRestoreTransactions).toHaveBeenCalledWith([a])
   })
@@ -1290,6 +1292,34 @@ describe('Transactions', () => {
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     )
     expect(onBulkDelete).toHaveBeenCalledTimes(1)
+  })
+
+  it('titles the irreversible bulk delete with the count in the plural', async () => {
+    const onBulkDelete = vi.fn().mockRejectedValue(new NeedsConfirmationError())
+
+    render(
+      <Transactions
+        transactions={[
+          makeTransaction(1, 'Merchant A'),
+          makeTransaction(2, 'Merchant B'),
+        ]}
+        onBulkDelete={onBulkDelete}
+        onRestoreTransactions={vi.fn()}
+      />
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('checkbox', { name: 'Seleccionar Merchant A' })[0]
+    )
+    fireEvent.click(
+      screen.getAllByRole('checkbox', { name: 'Seleccionar Merchant B' })[0]
+    )
+    fireEvent.click(screen.getByRole('button', { name: /^Eliminar$/ }))
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(
+      within(dialog).getByText('¿Eliminar 2 movimientos?')
+    ).toBeInTheDocument()
   })
 
   it('says what applied when a bulk tag step fails part-way', async () => {
@@ -1464,7 +1494,7 @@ describe('Transactions', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Eliminar$/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
 
-    expect(await screen.findByText('1 transacción eliminada')).toBeTruthy()
+    expect(await screen.findByText('1 movimiento eliminado')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
     expect(onRestoreTransactions).toHaveBeenCalledWith([b])
   })

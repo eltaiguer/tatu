@@ -208,7 +208,7 @@ describe('App', () => {
     await waitFor(() => expect(opener).toHaveFocus())
   })
 
-  it('keeps the import dialog open on a summary until the user picks "Ver transacciones" (#202)', async () => {
+  it('keeps the import dialog open on a summary until the user picks "Ver movimientos" (#202)', async () => {
     const user = userEvent.setup()
     renderApp()
     const opener = await screen.findByRole('button', {
@@ -230,7 +230,7 @@ describe('App', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(currentUrl()).toBe('/')
 
-    await user.click(screen.getByRole('button', { name: 'Ver transacciones' }))
+    await user.click(screen.getByRole('button', { name: 'Ver movimientos' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     // The imported month, through the same link Resumen's drill-throughs use.
@@ -342,12 +342,10 @@ describe('App', () => {
       )
     })
 
-    it('"Ver transacciones" lands on the new month', async () => {
+    it('"Ver movimientos" lands on the new month', async () => {
       const user = userEvent.setup()
       await importFromTransacciones(user)
-      await user.click(
-        screen.getByRole('button', { name: 'Ver transacciones' })
-      )
+      await user.click(screen.getByRole('button', { name: 'Ver movimientos' }))
 
       await waitFor(() =>
         expect(currentUrl()).toBe('/transacciones?periodo=2025-11')
@@ -478,7 +476,7 @@ describe('App', () => {
     ).toBeGreaterThan(0)
     expect(screen.getAllByText('Alimentación').length).toBeGreaterThan(0)
     expect(
-      await screen.findByText('1 transacción categorizada')
+      await screen.findByText('1 movimiento categorizado')
     ).toBeInTheDocument()
   })
 
@@ -886,7 +884,7 @@ describe('App', () => {
     expect(backend.repo().isDeleted('tx-1')).toBe(true)
     expect(backend.repo().isDeleted('tx-2')).toBe(true)
     expect(
-      await screen.findByText('2 transacciones eliminadas')
+      await screen.findByText('2 movimientos eliminados')
     ).toBeInTheDocument()
   })
 
@@ -977,7 +975,7 @@ describe('App', () => {
     // No checkboxes selected — the bulk selection toolbar should not be visible
     // (the toolbar is identified by its selection count status span)
     expect(
-      screen.queryByRole('status', { name: /seleccionada/i })
+      screen.queryByRole('status', { name: /seleccionado/i })
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /^Eliminar$/ })
@@ -1582,12 +1580,12 @@ describe('App', () => {
     )
     const option = within(
       screen.getByRole('group', { name: 'Aplicar nombre y categoría a' })
-    ).getByLabelText(/se aplica a 3 transacciones/)
+    ).getByLabelText(/se aplica a 3 movimientos/)
     fireEvent.click(option)
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
     expect(
-      await screen.findByText('Cambios aplicados a 3 transacciones')
+      await screen.findByText('Cambios aplicados a 3 movimientos')
     ).toBeInTheDocument()
   })
 
@@ -1718,7 +1716,7 @@ describe('App', () => {
       await screen.findByText('1 de 3')
       await user.click(screen.getByRole('button', { name: 'Salir' }))
 
-      const totals = await screen.findByRole('group', {
+      const totals = await screen.findByRole('region', {
         name: 'Totales del período',
       })
       expect(

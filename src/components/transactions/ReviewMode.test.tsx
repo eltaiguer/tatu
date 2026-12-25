@@ -5,7 +5,7 @@ import { useStore } from 'zustand'
 import userEvent from '@testing-library/user-event'
 import { Toaster, toast } from 'sonner'
 import { Transactions } from '../Transactions'
-import { Category, type Transaction } from '../../models'
+import { Category, type Currency, type Transaction } from '../../models'
 import {
   editTransaction,
   restoreCategories,
@@ -78,7 +78,7 @@ function Harness({
   homeCurrency,
 }: {
   initialFilters: UrlFilterState
-  homeCurrency: string
+  homeCurrency: Currency
 }) {
   const transactions = useStore(transactionStore, (s) => s.transactions)
   return (
@@ -100,7 +100,7 @@ function Harness({
 
 function seed(
   rows: Transaction[],
-  options: { filters?: Partial<UrlFilterState>; homeCurrency?: string } = {}
+  options: { filters?: Partial<UrlFilterState>; homeCurrency?: Currency } = {}
 ) {
   repo = createInMemoryRepository({ transactions: rows })
   transactionStore.getState().setTransactions(rows)
