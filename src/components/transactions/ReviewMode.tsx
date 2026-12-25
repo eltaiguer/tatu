@@ -263,11 +263,9 @@ export function ReviewMode({
         {current ? (
           <>
             <div className="border-b border-[var(--border)]">
-              <p
-                aria-live="polite"
-                className="m-0 px-6 py-4 text-sm text-muted-foreground"
-              >
-                <span className="font-mono tabular-nums">
+              <p className="m-0 px-6 py-4 text-sm text-muted-foreground">
+                {/* Only the progress is announced, not the fixed suffix. */}
+                <span aria-live="polite" className="tabular-nums">
                   {`${handled + 1} de ${queue.length}`}
                 </span>
                 {' · los más grandes primero'}
@@ -332,7 +330,7 @@ export function ReviewMode({
                 />
               </div>
               <p className="hidden text-xs text-muted-foreground md:block">
-                Enter elige · Esc sale
+                Enter elige · s salta · Esc sale
               </p>
             </div>
             <div
@@ -348,7 +346,7 @@ export function ReviewMode({
                 Salir
               </Button>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={skip}
                 aria-keyshortcuts="s"

@@ -129,15 +129,27 @@ const lastSearch = () => onFiltersChange.mock.lastCall?.[0]
 const heading = (name: string) => screen.getByRole('heading', { name })
 
 describe('ReviewMode', () => {
-  it('says in the card header how the rows come, beside the progress', () => {
+  it('says in the card header how the rows come, announcing only the progress', () => {
     seed(basicRows())
 
-    const header = screen.getByText('1 de 3').parentElement as HTMLElement
-    expect(header).toHaveTextContent('1 de 3 · los más grandes primero')
-    expect(header).toHaveAttribute('aria-live', 'polite')
+    const progress = screen.getByText('1 de 3')
+    expect(progress).toHaveAttribute('aria-live', 'polite')
+    expect(progress).not.toHaveClass('font-mono')
+    expect(progress.parentElement).toHaveTextContent(
+      '1 de 3 · los más grandes primero'
+    )
+    expect(progress).not.toHaveTextContent('grandes')
     expect(
       screen.queryByText('Uno por uno, el más grande primero')
     ).not.toBeInTheDocument()
+  })
+
+  it('names the s key in the hint line', () => {
+    seed(basicRows())
+
+    expect(
+      screen.getByText('Enter elige · s salta · Esc sale')
+    ).toBeInTheDocument()
   })
 
   it('has Salir left and Saltar right in the card footer, and only one Salir', () => {
@@ -152,6 +164,8 @@ describe('ReviewMode', () => {
     expect(
       salir.compareDocumentPosition(saltar) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
+    // The same weight: neither is the main action.
+    expect(salir.className).toBe(saltar.className)
     expect(salir).toHaveAttribute('aria-keyshortcuts', 'Escape')
     expect(saltar).toHaveAttribute('aria-keyshortcuts', 's')
   })
