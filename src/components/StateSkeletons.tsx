@@ -327,7 +327,7 @@ const RESUMEN_ACTIONS: [number, number][] = [
 // rules tab, none on Reglas del hogar.
 const CATEGORIAS_ACTIONS: Record<CategoriesTab, [number, number][]> = {
   categorias: [[156, 34]],
-  reglas: [[125, 34]],
+  reglas: [[128, 34]],
   hogar: [],
 }
 const MOVIMIENTOS_ACTIONS: [number, number][] = [
