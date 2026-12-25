@@ -852,7 +852,7 @@ all group the same rows. Never group by `description` or `getDisplayDescription`
   the field differs from that label; a name equal to the raw text or its clean
   label is the original (`isOriginalName`): under Todas it clears every similar
   row's name and the merchant-wide one, never stores a rename (the draft's
-  `nameTouched` is decided once, in the dialog; Solo esta on a row a live
+  `nameTouched` is decided once, in the dialog; Solo este on a row a live
   override names stores the typed text, or the override would keep showing). CSV/PDF export,
   `DuplicatesReview` and `SplitTransactionDialog` keep the raw text.
 - `npx vite-node scripts/merchant-groups.ts [paths…]` prints, for Santander

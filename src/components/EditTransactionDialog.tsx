@@ -53,7 +53,7 @@ export interface EditTransactionDraft {
   // What the name and category reach. The Hogar choice has no scope: its box
   // is the merchant rule.
   applyScope: ApplyScope
-  // The Hogar choice. It has no scope of its own: the "Recordar para todas las
+  // The Hogar choice. It has no scope of its own: the "Recordar para todos los
   // de …" checkbox makes it the merchant's rule.
   household: HouseholdWrite
 }

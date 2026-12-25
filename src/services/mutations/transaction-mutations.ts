@@ -697,7 +697,7 @@ export async function editTransaction(
   const category =
     edit.category === undefined ? undefined : edit.category?.trim() || null
   const tags = edit.tags
-  // Solo esta on a row a live description override names: the original name
+  // Solo este on a row a live description override names: the original name
   // typed there is stored as the row's own, or the override would keep
   // showing. Without an override it is "back to the original" (no own name).
   const keepsTypedName =

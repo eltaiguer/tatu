@@ -46,7 +46,7 @@ give:
    `si` / `no` for counted expenses. Categorizing such a row makes it follow
    its new category's default, as any row does.
 2. **The edit dialog's household scope is one checkbox**, "Recordar para
-   todas las de [comercio]", under the Sí / No group, replacing the
+   todos los de [comercio]", under the Sí / No group, replacing the
    "Aplicar “gasto del hogar” a" radio. Checked, it saves the merchant rule
    and applies it to every similar row (today's "Todos los similares").
    There is no future-only option for Hogar. The category radio ("Aplicar

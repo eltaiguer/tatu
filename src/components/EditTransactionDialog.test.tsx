@@ -723,7 +723,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
       )
 
       expect(
-        screen.getByText('Por ahora solo esta, y las que importes')
+        screen.getByText('Por ahora solo este, y los que importes')
       ).toBeInTheDocument()
     })
 
