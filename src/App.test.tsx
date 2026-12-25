@@ -181,10 +181,24 @@ describe('App', () => {
     )
 
     expect(
-      screen.getByRole('heading', { name: 'Importar transacciones' })
+      screen.getByRole('heading', { name: 'Importar extractos' })
     ).toBeInTheDocument()
     expect(
       screen.getByText('Arrastrá tus archivos CSV aquí')
+    ).toBeInTheDocument()
+  })
+
+  it('names the import dialog "Importar extractos", with its description in the header', async () => {
+    renderApp()
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Seleccionar archivo CSV' })
+    )
+
+    const dialog = screen.getByRole('dialog', { name: 'Importar extractos' })
+    expect(
+      within(dialog).getByText(
+        'CSV de Santander Uruguay: tarjeta, caja de ahorro en $U y en US$. Podés subir varios a la vez.'
+      )
     ).toBeInTheDocument()
   })
 
@@ -197,12 +211,12 @@ describe('App', () => {
 
     opener.focus()
     await user.keyboard('{Enter}')
-    await screen.findByRole('heading', { name: 'Importar transacciones' })
+    await screen.findByRole('heading', { name: 'Importar extractos' })
     await user.keyboard('{Escape}')
 
     await waitFor(() =>
       expect(
-        screen.queryByRole('heading', { name: 'Importar transacciones' })
+        screen.queryByRole('heading', { name: 'Importar extractos' })
       ).toBeNull()
     )
     await waitFor(() => expect(opener).toHaveFocus())
@@ -226,7 +240,7 @@ describe('App', () => {
     ).toHaveFocus()
     expect(
       screen.getByRole('list', { name: 'Resumen de la importación' })
-    ).toHaveTextContent('4 nuevas')
+    ).toHaveTextContent('4 nuevos')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(currentUrl()).toBe('/')
 
@@ -598,7 +612,7 @@ describe('App', () => {
     )
 
     expect(
-      screen.getByRole('heading', { name: 'Importar transacciones' })
+      screen.getByRole('heading', { name: 'Importar extractos' })
     ).toBeInTheDocument()
     expect(
       screen.getByText('Arrastrá tus archivos CSV aquí')
@@ -631,7 +645,7 @@ describe('App', () => {
       )
 
       expect(
-        await screen.findByRole('heading', { name: 'Importar transacciones' })
+        await screen.findByRole('heading', { name: 'Importar extractos' })
       ).toBeInTheDocument()
     })
 
@@ -643,7 +657,7 @@ describe('App', () => {
       await user.click(within(datos).getByRole('button', { name: 'Importar' }))
 
       expect(
-        await screen.findByRole('heading', { name: 'Importar transacciones' })
+        await screen.findByRole('heading', { name: 'Importar extractos' })
       ).toBeInTheDocument()
     })
   })

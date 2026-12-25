@@ -81,6 +81,98 @@ describe('EditTransactionDialog', () => {
     ).toBeInTheDocument()
   })
 
+  it('puts the original text in the header, before the date, account and amount', () => {
+    render(<EditTransactionDialog {...baseProps()} />)
+
+    const header = screen
+      .getByText('Editar movimiento')
+      .closest('[data-slot="dialog-header"]') as HTMLElement
+    expect(
+      within(header).getByText('Original: POS COMPRA DISCO 123')
+    ).toBeInTheDocument()
+    expect(header).toHaveTextContent(/Original: POS COMPRA DISCO 123 · .*100/)
+  })
+
+  it('keeps the DOM (and Tab) order of the phone layout: name, category, scope, household, tags', () => {
+    render(<EditTransactionDialog {...baseProps()} />)
+
+    const fields = [
+      screen.getByLabelText('Descripción edición'),
+      screen.getByLabelText('Categoría dropdown'),
+      screen.getByRole('group', { name: 'Aplicar nombre y categoría a' }),
+      screen.getByRole('group', { name: /^Hogar/ }),
+      screen.getByLabelText('Etiquetas dropdown'),
+    ]
+    fields.slice(1).forEach((field, i) => {
+      expect(
+        fields[i].compareDocumentPosition(field) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
+  })
+
+  it('leaves no empty element for a hidden Hogar field in the right column', () => {
+    const { unmount } = render(<EditTransactionDialog {...baseProps()} />)
+    const column = (el: HTMLElement) => el.parentElement?.parentElement
+    const scope = () =>
+      screen.getByRole('group', { name: 'Aplicar nombre y categoría a' })
+    expect(column(scope())?.children).toHaveLength(2)
+    unmount()
+
+    render(
+      <EditTransactionDialog
+        {...baseProps({ canSetHousehold: false, canSetHouseholdRule: false })}
+      />
+    )
+    expect(screen.queryByRole('group', { name: /^Hogar/ })).toBeNull()
+    expect(column(scope())?.children).toHaveLength(1)
+  })
+
+  describe('Dividir…', () => {
+    it('is not offered without an onSplit', () => {
+      render(<EditTransactionDialog {...baseProps()} />)
+
+      expect(
+        screen.queryByRole('button', { name: 'Dividir…' })
+      ).not.toBeInTheDocument()
+    })
+
+    it('hands the row to onSplit, leaving the dialog to the caller', () => {
+      const onSplit = vi.fn()
+      render(<EditTransactionDialog {...baseProps({ onSplit })} />)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Dividir…' }))
+
+      expect(onSplit).toHaveBeenCalledWith(transaction)
+    })
+
+    it('is not offered for a split parent or a split part', () => {
+      const { rerender } = render(
+        <EditTransactionDialog
+          {...baseProps({
+            onSplit: vi.fn(),
+            transaction: { ...transaction, isSplitParent: true },
+          })}
+        />
+      )
+      expect(
+        screen.queryByRole('button', { name: 'Dividir…' })
+      ).not.toBeInTheDocument()
+
+      rerender(
+        <EditTransactionDialog
+          {...baseProps({
+            onSplit: vi.fn(),
+            transaction: { ...transaction, splitParentId: 'parent' },
+          })}
+        />
+      )
+      expect(
+        screen.queryByRole('button', { name: 'Dividir…' })
+      ).not.toBeInTheDocument()
+    })
+  })
+
   it('saves the unchanged draft as it started', () => {
     const props = baseProps()
     render(<EditTransactionDialog {...props} />)

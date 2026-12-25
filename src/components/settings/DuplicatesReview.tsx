@@ -190,7 +190,7 @@ export function DuplicatesReview({
             )}
             {scan && scan.flagged.length > 0 && (
               <GroupSection
-                title="Importadas más de una vez"
+                title="Importados más de una vez"
                 hint="El mismo movimiento aparece en archivos distintos que importaste. Marcamos todas las copias menos la más antigua."
                 groups={scan.flagged}
                 selected={selected}

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { render } from '../test/render-with-router'
 import userEvent from '@testing-library/user-event'
 import { Transactions } from './Transactions'
@@ -42,6 +42,56 @@ describe('Transactions dialogs return focus on close', () => {
     await openWithKeyboardAndEscape(opener)
 
     await waitFor(() => expect(opener).toHaveFocus())
+  })
+
+  it('returns focus to the row Editar button after Editar → Dividir… → Cancelar', async () => {
+    const user = userEvent.setup()
+    render(
+      <Transactions
+        transactions={TRANSACTIONS}
+        onUpdateTransaction={vi.fn()}
+        onSplitTransaction={vi.fn()}
+      />
+    )
+    const opener = screen.getAllByRole('button', {
+      name: 'Editar comercio 1',
+    })[0]
+    opener.focus()
+    await user.keyboard('{Enter}')
+    await user.click(await screen.findByRole('button', { name: 'Dividir…' }))
+    await screen.findByRole('dialog', { name: 'Dividir movimiento' })
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(opener).toHaveFocus())
+  })
+
+  it('falls back to #main, not <body>, when the Editar click did not focus its button', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <div id="main" tabIndex={-1} />
+        <Transactions
+          transactions={TRANSACTIONS}
+          onUpdateTransaction={vi.fn()}
+          onSplitTransaction={vi.fn()}
+        />
+      </>
+    )
+    const opener = screen.getAllByRole('button', {
+      name: 'Editar comercio 1',
+    })[0]
+    // Safari does not focus a button on click: nothing has focus (<body>).
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    fireEvent.click(opener)
+    await user.click(await screen.findByRole('button', { name: 'Dividir…' }))
+    await screen.findByRole('dialog', { name: 'Dividir movimiento' })
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.getElementById('main')).toHaveFocus())
   })
 
   it('returns focus to the row Dividir button', async () => {

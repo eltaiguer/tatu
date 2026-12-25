@@ -6,7 +6,12 @@ import { CategoryBadge } from '../CategoryBadge'
 import { HouseToggle } from './HouseToggle'
 import { RowCategoryPicker } from './RowCategoryPicker'
 import { isCategorizeShortcut } from './category-shortcut'
-import { Category, isSplitParentTx, isSplitChildTx } from '../../models'
+import {
+  Category,
+  canSplitTx,
+  isSplitParentTx,
+  isSplitChildTx,
+} from '../../models'
 import type { Currency } from '../../models'
 import {
   needsIgnoredFlag,
@@ -16,7 +21,11 @@ import {
   getDisplayDescription,
   needsCategoryReview,
 } from '../../utils/transaction-display'
-import { formatCurrency, formatDate } from '../../utils/formatting'
+import {
+  formatCurrency,
+  formatDate,
+  formatSignedAmount,
+} from '../../utils/formatting'
 import { transactionLabel } from '../../services/merchants/merchant-key'
 import { convert } from '../../services/currency/convert'
 import { countsTowardTotals } from '../../services/spending/spending-rules'
@@ -133,8 +142,8 @@ export function TransactionCard({
                   : 'text-[color:var(--text)]'
             }`}
           >
-            {transaction.type === 'credit' ? '+' : '-'}
-            {formatCurrency(
+            {formatSignedAmount(
+              transaction.type,
               transaction.amount,
               transaction.currency as Currency
             )}
@@ -214,7 +223,7 @@ export function TransactionCard({
               <Undo2 size={16} />
             </Button>
           )}
-          {!isSplitParentM && !isSplitChildM && onSplit && (
+          {canSplitTx(transaction) && onSplit && (
             <Button
               variant="ghost"
               size="icon"

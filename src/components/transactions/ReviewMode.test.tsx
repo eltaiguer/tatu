@@ -129,12 +129,45 @@ const lastSearch = () => onFiltersChange.mock.lastCall?.[0]
 const heading = (name: string) => screen.getByRole('heading', { name })
 
 describe('ReviewMode', () => {
-  it('says in its first line how the rows come', () => {
+  it('says in the card header how the rows come, announcing only the progress', () => {
+    seed(basicRows())
+
+    const progress = screen.getByText('1 de 3')
+    expect(progress).toHaveAttribute('aria-live', 'polite')
+    expect(progress).not.toHaveClass('font-mono')
+    expect(progress.parentElement).toHaveTextContent(
+      '1 de 3 · los más grandes primero'
+    )
+    expect(progress).not.toHaveTextContent('grandes')
+    expect(
+      screen.queryByText('Uno por uno, el más grande primero')
+    ).not.toBeInTheDocument()
+  })
+
+  it('names the s key in the hint line', () => {
     seed(basicRows())
 
     expect(
-      screen.getByText('Uno por uno, el más grande primero')
+      screen.getByText('Enter elige · s salta · Esc sale')
     ).toBeInTheDocument()
+  })
+
+  it('has Salir left and Saltar right in the card footer, and only one Salir', () => {
+    seed(basicRows())
+
+    const salir = screen.getByRole('button', { name: 'Salir' })
+    const saltar = screen.getByRole('button', { name: 'Saltar' })
+    expect(screen.getAllByRole('button', { name: 'Salir' })).toHaveLength(1)
+    const footer = salir.closest('[data-slot="review-footer"]') as HTMLElement
+    expect(footer).not.toBeNull()
+    expect(footer).toContainElement(saltar)
+    expect(
+      salir.compareDocumentPosition(saltar) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    // The same weight: neither is the main action.
+    expect(salir.className).toBe(saltar.className)
+    expect(salir).toHaveAttribute('aria-keyshortcuts', 'Escape')
+    expect(saltar).toHaveAttribute('aria-keyshortcuts', 's')
   })
 
   it('shows the biggest row first with progress, and no table', () => {

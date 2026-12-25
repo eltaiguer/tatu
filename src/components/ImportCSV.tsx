@@ -1,8 +1,9 @@
-// CSV Import - Drag and drop file upload with validation
+// CSV Import - Drag and drop file upload with validation. Renders the body and
+// footer of the dialog chrome; the header (title, description) is the caller's.
 
-import { Card } from './ui/card'
+import { DialogBody, DialogFooter } from './ui/dialog'
 import { Button } from './ui/button'
-import { Upload, FileText, CircleAlert, Loader } from 'lucide-react'
+import { Upload, CircleAlert, Loader } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -20,7 +21,9 @@ import type {
 import { workspaceStore } from '../stores/workspace-state'
 import { ACCOUNT_LABELS } from '../utils/account-display'
 import {
+  ImportSummaryActions,
   ImportSummaryPanel,
+  useImportSummary,
   type FileOutcome,
   type ImportSummary,
 } from './import/ImportSummaryPanel'
@@ -206,6 +209,7 @@ export function ImportCSV({
   const fileInputRef = useRef<HTMLInputElement>(null)
   // Button takes no ref (React 18 function component); its drop zone does.
   const pickerRef = useRef<HTMLDivElement>(null)
+  const summary = useImportSummary(outcomes, transactions, onViewTransactions)
   const summaryHeadingRef = useRef<HTMLHeadingElement>(null)
   // Set by "Importar otro archivo", so focus goes back to the picker.
   const focusPickerRef = useRef(false)
@@ -347,16 +351,11 @@ export function ImportCSV({
     setOutcomes([])
   }
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="mb-1">Importar transacciones</h2>
-        <p className="text-muted-foreground">
-          Importá extractos CSV de Santander Uruguay
-        </p>
-      </div>
+  const showFooter = importState === 'success' || importState === 'error'
 
-      <Card className="p-8">
+  return (
+    <>
+      <DialogBody className="space-y-6">
         {importState === 'idle' && (
           <div
             ref={pickerRef}
@@ -433,11 +432,8 @@ export function ImportCSV({
 
         {importState === 'success' && (
           <ImportSummaryPanel
-            outcomes={outcomes}
-            transactions={transactions}
+            summary={summary}
             headingRef={summaryHeadingRef}
-            onImportAnother={resetImport}
-            onViewTransactions={onViewTransactions}
           />
         )}
 
@@ -456,93 +452,67 @@ export function ImportCSV({
                   {outcomes[0].message}
                 </p>
               </div>
-              <Button onClick={resetImport}>Intentar nuevamente</Button>
             </div>
           </div>
         )}
-      </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="p-6">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 rounded-lg bg-brand-soft">
-              <FileText className="text-primary" size={20} />
-            </div>
-            <h4>{ACCOUNT_LABELS.credit_card}</h4>
+        <details className="group rounded-lg border border-border">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+            Cómo obtener tu extracto CSV
+          </summary>
+          <div className="space-y-4 border-t border-border px-4 py-4 text-sm text-muted-foreground">
+            <ul className="space-y-2">
+              <li>
+                <span className="font-medium text-foreground">
+                  {ACCOUNT_LABELS.credit_card}
+                </span>
+                {' · '}
+                Extracto de tarjeta Santander con compras y pagos en UYU y USD.
+              </li>
+              <li>
+                <span className="font-medium text-foreground">
+                  {ACCOUNT_LABELS.bank_account_usd}
+                </span>
+                {' · '}
+                Caja de ahorro en dólares con movimientos de débito y crédito.
+              </li>
+              <li>
+                <span className="font-medium text-foreground">
+                  {ACCOUNT_LABELS.bank_account_uyu}
+                </span>
+                {' · '}
+                Caja de ahorro en pesos uruguayos con todas las operaciones.
+              </li>
+            </ul>
+            <ol className="list-decimal space-y-1.5 pl-5">
+              <li>Ingresá a tu Home Banking de Santander Uruguay</li>
+              <li>Seleccioná la cuenta o tarjeta que querés exportar</li>
+              <li>Buscá la opción "Exportar" o "Descargar movimientos"</li>
+              <li>Seleccioná formato CSV y el período deseado</li>
+              <li>Descargá el archivo y arrastralo a esta pantalla</li>
+            </ol>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Extracto de tarjeta Santander con compras y pagos en UYU y USD.
-          </p>
-        </Card>
+        </details>
 
-        <Card className="p-6">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 rounded-lg bg-accent-soft">
-              <FileText className="text-accent" size={20} />
-            </div>
-            <h4>{ACCOUNT_LABELS.bank_account_usd}</h4>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Caja de ahorro en dólares con movimientos de débito y crédito.
-          </p>
-        </Card>
-
-        <Card className="p-6">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 rounded-lg bg-pos-soft">
-              <FileText className="text-pos" size={20} />
-            </div>
-            <h4>{ACCOUNT_LABELS.bank_account_uyu}</h4>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Caja de ahorro en pesos uruguayos con todas las operaciones.
-          </p>
-        </Card>
-      </div>
-
-      <Card className="p-6">
-        <h4 className="mb-4">Cómo obtener tu extracto CSV</h4>
-        <ol className="space-y-3 text-sm text-muted-foreground">
-          <li className="flex gap-3">
-            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs">
-              1
-            </span>
-            <span>Ingresá a tu Home Banking de Santander Uruguay</span>
-          </li>
-          <li className="flex gap-3">
-            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs">
-              2
-            </span>
-            <span>Seleccioná la cuenta o tarjeta que querés exportar</span>
-          </li>
-          <li className="flex gap-3">
-            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs">
-              3
-            </span>
-            <span>Buscá la opción "Exportar" o "Descargar movimientos"</span>
-          </li>
-          <li className="flex gap-3">
-            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs">
-              4
-            </span>
-            <span>Seleccioná formato CSV y el período deseado</span>
-          </li>
-          <li className="flex gap-3">
-            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs">
-              5
-            </span>
-            <span>Descargá el archivo y arrastralo a esta pantalla</span>
-          </li>
-        </ol>
-      </Card>
-
-      <Card className="p-4 bg-brand-soft border-primary/20">
-        <p className="text-sm">
-          <strong>Tus datos son tuyos:</strong> Los movimientos se guardan en tu
+        <p className="text-xs text-muted-foreground">
+          <strong>Tus datos son tuyos:</strong> los movimientos se guardan en tu
           cuenta de Supabase bajo tu propio usuario. Nadie más tiene acceso a tu
           información financiera.
         </p>
-      </Card>
-    </div>
+      </DialogBody>
+
+      {showFooter && (
+        <DialogFooter>
+          {importState === 'success' ? (
+            <ImportSummaryActions
+              summary={summary}
+              onImportAnother={resetImport}
+            />
+          ) : (
+            <Button onClick={resetImport}>Intentar nuevamente</Button>
+          )}
+        </DialogFooter>
+      )}
+    </>
   )
 }

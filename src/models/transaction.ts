@@ -93,6 +93,12 @@ export function isSplitChildTx(tx: Transaction): boolean {
   return Boolean(tx.splitParentId)
 }
 
+// THE "can this row be split" rule: the row's Dividir action and the edit
+// dialog's Dividir… share it.
+export function canSplitTx(tx: Transaction): boolean {
+  return !isSplitParentTx(tx) && !isSplitChildTx(tx)
+}
+
 /**
  * Credit Card Transaction - Raw format from Santander CSV
  * Corresponds to CreditCardsMovementsDetail.csv format

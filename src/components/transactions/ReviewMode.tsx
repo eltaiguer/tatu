@@ -9,11 +9,16 @@ import {
   toHome,
 } from '../../services/review/review-queue'
 import { ACCOUNT_LABELS, accountOf } from '../../utils/account-display'
-import { formatCurrency, formatDate } from '../../utils/formatting'
+import {
+  formatCurrency,
+  formatDate,
+  formatSignedAmount,
+} from '../../utils/formatting'
 import { needsCategoryReview } from '../../utils/transaction-display'
 import { CategoryPicker } from '../CategoryPicker'
 import { Button } from '../ui/button'
 import { PageHeader } from '../ui/page-header'
+import { PANEL_CHROME_CLASS } from '../ui/panel'
 import { isPlainShortcut } from './category-shortcut'
 import type { ReviewPick, useCategoryWrites } from './useCategoryWrites'
 
@@ -250,109 +255,105 @@ export function ReviewMode({
         if (e.key === 'Enter' && e.repeat) e.preventDefault()
       }}
     >
-      <PageHeader
-        title="Revisar movimientos"
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onLeave}
-            aria-keyshortcuts="Escape"
-          >
-            Salir
-          </Button>
-        }
-      />
-      <p className="m-0 text-body text-muted-foreground">
-        Uno por uno, el más grande primero
-      </p>
+      <PageHeader title="Revisar movimientos" />
       <section
         aria-labelledby="review-title"
-        className="mx-auto max-w-xl space-y-4 rounded-lg border bg-card p-4 md:p-6"
+        className={`mx-auto max-w-xl ${PANEL_CHROME_CLASS}`}
       >
         {current ? (
           <>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-3">
-                <p
-                  aria-live="polite"
-                  className="font-mono text-sm text-muted-foreground tabular-nums"
-                >
+            <div className="border-b border-[var(--border)]">
+              <p className="m-0 px-6 py-4 text-sm text-muted-foreground">
+                {/* Only the progress is announced, not the fixed suffix. */}
+                <span aria-live="polite" className="tabular-nums">
                   {`${handled + 1} de ${queue.length}`}
-                </p>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={skip}
-                  aria-keyshortcuts="s"
-                >
-                  Saltar
-                </Button>
-              </div>
-              <div
-                aria-hidden
-                className="h-1 overflow-hidden rounded-full bg-muted"
-              >
+                </span>
+                {' · los más grandes primero'}
+              </p>
+              <div aria-hidden className="h-1 bg-muted">
                 <div
                   className="h-full bg-primary"
                   style={{ width: `${(handled / queue.length) * 100}%` }}
                 />
               </div>
             </div>
-            {lastPick && (
+            <div className="space-y-4 px-6 py-4">
+              {lastPick && (
+                <div
+                  role="status"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted px-3 py-2 text-sm"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Check size={14} aria-hidden />
+                    {resolveCategory(lastPick.category).label} en{' '}
+                    {transactionLabel(lastPick.row)}
+                  </span>
+                  {lastPick.apply && (
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0"
+                      disabled={busy}
+                      onClick={() => void applyToSimilar()}
+                    >
+                      {lastPick.others === 1
+                        ? 'Aplicar al otro similar'
+                        : `Aplicar a los ${lastPick.others} similares`}
+                    </Button>
+                  )}
+                  {lastPick.undo && (
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0"
+                      disabled={busy}
+                      onClick={() => void undoLast()}
+                    >
+                      Deshacer
+                    </Button>
+                  )}
+                </div>
+              )}
+              <CurrentRow row={current} home={home} fxRate={fxRate} />
               <div
-                role="status"
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted px-3 py-2 text-sm"
+                role="group"
+                aria-label="Elegir categoría"
+                aria-busy={busy}
+                className={busy ? 'pointer-events-none opacity-60' : undefined}
               >
-                <span className="flex items-center gap-1.5">
-                  <Check size={14} aria-hidden />
-                  {resolveCategory(lastPick.category).label} en{' '}
-                  {transactionLabel(lastPick.row)}
-                </span>
-                {lastPick.apply && (
-                  <Button
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0"
-                    disabled={busy}
-                    onClick={() => void applyToSimilar()}
-                  >
-                    {lastPick.others === 1
-                      ? 'Aplicar al otro similar'
-                      : `Aplicar a los ${lastPick.others} similares`}
-                  </Button>
-                )}
-                {lastPick.undo && (
-                  <Button
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0"
-                    disabled={busy}
-                    onClick={() => void undoLast()}
-                  >
-                    Deshacer
-                  </Button>
-                )}
+                <CategoryPicker
+                  key={current.id}
+                  suggested={suggested}
+                  enterPicksSuggested
+                  touch={!!window.matchMedia?.('(pointer: coarse)').matches}
+                  onPick={(category) => void pick(category)}
+                />
               </div>
-            )}
-            <CurrentRow row={current} home={home} fxRate={fxRate} />
-            <div
-              role="group"
-              aria-label="Elegir categoría"
-              aria-busy={busy}
-              className={busy ? 'pointer-events-none opacity-60' : undefined}
-            >
-              <CategoryPicker
-                key={current.id}
-                suggested={suggested}
-                enterPicksSuggested
-                touch={!!window.matchMedia?.('(pointer: coarse)').matches}
-                onPick={(category) => void pick(category)}
-              />
+              <p className="hidden text-xs text-muted-foreground md:block">
+                Enter elige · s salta · Esc sale
+              </p>
             </div>
-            <p className="hidden text-xs text-muted-foreground md:block">
-              Enter elige · Esc sale
-            </p>
+            <div
+              data-slot="review-footer"
+              className="flex items-center justify-between border-t border-[var(--border)] px-6 py-4"
+            >
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onLeave}
+                aria-keyshortcuts="Escape"
+              >
+                Salir
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={skip}
+                aria-keyshortcuts="s"
+              >
+                Saltar
+              </Button>
+            </div>
           </>
         ) : (
           <Done
@@ -396,8 +397,7 @@ function CurrentRow({
         </p>
       )}
       <p className="font-mono text-2xl tabular-nums">
-        {row.type === 'credit' ? '+' : '-'}
-        {formatCurrency(row.amount, currency)}
+        {formatSignedAmount(row.type, row.amount, currency)}
       </p>
       {currency !== home && (
         <p className="font-mono text-sm text-muted-foreground tabular-nums">
@@ -437,34 +437,39 @@ function Done({
       ? 'Revisión terminada'
       : 'Todo categorizado'
   return (
-    <div className="space-y-3">
-      <h2
-        id="review-title"
-        ref={titleRef}
-        tabIndex={-1}
-        className="font-display text-xl font-semibold outline-none"
+    <>
+      <div className="space-y-3 px-6 py-4">
+        <h2
+          id="review-title"
+          ref={titleRef}
+          tabIndex={-1}
+          className="font-display text-xl font-semibold outline-none"
+        >
+          {title}
+        </h2>
+        {empty && (
+          <p className="text-sm text-muted-foreground">
+            No quedan movimientos sin categoría ni con poca seguridad en esta
+            lista.
+          </p>
+        )}
+        {skipped > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {skipped === 1
+              ? 'Saltaste 1 · sigue en la lista'
+              : `Saltaste ${skipped} · siguen en la lista`}
+          </p>
+        )}
+        {!empty && categorized.expense + categorized.income > 0 && (
+          <p className="font-mono text-sm tabular-nums">
+            {categorizedLine(categorized.expense, categorized.income, home)}
+          </p>
+        )}
+      </div>
+      <div
+        data-slot="review-footer"
+        className="flex flex-wrap justify-end gap-2 border-t border-[var(--border)] px-6 py-4"
       >
-        {title}
-      </h2>
-      {empty && (
-        <p className="text-sm text-muted-foreground">
-          No quedan movimientos sin categoría ni con poca seguridad en esta
-          lista.
-        </p>
-      )}
-      {skipped > 0 && (
-        <p className="text-sm text-muted-foreground">
-          {skipped === 1
-            ? 'Saltaste 1 · sigue en la lista'
-            : `Saltaste ${skipped} · siguen en la lista`}
-        </p>
-      )}
-      {!empty && categorized.expense + categorized.income > 0 && (
-        <p className="font-mono text-sm tabular-nums">
-          {categorizedLine(categorized.expense, categorized.income, home)}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
         {skipped > 0 && (
           <Button size="sm" onClick={onReviewSkipped}>
             Revisar las salteadas
@@ -479,6 +484,6 @@ function Done({
           Volver a la lista
         </Button>
       </div>
-    </div>
+    </>
   )
 }

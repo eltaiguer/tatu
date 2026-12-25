@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  formatSignedAmount,
   toSafeNumber,
   formatCurrency,
   formatCurrencyShort,
@@ -49,6 +50,22 @@ describe('formatCurrency', () => {
 
   it('formats zero correctly', () => {
     expect(formatCurrency(0, 'USD')).toBe('US$ 0,00')
+  })
+})
+
+describe('formatSignedAmount', () => {
+  it('prefixes a credit with + and a debit with -', () => {
+    expect(formatSignedAmount('credit', 1234.5, 'USD')).toBe('+US$ 1.234,50')
+    expect(formatSignedAmount('debit', 91.39, 'UYU')).toBe('-$U 91,39')
+  })
+
+  it('signs a zero amount by its type too', () => {
+    expect(formatSignedAmount('debit', 0, 'USD')).toBe('-US$ 0,00')
+    expect(formatSignedAmount('credit', 0, 'UYU')).toBe('+$U 0,00')
+  })
+
+  it('signs by type, not by the amount', () => {
+    expect(formatSignedAmount('debit', -10, 'USD')).toBe('-US$ 10,00')
   })
 })
 

@@ -869,7 +869,9 @@ describe('Transactions', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^Editar/ })[0])
 
     const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByText(/-\$U 10[01],00 · Cuenta \$U/)).toBeTruthy()
+    expect(
+      dialog.querySelector('[data-slot="dialog-header"]')
+    ).toHaveTextContent(/Cuenta \$U · -\$U 10[01],00/)
 
     fireEvent.click(
       screen.getByLabelText('Este y los que importes en el futuro')
@@ -877,6 +879,41 @@ describe('Transactions', () => {
     expect(
       screen.getByText(/El nombre visible se comparte con todos los similares/)
     ).toBeInTheDocument()
+  })
+
+  it('opens the split dialog for the row from the edit dialog, closing the edit', () => {
+    render(
+      <Transactions
+        transactions={[makeTransaction(0, 'CANTINA 25')]}
+        onUpdateTransaction={vi.fn()}
+        onSplitTransaction={vi.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Editar/ })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Dividir…' }))
+
+    expect(
+      screen.getByRole('dialog', { name: 'Dividir movimiento' })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('dialog', { name: 'Editar movimiento' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('does not offer Dividir… where the view cannot split', () => {
+    render(
+      <Transactions
+        transactions={[makeTransaction(0, 'CANTINA 25')]}
+        onUpdateTransaction={vi.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Editar/ })[0])
+
+    expect(
+      screen.queryByRole('button', { name: 'Dividir…' })
+    ).not.toBeInTheDocument()
   })
 
   it('sends matching scope when selected in editor', async () => {

@@ -14,10 +14,15 @@ import {
 } from './ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
 import { CategoryBadge } from './CategoryBadge'
-import { Category, isSplitChildTx, isSplitParentTx } from '../models'
+import {
+  Category,
+  canSplitTx,
+  isSplitChildTx,
+  isSplitParentTx,
+} from '../models'
 import { normalizeCategoryId } from '../services/categories/category-aliases'
 import type { Currency, Transaction } from '../models'
-import { formatCurrency, formatDate } from '../utils/formatting'
+import { formatDate, formatSignedAmount } from '../utils/formatting'
 import { transactionLabel } from '../services/merchants/merchant-key'
 import {
   buildCategorySuggestions,
@@ -26,7 +31,10 @@ import {
   filterTagSuggestions,
 } from '../services/suggestions/suggestions'
 import { getAccountLabel } from './TransactionTable'
-import { HouseholdField } from './transactions/HouseholdField'
+import {
+  HouseholdField,
+  householdFieldRenders,
+} from './transactions/HouseholdField'
 import {
   useHouseholdDraft,
   type HouseholdWrite,
@@ -86,6 +94,10 @@ interface EditTransactionDialogProps {
   // Persists a new category; resolves with it, or undefined when it could
   // not be created (the caller reports why).
   onCreateCategory: (label: string) => Promise<{ id: string } | undefined>
+  // Closes the edit and opens the split dialog for the row; unsaved edits are
+  // discarded, as with Cancelar. Without it (or for a row that cannot be
+  // split) Dividir… is not offered.
+  onSplit?: (transaction: Transaction) => void
   // Called with a valid draft. The caller closes the dialog on success.
   onSave: (draft: EditTransactionDraft) => void
   onClose: () => void
@@ -117,7 +129,7 @@ export function EditTransactionDialog({
       open={transaction !== null}
       onOpenChange={(open) => !open && onClose()}
     >
-      <DialogContent>
+      <DialogContent size="wide">
         {shown ? (
           <EditTransactionForm
             key={`${shown.id}:${seen.opens}`}
@@ -149,6 +161,7 @@ function EditTransactionForm({
   canSetHouseholdRule,
   onCreateCategory,
   onSave,
+  onSplit,
   onClose,
 }: Omit<EditTransactionDialogProps, 'transaction'> & {
   transaction: Transaction
@@ -267,222 +280,251 @@ function EditTransactionForm({
       <DialogHeader>
         <DialogTitle>Editar movimiento</DialogTitle>
         <DialogDescription>
-          {`${formatDate(transaction.date)} · ${
-            transaction.type === 'credit' ? '+' : '-'
-          }${formatCurrency(
-            transaction.amount,
-            transaction.currency as Currency
-          )} · ${getAccountLabel(transaction.source, transaction.currency)}`}
+          <span>Original: {transaction.description}</span>
+          {` · ${formatDate(transaction.date)} · ${getAccountLabel(
+            transaction.source,
+            transaction.currency
+          )} · `}
+          <span className="font-mono tabular-nums">
+            {formatSignedAmount(
+              transaction.type,
+              transaction.amount,
+              transaction.currency as Currency
+            )}
+          </span>
         </DialogDescription>
       </DialogHeader>
 
-      <DialogBody className="space-y-3">
-        <div>
-          <label className="text-sm font-medium">Descripción visible</label>
-          <Input
-            aria-label="Descripción edición"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-          <p className="mt-1 text-xs text-muted-foreground">
-            Original: {transaction.description}
-          </p>
-        </div>
+      <DialogBody>
+        {/* DOM order is the phone order; from md the fields are placed in two
+            columns (left: name, category, tags; right: scope, household). The
+            right column spans the left rows, so its height goes to the last
+            (flexible) row and the left fields stay together. */}
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:grid-rows-[auto_auto_1fr] md:items-start md:gap-x-6">
+          <div className="md:col-start-1 md:row-start-1">
+            <label className="text-sm font-medium">Nombre</label>
+            <Input
+              aria-label="Descripción edición"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </div>
 
-        <div>
-          <label className="text-sm font-medium">Categoría</label>
-          <Popover
-            open={categoryPickerOpen}
-            onOpenChange={setCategoryPickerOpen}
-          >
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                aria-label="Categoría dropdown"
-                className="mt-1 w-full min-h-9 rounded-md border border-input bg-input-background px-2 py-1 text-left hover:bg-muted/50"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <CategoryBadge
-                    categoryId={category || Category.Uncategorized}
-                    size="sm"
-                  />
-                </div>
-              </button>
-            </PopoverTrigger>
-            <PopoverContent className="p-0 w-[320px]" align="start">
-              <div className="p-2 space-y-2">
-                <Input
-                  aria-label="Nueva categoría"
-                  value={categoryQuery}
-                  onChange={(event) => setCategoryQuery(event.target.value)}
-                  placeholder="Buscar o crear categoría"
-                />
-                <div
-                  className="max-h-44 overflow-y-auto overscroll-contain space-y-1 pr-2 [-webkit-overflow-scrolling:touch]"
-                  onWheel={(event) => event.stopPropagation()}
-                  onTouchMove={(event) => event.stopPropagation()}
+          <div className="md:col-start-1 md:row-start-2">
+            <label className="text-sm font-medium">Categoría</label>
+            <Popover
+              open={categoryPickerOpen}
+              onOpenChange={setCategoryPickerOpen}
+            >
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Categoría dropdown"
+                  className="mt-1 w-full min-h-9 rounded-md border border-input bg-input-background px-2 py-1 text-left hover:bg-muted/50"
                 >
-                  <button
-                    type="button"
-                    className="w-full text-left rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
-                    onClick={() => {
-                      setCategory('')
-                      setCategoryPickerOpen(false)
-                    }}
-                  >
+                  <div className="flex items-center justify-between gap-2">
                     <CategoryBadge
-                      categoryId={Category.Uncategorized}
+                      categoryId={category || Category.Uncategorized}
                       size="sm"
                     />
-                  </button>
-                  {categorySuggestions.map((suggestion) => (
+                  </div>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="p-0 w-[320px]" align="start">
+                <div className="p-2 space-y-2">
+                  <Input
+                    aria-label="Nueva categoría"
+                    value={categoryQuery}
+                    onChange={(event) => setCategoryQuery(event.target.value)}
+                    placeholder="Buscar o crear categoría"
+                  />
+                  <div
+                    className="max-h-44 overflow-y-auto overscroll-contain space-y-1 pr-2 [-webkit-overflow-scrolling:touch]"
+                    onWheel={(event) => event.stopPropagation()}
+                    onTouchMove={(event) => event.stopPropagation()}
+                  >
                     <button
-                      key={suggestion}
                       type="button"
                       className="w-full text-left rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
                       onClick={() => {
-                        setCategory(suggestion)
+                        setCategory('')
                         setCategoryPickerOpen(false)
                       }}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <CategoryBadge categoryId={suggestion} size="sm" />
-                      </div>
+                      <CategoryBadge
+                        categoryId={Category.Uncategorized}
+                        size="sm"
+                      />
                     </button>
-                  ))}
+                    {categorySuggestions.map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        className="w-full text-left rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
+                        onClick={() => {
+                          setCategory(suggestion)
+                          setCategoryPickerOpen(false)
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <CategoryBadge categoryId={suggestion} size="sm" />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-label="Crear categoría"
+                    className="w-full"
+                    onClick={() => {
+                      void handleAddCategory()
+                      setCategoryPickerOpen(false)
+                    }}
+                  >
+                    Crear categoría
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  aria-label="Crear categoría"
-                  className="w-full"
-                  onClick={() => {
-                    void handleAddCategory()
-                    setCategoryPickerOpen(false)
-                  }}
-                >
-                  Crear categoría
-                </Button>
-              </div>
-            </PopoverContent>
-          </Popover>
-        </div>
+              </PopoverContent>
+            </Popover>
+          </div>
 
-        <RadioGroup
-          legend="Aplicar nombre y categoría a"
-          name="apply-scope"
-          value={applyScope}
-          onChange={setChosenScope}
-          options={[
-            { value: 'single', label: 'Solo este movimiento' },
-            {
-              value: 'matching_past_and_future',
-              label:
-                similarCount > 1
-                  ? `Todos los similares · se aplica a ${similarCount} movimientos (y a los futuros)`
-                  : 'Todos los similares · solo este por ahora (y los futuros)',
-            },
-            {
-              value: 'future_matching_only',
-              label: 'Este y los que importes en el futuro',
-              hint:
-                similarCount > 1
-                  ? 'La categoría cambia solo en este. El nombre visible se comparte con todos los similares.'
-                  : undefined,
-            },
-          ]}
-        />
-
-        <HouseholdField draft={household} />
-
-        <div>
-          <label className="text-sm font-medium">
-            Etiquetas{' '}
-            <span className="font-normal text-muted-foreground">
-              · solo en este movimiento
-            </span>
-          </label>
-          <Popover open={tagPickerOpen} onOpenChange={setTagPickerOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                aria-label="Etiquetas dropdown"
-                className="mt-1 w-full h-9 rounded-md border border-input bg-input-background px-3 text-sm text-left hover:bg-muted/50"
-              >
-                {tags.length > 0
-                  ? `${tags.length} ${tags.length === 1 ? 'etiqueta seleccionada' : 'etiquetas seleccionadas'}`
-                  : 'Sin etiquetas'}
-              </button>
-            </PopoverTrigger>
-            <PopoverContent className="p-0 w-[320px]" align="start">
-              <div className="p-2 space-y-2">
-                <Input
-                  aria-label="Nueva etiqueta"
-                  value={tagQuery}
-                  onChange={(event) => setTagQuery(event.target.value)}
-                  placeholder="Buscar o crear etiqueta"
-                />
-                <div
-                  className="max-h-44 overflow-y-auto overscroll-contain space-y-1 pr-2 [-webkit-overflow-scrolling:touch]"
-                  onWheel={(event) => event.stopPropagation()}
-                  onTouchMove={(event) => event.stopPropagation()}
-                >
-                  {tagSuggestions.map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      className="w-full text-left rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
-                      onClick={() => {
-                        handleAddTag(tag)
-                        setTagPickerOpen(false)
-                      }}
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  aria-label="Crear etiqueta"
-                  className="w-full"
-                  onClick={() => {
-                    handleAddTag(tagQuery)
-                    setTagQuery('')
-                    setTagPickerOpen(false)
-                  }}
-                >
-                  Crear etiqueta
-                </Button>
-              </div>
-            </PopoverContent>
-          </Popover>
-
-          {tags.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1">
-              {tags.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  aria-label={`Quitar etiqueta ${tag}`}
-                  onClick={() => handleRemoveTag(tag)}
-                  className="inline-flex items-center rounded bg-muted px-2 py-0.5 text-xs"
-                >
-                  #{tag} ×
-                </button>
-              ))}
+          <div className="flex flex-col gap-4 md:col-start-2 md:row-span-3 md:row-start-1">
+            <div>
+              <RadioGroup
+                legend="Aplicar nombre y categoría a"
+                name="apply-scope"
+                value={applyScope}
+                onChange={setChosenScope}
+                options={[
+                  { value: 'single', label: 'Solo este movimiento' },
+                  {
+                    value: 'matching_past_and_future',
+                    label:
+                      similarCount > 1
+                        ? `Todos los similares · se aplica a ${similarCount} movimientos (y a los futuros)`
+                        : 'Todos los similares · solo este por ahora (y los futuros)',
+                  },
+                  {
+                    value: 'future_matching_only',
+                    label: 'Este y los que importes en el futuro',
+                    hint:
+                      similarCount > 1
+                        ? 'La categoría cambia solo en este. El nombre visible se comparte con todos los similares.'
+                        : undefined,
+                  },
+                ]}
+              />
             </div>
-          )}
+
+            {householdFieldRenders(household) && (
+              <div>
+                <HouseholdField draft={household} />
+              </div>
+            )}
+          </div>
+          <div className="md:col-start-1 md:row-start-3">
+            <label className="text-sm font-medium">
+              Etiquetas{' '}
+              <span className="font-normal text-muted-foreground">
+                · solo en este movimiento
+              </span>
+            </label>
+            <Popover open={tagPickerOpen} onOpenChange={setTagPickerOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Etiquetas dropdown"
+                  className="mt-1 w-full h-9 rounded-md border border-input bg-input-background px-3 text-sm text-left hover:bg-muted/50"
+                >
+                  {tags.length > 0
+                    ? `${tags.length} ${tags.length === 1 ? 'etiqueta seleccionada' : 'etiquetas seleccionadas'}`
+                    : 'Sin etiquetas'}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="p-0 w-[320px]" align="start">
+                <div className="p-2 space-y-2">
+                  <Input
+                    aria-label="Nueva etiqueta"
+                    value={tagQuery}
+                    onChange={(event) => setTagQuery(event.target.value)}
+                    placeholder="Buscar o crear etiqueta"
+                  />
+                  <div
+                    className="max-h-44 overflow-y-auto overscroll-contain space-y-1 pr-2 [-webkit-overflow-scrolling:touch]"
+                    onWheel={(event) => event.stopPropagation()}
+                    onTouchMove={(event) => event.stopPropagation()}
+                  >
+                    {tagSuggestions.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        className="w-full text-left rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
+                        onClick={() => {
+                          handleAddTag(tag)
+                          setTagPickerOpen(false)
+                        }}
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-label="Crear etiqueta"
+                    className="w-full"
+                    onClick={() => {
+                      handleAddTag(tagQuery)
+                      setTagQuery('')
+                      setTagPickerOpen(false)
+                    }}
+                  >
+                    Crear etiqueta
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            {tags.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1">
+                {tags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    aria-label={`Quitar etiqueta ${tag}`}
+                    onClick={() => handleRemoveTag(tag)}
+                    className="inline-flex items-center rounded bg-muted px-2 py-0.5 text-xs"
+                  >
+                    #{tag} ×
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {error && (
-          <p className="text-sm text-destructive" role="alert">
+          <p className="mt-4 text-sm text-destructive" role="alert">
             {error}
           </p>
         )}
       </DialogBody>
 
-      <DialogFooter>
+      <DialogFooter
+        start={
+          onSplit && canSplitTx(transaction) ? (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => onSplit(transaction)}
+              disabled={isSaving}
+            >
+              Dividir…
+            </Button>
+          ) : undefined
+        }
+      >
         <Button
           type="button"
           variant="outline"

@@ -2,6 +2,11 @@ import { Checkbox } from '../ui/checkbox'
 import { RadioGroup } from '../ui/radio-group'
 import type { HouseholdDraft } from './useHouseholdDraft'
 
+// Whether the field draws anything: the group, the "Recordar" box, or both.
+export function householdFieldRenders(draft: HouseholdDraft): boolean {
+  return draft.show || draft.canMakeRule
+}
+
 /**
  * The edit dialog's Hogar group (Sí / No / "Según …") and, under it, the
  * "Recordar para todos los de …" box. All state lives in `useHouseholdDraft`.

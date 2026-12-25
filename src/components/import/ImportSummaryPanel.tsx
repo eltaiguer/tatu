@@ -40,8 +40,8 @@ function summaryLines(
   const lines = [
     {
       count: summary.added,
-      one: 'nueva',
-      many: 'nuevas',
+      one: 'nuevo',
+      many: 'nuevos',
       hint: undefined,
       actionable: false,
       quiet: false,
@@ -62,8 +62,8 @@ function summaryLines(
       : []),
     {
       count: summary.duplicates,
-      one: 'duplicada omitida',
-      many: 'duplicadas omitidas',
+      one: 'duplicado omitido',
+      many: 'duplicados omitidos',
       hint: undefined,
       actionable: false,
       quiet: true,
@@ -73,8 +73,8 @@ function summaryLines(
       ? [
           {
             count: summary.repaired,
-            one: 'corregida',
-            many: 'corregidas',
+            one: 'corregido',
+            many: 'corregidos',
             hint: undefined,
             actionable: false,
             quiet: false,
@@ -167,20 +167,13 @@ function FileSummary({
   )
 }
 
-export function ImportSummaryPanel({
-  outcomes,
-  transactions,
-  headingRef,
-  onImportAnother,
-  onViewTransactions,
-}: {
-  outcomes: FileOutcome[]
-  transactions: Transaction[]
-  headingRef: React.RefObject<HTMLHeadingElement>
-  onImportAnother: () => void
+// What the summary and its footer buttons share: the counts, and the two
+// actions the footer offers.
+export function useImportSummary(
+  outcomes: FileOutcome[],
+  transactions: Transaction[],
   onViewTransactions?: (filter: TransactionsFilter) => void
-}) {
-  const sectionId = useId()
+) {
   const several = outcomes.length > 1
   const imported = outcomes.flatMap((o) => (o.kind === 'imported' ? [o] : []))
   const failedCount = outcomes.length - imported.length
@@ -248,6 +241,40 @@ export function ImportSummaryPanel({
         )
     : undefined
 
+  return {
+    outcomes,
+    several,
+    failedCount,
+    nothingNew,
+    allFailed,
+    repaired,
+    perFile,
+    linkCount,
+    reviewAction,
+    viewAction,
+    canViewOthers: Boolean(onViewTransactions),
+  }
+}
+
+export type ImportSummaryModel = ReturnType<typeof useImportSummary>
+
+export function ImportSummaryPanel({
+  summary,
+  headingRef,
+}: {
+  summary: ImportSummaryModel
+  headingRef: React.RefObject<HTMLHeadingElement>
+}) {
+  const sectionId = useId()
+  const {
+    outcomes,
+    several,
+    failedCount,
+    nothingNew,
+    allFailed,
+    repaired,
+    perFile,
+  } = summary
   const heading = allFailed
     ? 'No se pudieron importar los archivos'
     : nothingNew
@@ -255,7 +282,7 @@ export function ImportSummaryPanel({
       : 'Importación completada'
 
   return (
-    <div className="text-center py-8 sm:py-12">
+    <div className="text-center py-4">
       <div className="flex flex-col items-center gap-4">
         {allFailed ? (
           <div className="p-4 rounded-full bg-neg-soft">
@@ -340,34 +367,52 @@ export function ImportSummaryPanel({
             )
           })}
         </div>
-        {/* Stays at the bottom of the dialog while a long summary scrolls. */}
-        <div className="sticky bottom-[-1.5rem] z-10 -mb-8 flex w-full flex-col-reverse justify-center gap-3 bg-card pt-4 pb-8 sm:flex-row">
-          <Button
-            onClick={onImportAnother}
-            variant={nothingNew || !onViewTransactions ? 'default' : 'outline'}
-          >
-            Importar otro archivo
-          </Button>
-          {viewAction && !allFailed && (
-            <Button
-              onClick={viewAction}
-              variant={nothingNew || reviewAction ? 'outline' : 'default'}
-            >
-              Ver movimientos
-            </Button>
-          )}
-          {reviewAction && (
-            <Button onClick={reviewAction}>
-              {/* One element: the button lays its children out with a gap. */}
-              <span>
-                Revisar{' '}
-                <span className="font-mono tabular-nums">{linkCount}</span>{' '}
-                {plural(linkCount, 'movimiento', 'movimientos')}
-              </span>
-            </Button>
-          )}
-        </div>
       </div>
     </div>
+  )
+}
+
+// The summary's buttons, for the dialog footer.
+export function ImportSummaryActions({
+  summary,
+  onImportAnother,
+}: {
+  summary: ImportSummaryModel
+  onImportAnother: () => void
+}) {
+  const {
+    nothingNew,
+    allFailed,
+    reviewAction,
+    viewAction,
+    linkCount,
+    canViewOthers,
+  } = summary
+  return (
+    <>
+      <Button
+        onClick={onImportAnother}
+        variant={nothingNew || !canViewOthers ? 'default' : 'outline'}
+      >
+        Importar otro archivo
+      </Button>
+      {viewAction && !allFailed && (
+        <Button
+          onClick={viewAction}
+          variant={nothingNew || reviewAction ? 'outline' : 'default'}
+        >
+          Ver movimientos
+        </Button>
+      )}
+      {reviewAction && (
+        <Button onClick={reviewAction}>
+          {/* One element: the button lays its children out with a gap. */}
+          <span>
+            Revisar <span className="font-mono tabular-nums">{linkCount}</span>{' '}
+            {plural(linkCount, 'movimiento', 'movimientos')}
+          </span>
+        </Button>
+      )}
+    </>
   )
 }

@@ -136,13 +136,28 @@ describe('Configuración → Datos: Buscar posibles duplicados (#167)', () => {
     ).toBeChecked()
   })
 
+  it('says "importada recién" for a copy with no import time', () => {
+    const fresh = copy('fresh', 'run-b', '2026-04-02T12:00:00Z')
+    delete fresh.createdAt
+    renderSettings([fresh, older])
+
+    const dialog = openReview()
+
+    expect(
+      within(dialog).getByRole('checkbox', {
+        name: 'Eliminar la copia de COMPRA CON TARJETA DEBITO DISCO importada recién',
+      })
+    ).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('importada recién')
+  })
+
   it('pre-selects every copy but the oldest and shows how much they add to spending', () => {
     renderSettings([newer, older])
 
     const dialog = openReview()
 
     expect(
-      within(dialog).getByText('Importadas más de una vez')
+      within(dialog).getByText('Importados más de una vez')
     ).toBeInTheDocument()
     expect(
       within(dialog).getByRole('checkbox', {
