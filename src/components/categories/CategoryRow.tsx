@@ -144,29 +144,30 @@ export function CategoryRow({
 
       <td className={cn(TD_CLASS, 'order-2 shrink-0 text-right')}>
         {total ? (
-          onNavigateToTransactions ? (
-            <button
-              type="button"
-              onClick={() =>
-                onNavigateToTransactions({
-                  categories: [normalizeCategoryId(cat.id)],
-                  type: 'debit',
-                })
-              }
-              aria-label={`Ver los gastos en ${cat.label}`}
-              title={expenses}
-              className="amt font-mono text-body font-medium tabular-nums text-[color:var(--text)] underline-offset-2 hover:underline"
-            >
-              {formatCurrency(total.total, homeCurrency)}
-            </button>
-          ) : (
-            <span
-              title={expenses}
-              className="amt font-mono text-body tabular-nums text-[color:var(--text)]"
-            >
-              {formatCurrency(total.total, homeCurrency)}
+          <div className="flex flex-col items-end gap-px">
+            {onNavigateToTransactions ? (
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigateToTransactions({
+                    categories: [normalizeCategoryId(cat.id)],
+                    type: 'debit',
+                  })
+                }
+                aria-label={`Ver los gastos en ${cat.label}`}
+                className="amt font-mono text-body font-medium tabular-nums text-[color:var(--text)] underline-offset-2 hover:underline"
+              >
+                {formatCurrency(total.total, homeCurrency)}
+              </button>
+            ) : (
+              <span className="amt font-mono text-body tabular-nums text-[color:var(--text)]">
+                {formatCurrency(total.total, homeCurrency)}
+              </span>
+            )}
+            <span className="text-[12px] text-[var(--text-muted)]">
+              {expenses}
             </span>
-          )
+          </div>
         ) : (
           <span className="text-[var(--text-faint)]">—</span>
         )}

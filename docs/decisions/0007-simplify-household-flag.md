@@ -48,7 +48,7 @@ give:
 2. **The edit dialog's household scope is one checkbox**, "Recordar para
    todas las de [comercio]", under the Sí / No group, replacing the
    "Aplicar “gasto del hogar” a" radio. Checked, it saves the merchant rule
-   and applies it to every similar row (today's "Todas las similares").
+   and applies it to every similar row (today's "Todos los similares").
    There is no future-only option for Hogar. The category radio ("Aplicar
    nombre y categoría a") is unchanged, so a category for this row only and
    Hogar for the merchant still combine. What the dialog shows is what is
@@ -79,7 +79,7 @@ give:
    - The dialog can no longer make a one-row exception on a rule-covered row
      (changing Sí / No with the box checked edits the rule); the one-click
      house still does.
-   - The box's label names the row ("Recordar para todas las de [descripción
+   - The box's label names the row ("Recordar para todos los de [descripción
      visible]") with the reach as a hint ("Se aplica a N transacciones y a las
      que importes"). Checking over "Según categoría" preselects what the row
      shows; checking then unchecking without a pick writes nothing, and

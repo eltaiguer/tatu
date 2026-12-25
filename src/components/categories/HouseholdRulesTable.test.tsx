@@ -9,7 +9,7 @@ import {
   within,
 } from '@testing-library/react'
 import { Toaster } from 'sonner'
-import { HouseholdRulesSection } from './HouseholdRulesSection'
+import { HouseholdRulesTable } from './HouseholdRulesTable'
 import { HouseToggle } from '../transactions/HouseToggle'
 import type { Transaction } from '../../models'
 import { Category } from '../../models'
@@ -71,13 +71,13 @@ const bodyRows = () => screen.getAllByRole('row').slice(1)
 function renderSection(transactions: Transaction[] = []) {
   return render(
     <>
-      <HouseholdRulesSection transactions={transactions} repository={repo} />
+      <HouseholdRulesTable transactions={transactions} repository={repo} />
       <Toaster />
     </>
   )
 }
 
-describe('HouseholdRulesSection', () => {
+describe('HouseholdRulesTable', () => {
   beforeEach(() => {
     clearHouseholdRules()
     vi.restoreAllMocks()
@@ -236,7 +236,7 @@ describe('HouseholdRulesSection', () => {
     renderSection()
     expect(
       screen.getByText(
-        'Todavía no hay reglas del hogar. Se crean desde un movimiento, cuando elegís Hogar para todas las de un comercio.'
+        'Todavía no hay reglas del hogar. Se crean desde un movimiento, cuando elegís Hogar para todos los de un comercio.'
       )
     ).toBeInTheDocument()
     expect(screen.queryByRole('row')).not.toBeInTheDocument()
@@ -271,7 +271,7 @@ describe('HouseholdRulesSection', () => {
           disabled={false}
           onToggle={() => {}}
         />
-        <HouseholdRulesSection transactions={[tx]} repository={repo} />
+        <HouseholdRulesTable transactions={[tx]} repository={repo} />
         <Toaster />
       </>
     )
@@ -307,7 +307,7 @@ describe('HouseholdRulesSection', () => {
           disabled={false}
           onToggle={() => {}}
         />
-        <HouseholdRulesSection transactions={[tx]} repository={repo} />
+        <HouseholdRulesTable transactions={[tx]} repository={repo} />
         <Toaster />
       </>
     )

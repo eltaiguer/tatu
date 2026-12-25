@@ -4,7 +4,7 @@ import type { HouseholdDraft } from './useHouseholdDraft'
 
 /**
  * The edit dialog's Hogar group (Sí / No / "Según …") and, under it, the
- * "Recordar para todas las de …" box. All state lives in `useHouseholdDraft`.
+ * "Recordar para todos los de …" box. All state lives in `useHouseholdDraft`.
  */
 export function HouseholdField({ draft }: { draft: HouseholdDraft }) {
   return (
@@ -17,7 +17,7 @@ export function HouseholdField({ draft }: { draft: HouseholdDraft }) {
               {!draft.canMakeRule && (
                 <span className="font-normal text-muted-foreground">
                   {' '}
-                  · solo esta transacción
+                  · solo este movimiento
                 </span>
               )}
             </>

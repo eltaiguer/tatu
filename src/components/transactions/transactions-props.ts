@@ -66,7 +66,7 @@ interface BaseTransactionsProps {
   ) => Promise<{ affected: number }>
   // Deletes the merchant's household rule and keeps `shown` as this row's own
   // choice (null: it follows its category; forgetHouseholdRule). Without it
-  // the edit dialog does not offer "Recordar para todas las de …".
+  // the edit dialog does not offer "Recordar para todos los de …".
   onForgetHouseholdRule?: (
     transactionId: string,
     shown: boolean | null

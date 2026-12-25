@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Pencil, Plus, Trash, X } from 'lucide-react'
 import { NativeSelect } from '../ui/native-select'
@@ -8,11 +8,12 @@ import { Input } from '../ui/input'
 import { Badge } from '../ui/badge'
 import { CategoryBadge } from '../CategoryBadge'
 import { cn } from '../ui/utils'
+import { PANEL_SURFACE_CLASS } from '../ui/panel'
+import type { RuleFormState } from './use-rule-form'
 import {
   TABLE_CLASS,
   TBODY_CLASS,
-  THEAD_CLASS,
-  TH_CLASS,
+  TableHead,
   TD_CLASS,
   TR_CLASS,
   TablePanel,
@@ -24,7 +25,6 @@ import {
   getCategoryDefinitions,
   resolveCategory,
 } from '../../services/categories/category-registry'
-import { normalizeCategoryId } from '../../services/categories/category-aliases'
 import {
   countRowsEachRuleWouldChange,
   currentUserRules,
@@ -47,10 +47,8 @@ import {
 
 interface PatternRulesTableProps {
   transactions: Transaction[]
-  // Whether the rule form is open: the view owns it, because "Nueva regla"
-  // sits in the page's band, away from this table.
-  formOpen: boolean
-  onFormOpenChange: (open: boolean) => void
+  // The rule form, owned by the view (its button is in the band).
+  form: RuleFormState
   // Applies a new rule to existing transactions; resolves with how many
   // were updated and how many failed.
   onApplyPatternToPast?: (
@@ -58,24 +56,6 @@ interface PatternRulesTableProps {
   ) => Promise<{ updated: number; failed: number }>
   // The signed-in user's repository: rules save through it.
   repository?: Repository | null
-}
-
-type ApplyScope = 'future_only' | 'past_and_future'
-
-interface RuleForm {
-  pattern: string
-  matchType: MatchType
-  category: string
-  description: string
-  applyScope: ApplyScope
-}
-
-const EMPTY_FORM: RuleForm = {
-  pattern: '',
-  matchType: 'contains',
-  category: Category.Groceries,
-  description: '',
-  applyScope: 'future_only',
 }
 
 const plural = (n: number) => (n === 1 ? 'movimiento' : 'movimientos')
@@ -105,39 +85,19 @@ function toastAppliedToPast(
 // apply its rule to the rows it would change now ("Aplicar a los N").
 export function PatternRulesTable({
   transactions,
-  formOpen,
-  onFormOpenChange,
+  form,
   onApplyPatternToPast,
   repository,
 }: PatternRulesTableProps) {
   const [customPatterns, setCustomPatterns] = useState(() =>
     listCustomPatterns()
   )
-  const setFormOpen = onFormOpenChange
-  const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   // Rules with a save, delete or apply in flight: their buttons are off, so
   // an edit can't race a delete of the same rule.
   const [busyRuleIds, setBusyRuleIds] = useState<ReadonlySet<string>>(
     () => new Set()
   )
-  const [patternForm, setPatternForm] = useState<RuleForm>(EMPTY_FORM)
-  const focusNewRuleButton = useRef(false)
-  // Which form is on screen: bumped whenever one opens or closes, so a save
-  // or delete that finishes late can tell the form it was started from is gone.
-  const formGeneration = useRef(0)
-
-  // Focus follows the form: into the pattern when it opens, back to
-  // "Nueva regla" when it closes.
-  useEffect(() => {
-    if (formOpen) {
-      document.getElementById('pattern-text')?.focus()
-    } else if (focusNewRuleButton.current) {
-      focusNewRuleButton.current = false
-      document.getElementById('new-rule-button')?.focus()
-    }
-  }, [formOpen, editingId])
-
   function setBusy(id: string, busy: boolean) {
     setBusyRuleIds((current) => {
       const next = new Set(current)
@@ -147,38 +107,16 @@ export function PatternRulesTable({
     })
   }
 
-  function openEditForm(rule: CustomPattern) {
-    formGeneration.current += 1
-    setEditingId(rule.id)
-    setPatternForm({
-      pattern: rule.pattern,
-      matchType: rule.matchType,
-      // A stored rule can hold a legacy id; the select only knows current ones.
-      category: normalizeCategoryId(rule.category),
-      description: rule.description ?? '',
-      applyScope: 'future_only',
-    })
-    setFormOpen(true)
-  }
-
-  function closeForm() {
-    formGeneration.current += 1
-    focusNewRuleButton.current = true
-    setFormOpen(false)
-    setEditingId(null)
-    setPatternForm(EMPTY_FORM)
-  }
-
   async function handleSubmit() {
-    const editing = editingId
-    if (!patternForm.pattern.trim() || saving) return
+    const editing = form.editingId
+    if (!form.draft.pattern.trim() || saving) return
     if (editing && busyRuleIds.has(editing)) return
-    const generation = formGeneration.current
+    const generation = form.generation.current
     const input = {
-      pattern: patternForm.pattern,
-      matchType: patternForm.matchType,
-      category: patternForm.category,
-      description: patternForm.description.trim() || undefined,
+      pattern: form.draft.pattern,
+      matchType: form.draft.matchType,
+      category: form.draft.category,
+      description: form.draft.description.trim() || undefined,
     }
     let saved: CustomPattern
     setSaving(true)
@@ -209,8 +147,8 @@ export function PatternRulesTable({
     // The rule stays locked until its apply (if any) is over.
     setBusy(saved.id, true)
     try {
-      const applyToPast = patternForm.applyScope === 'past_and_future'
-      if (formGeneration.current === generation) closeForm()
+      const applyToPast = form.draft.applyScope === 'past_and_future'
+      if (form.generation.current === generation) form.close()
       setCustomPatterns(listCustomPatterns())
 
       if (!applyToPast || !onApplyPatternToPast) {
@@ -234,14 +172,14 @@ export function PatternRulesTable({
 
   async function handleRemovePattern(id: string) {
     // Close the form only if it is still the one this delete was started from.
-    const generation = formGeneration.current
-    const wasEditing = editingId === id
+    const generation = form.generation.current
+    const wasEditing = form.editingId === id
     setBusy(id, true)
     try {
       await removeCustomPatternWithSync(requireRepository(repository), id)
       transactionStore.getState().reinfer()
       toast.success('Regla eliminada')
-      if (wasEditing && formGeneration.current === generation) closeForm()
+      if (wasEditing && form.generation.current === generation) form.close()
     } catch (error) {
       toast.error(userErrorMessage(error, 'No se pudo eliminar la regla'))
     } finally {
@@ -310,7 +248,7 @@ export function PatternRulesTable({
     (c) => c.id !== Category.Uncategorized
   )
   const currentCategoryListed = categoryOptions.some(
-    (c) => c.id === patternForm.category
+    (c) => c.id === form.draft.category
   )
 
   const label =
@@ -322,148 +260,143 @@ export function PatternRulesTable({
         Creá reglas para categorizar movimientos automáticamente según el texto
         de la descripción.
       </p>
-      <TablePanel title="Reglas automáticas">
-        {formOpen && (
-          <div className="flex flex-col gap-[10px] border-b border-border px-6 py-5">
-            <div className="flex items-center justify-between">
-              <h3 className="font-sans text-[15px] font-semibold">
-                {editingId ? 'Editar regla' : 'Nueva regla'}
-              </h3>
-              <button
-                onClick={closeForm}
-                className="grid cursor-pointer place-items-center rounded-[6px] border-none bg-none p-[4px] text-[var(--text-faint)]"
-                aria-label="Cancelar"
-              >
-                <X size={16} />
-              </button>
-            </div>
-            {/* Row 1: pattern + type + category */}
-            <div className="flex flex-wrap items-end gap-[10px]">
-              <div className="min-w-[160px] flex-auto">
-                <label htmlFor="pattern-text" className={label}>
-                  Patrón
-                </label>
-                <Input
-                  id="pattern-text"
-                  value={patternForm.pattern}
-                  onChange={(e) =>
-                    setPatternForm((p) => ({ ...p, pattern: e.target.value }))
-                  }
-                  placeholder='Ej. "farmacia"'
-                />
-              </div>
-              <div>
-                <label htmlFor="pattern-match" className={label}>
-                  Tipo
-                </label>
-                <NativeSelect
-                  id="pattern-match"
-                  value={patternForm.matchType}
-                  onChange={(e) =>
-                    setPatternForm((p) => ({
-                      ...p,
-                      matchType: e.target.value as MatchType,
-                    }))
-                  }
-                >
-                  <option value="contains">Contiene</option>
-                  <option value="starts_with">Empieza con</option>
-                  <option value="exact">Exacto</option>
-                </NativeSelect>
-              </div>
-              <div>
-                <label htmlFor="pattern-category" className={label}>
-                  Categoría
-                </label>
-                <NativeSelect
-                  id="pattern-category"
-                  value={patternForm.category}
-                  onChange={(e) =>
-                    setPatternForm((p) => ({ ...p, category: e.target.value }))
-                  }
-                >
-                  {/* An archived category stays selectable while editing. */}
-                  {!currentCategoryListed && (
-                    <option value={patternForm.category}>
-                      {resolveCategory(patternForm.category).label}
-                    </option>
-                  )}
-                  {categoryOptions.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.icon} {cat.label}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </div>
-            </div>
-
-            {/* Row 2: description + apply scope + save button */}
-            <div className="flex flex-wrap items-end gap-[10px]">
-              <div className="min-w-[160px] flex-auto">
-                <label htmlFor="pattern-description" className={label}>
-                  Descripción (opcional)
-                </label>
-                <Input
-                  id="pattern-description"
-                  value={patternForm.description}
-                  onChange={(e) =>
-                    setPatternForm((p) => ({
-                      ...p,
-                      description: e.target.value,
-                    }))
-                  }
-                  placeholder='Ej. "Farmacia Del Sol"'
-                />
-              </div>
-              <RadioGroup
-                variant="segmented"
-                legend="Aplicar a"
-                name="pattern-apply-scope"
-                value={patternForm.applyScope}
-                onChange={(applyScope) =>
-                  setPatternForm((p) => ({ ...p, applyScope }))
+      {form.open && (
+        <div
+          className={cn(
+            PANEL_SURFACE_CLASS,
+            'flex flex-col gap-[10px] px-6 py-5'
+          )}
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="font-sans text-[15px] font-semibold">
+              {form.editingId ? 'Editar regla' : 'Nueva regla'}
+            </h3>
+            <button
+              onClick={form.close}
+              className="grid cursor-pointer place-items-center rounded-[6px] border-none bg-none p-[4px] text-[var(--text-faint)]"
+              aria-label="Cancelar"
+            >
+              <X size={16} />
+            </button>
+          </div>
+          {/* Row 1: pattern + type + category */}
+          <div className="flex flex-wrap items-end gap-[10px]">
+            <div className="min-w-[160px] flex-auto">
+              <label htmlFor="pattern-text" className={label}>
+                Patrón
+              </label>
+              <Input
+                id="pattern-text"
+                value={form.draft.pattern}
+                onChange={(e) =>
+                  form.setDraft((p) => ({ ...p, pattern: e.target.value }))
                 }
-                options={[
-                  { value: 'future_only', label: 'Solo futuras' },
-                  { value: 'past_and_future', label: 'Pasadas y futuras' },
-                ]}
+                placeholder='Ej. "farmacia"'
               />
-              <Button
-                onClick={() => {
-                  void handleSubmit()
-                }}
-                disabled={
-                  !patternForm.pattern.trim() ||
-                  saving ||
-                  (editingId !== null && busyRuleIds.has(editingId))
+            </div>
+            <div>
+              <label htmlFor="pattern-match" className={label}>
+                Tipo
+              </label>
+              <NativeSelect
+                id="pattern-match"
+                value={form.draft.matchType}
+                onChange={(e) =>
+                  form.setDraft((p) => ({
+                    ...p,
+                    matchType: e.target.value as MatchType,
+                  }))
                 }
-                className="h-[40px]"
               >
-                {!editingId && <Plus size={15} />}
-                {editingId ? 'Guardar cambios' : 'Agregar regla'}
-              </Button>
+                <option value="contains">Contiene</option>
+                <option value="starts_with">Empieza con</option>
+                <option value="exact">Exacto</option>
+              </NativeSelect>
+            </div>
+            <div>
+              <label htmlFor="pattern-category" className={label}>
+                Categoría
+              </label>
+              <NativeSelect
+                id="pattern-category"
+                value={form.draft.category}
+                onChange={(e) =>
+                  form.setDraft((p) => ({ ...p, category: e.target.value }))
+                }
+              >
+                {/* An archived category stays selectable while editing. */}
+                {!currentCategoryListed && (
+                  <option value={form.draft.category}>
+                    {resolveCategory(form.draft.category).label}
+                  </option>
+                )}
+                {categoryOptions.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.icon} {cat.label}
+                  </option>
+                ))}
+              </NativeSelect>
             </div>
           </div>
-        )}
 
+          {/* Row 2: description + apply scope + save button */}
+          <div className="flex flex-wrap items-end gap-[10px]">
+            <div className="min-w-[160px] flex-auto">
+              <label htmlFor="pattern-description" className={label}>
+                Descripción (opcional)
+              </label>
+              <Input
+                id="pattern-description"
+                value={form.draft.description}
+                onChange={(e) =>
+                  form.setDraft((p) => ({
+                    ...p,
+                    description: e.target.value,
+                  }))
+                }
+                placeholder='Ej. "Farmacia Del Sol"'
+              />
+            </div>
+            <RadioGroup
+              variant="segmented"
+              legend="Aplicar a"
+              name="pattern-apply-scope"
+              value={form.draft.applyScope}
+              onChange={(applyScope) =>
+                form.setDraft((p) => ({ ...p, applyScope }))
+              }
+              options={[
+                { value: 'future_only', label: 'Solo futuras' },
+                { value: 'past_and_future', label: 'Pasadas y futuras' },
+              ]}
+            />
+            <Button
+              onClick={() => {
+                void handleSubmit()
+              }}
+              disabled={
+                !form.draft.pattern.trim() ||
+                saving ||
+                (form.editingId !== null && busyRuleIds.has(form.editingId))
+              }
+              className="h-[40px]"
+            >
+              {!form.editingId && <Plus size={15} />}
+              {form.editingId ? 'Guardar cambios' : 'Agregar regla'}
+            </Button>
+          </div>
+        </div>
+      )}
+      <TablePanel title="Reglas automáticas">
         {customPatterns.length > 0 ? (
           <table className={TABLE_CLASS}>
-            <thead className={THEAD_CLASS}>
-              <tr className="border-b border-border bg-muted/50">
-                <th scope="col" className={TH_CLASS}>
-                  Si la descripción contiene
-                </th>
-                <th scope="col" className={TH_CLASS}>
-                  Categoría
-                </th>
-                <th scope="col" className={TH_CLASS}>
-                  Alcanza
-                </th>
-                <th scope="col" className={cn(TH_CLASS, 'text-right')}>
-                  <span className="sr-only">Acciones</span>
-                </th>
-              </tr>
-            </thead>
+            <TableHead
+              columns={[
+                { label: 'Si la descripción contiene' },
+                { label: 'Categoría' },
+                { label: 'Alcanza' },
+              ]}
+            />
             <tbody className={TBODY_CLASS}>
               {customPatterns.map((cp) => {
                 const matchLabel =
@@ -528,7 +461,7 @@ export function PatternRulesTable({
                           size="sm"
                           variant="ghost"
                           disabled={busy}
-                          onClick={() => openEditForm(cp)}
+                          onClick={() => form.openEdit(cp)}
                           aria-label={`Editar regla ${cp.pattern}`}
                         >
                           <Pencil size={13} />

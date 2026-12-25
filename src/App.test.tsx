@@ -1095,6 +1095,23 @@ describe('App', () => {
       ).toBeInTheDocument()
     })
 
+    it('lands on the first tab of Categorías from the sidebar link, whatever tab was open', async () => {
+      renderApp('/categorias?ver=reglas')
+      expect(
+        await screen.findByRole('region', { name: 'Reglas automáticas' })
+      ).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Categorías' }))
+
+      await waitFor(() => expect(currentUrl()).toBe('/categorias'))
+      expect(
+        await screen.findByRole('region', { name: 'Tus categorías' })
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('region', { name: 'Reglas automáticas' })
+      ).toBeNull()
+    })
+
     it('tolerates a trailing slash and capitals in shared links', async () => {
       renderApp('/Categorias/')
       expect(

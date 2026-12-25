@@ -41,7 +41,8 @@ import {
 import { CategoryRow } from './categories/CategoryRow'
 import { CategoriesTable } from './categories/CategoriesTable'
 import { PatternRulesTable } from './categories/PatternRulesTable'
-import { HouseholdRulesSection } from './categories/HouseholdRulesSection'
+import { useRuleForm } from './categories/use-rule-form'
+import { HouseholdRulesTable } from './categories/HouseholdRulesTable'
 import {
   requireRepository,
   type Repository,
@@ -84,12 +85,15 @@ export function Categories({
   const [categoriesVersion, setCategoriesVersion] = useState(0)
   const [showForm, setShowForm] = useState(false)
   // The rule form of Reglas automáticas: "Nueva regla" is in the band, the
-  // form in the table's tab, so the view owns whether it is open.
-  const [ruleFormOpen, setRuleFormOpen] = useState(false)
-  // Leaving the tab drops its form (the table's own state goes with it).
+  // form in the table's tab, so the view owns it (one owner for the form).
+  const ruleForm = useRuleForm()
+  const discardRuleForm = ruleForm.discard
+  // Leaving a tab drops its forms: a save that finishes late finds its form
+  // gone and leaves the next one alone.
   useEffect(() => {
-    if (tab !== 'reglas') setRuleFormOpen(false)
-  }, [tab])
+    if (tab !== 'reglas') discardRuleForm()
+    if (tab !== 'categorias') setShowForm(false)
+  }, [tab, discardRuleForm])
   // Tiles whose household flip is being saved (their toggle is disabled).
   const [savingHousehold, setSavingHousehold] = useState<ReadonlySet<string>>(
     new Set()
@@ -268,7 +272,7 @@ export function Categories({
     .map((id) => resolveCategory(id))
     .filter((category) => !category.known)
     .map((category) => ({ ...category, isOrphan: true }))
-  const categoryCards = [
+  const categoryRows = [
     ...categoryDefinitions.map((cat) => ({ ...cat, isOrphan: false })),
     ...orphanCards,
   ].sort((a, b) => {
@@ -304,10 +308,10 @@ export function Categories({
               <Plus size={15} strokeWidth={2.5} />
               Nueva categoría
             </Button>
-          ) : tab === 'reglas' && !ruleFormOpen ? (
+          ) : tab === 'reglas' && !ruleForm.open ? (
             <Button
-              id="new-rule-button"
-              onClick={() => setRuleFormOpen(true)}
+              ref={ruleForm.newRuleButtonRef}
+              onClick={ruleForm.openNew}
               className={BAND_ACTION_CLASS}
             >
               <Plus size={15} strokeWidth={2.5} />
@@ -317,28 +321,26 @@ export function Categories({
         }
       />
 
-      {/* New / Edit category form */}
-      {tab === 'categorias' && showForm && (
-        <CategoryForm
-          form={form}
-          setForm={setForm}
-          isEditing={isEditing}
-          canHaveHousehold={canHaveHousehold}
-          saveDisabled={savingHousehold.has(form.id)}
-          onCancel={resetForm}
-          onSave={() => void handleSave()}
-        />
-      )}
-
-      {/* Category grid: tiles straight on the page, no wrapping card */}
+      {/* The categories table; its form sits above it, outside the panel */}
       {tab === 'categorias' && (
         <div className="space-y-3">
           <p className="text-small text-[var(--text-muted)]">
             El ícono de la casa marca las categorías del hogar; podés cambiarlo
             en cada movimiento.
           </p>
+          {showForm && (
+            <CategoryForm
+              form={form}
+              setForm={setForm}
+              isEditing={isEditing}
+              canHaveHousehold={canHaveHousehold}
+              saveDisabled={savingHousehold.has(form.id)}
+              onCancel={resetForm}
+              onSave={() => void handleSave()}
+            />
+          )}
           <CategoriesTable>
-            {categoryCards.map((cat) => (
+            {categoryRows.map((cat) => (
               <CategoryRow
                 key={cat.id}
                 cat={cat}
@@ -371,8 +373,7 @@ export function Categories({
       {tab === 'reglas' && (
         <PatternRulesTable
           transactions={transactions}
-          formOpen={ruleFormOpen}
-          onFormOpenChange={setRuleFormOpen}
+          form={ruleForm}
           onApplyPatternToPast={onApplyPatternToPast}
           repository={repository}
         />
@@ -380,7 +381,7 @@ export function Categories({
 
       {/* Household rules */}
       {tab === 'hogar' && (
-        <HouseholdRulesSection
+        <HouseholdRulesTable
           transactions={transactions}
           repository={repository}
         />

@@ -3,18 +3,14 @@
 export type CategoriesTab = 'categorias' | 'reglas' | 'hogar'
 
 const TAB_PARAM = 'ver'
-const TAB_VALUES: Record<Exclude<CategoriesTab, 'categorias'>, string> = {
-  reglas: 'reglas',
-  hogar: 'hogar',
-}
+// The tabs that carry a token; the first tab is the absence of one.
+const TABS = ['reglas', 'hogar'] as const
 
 export function categoriesTabFromSearch(search: string): CategoriesTab {
   const value = new URLSearchParams(search).get(TAB_PARAM)
-  if (value === TAB_VALUES.reglas) return 'reglas'
-  if (value === TAB_VALUES.hogar) return 'hogar'
-  return 'categorias'
+  return TABS.find((tab) => tab === value) ?? 'categorias'
 }
 
 export function categoriesTabToSearch(tab: CategoriesTab): string {
-  return tab === 'categorias' ? '' : `?${TAB_PARAM}=${TAB_VALUES[tab]}`
+  return tab === 'categorias' ? '' : `?${TAB_PARAM}=${tab}`
 }

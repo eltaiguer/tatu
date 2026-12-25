@@ -710,16 +710,14 @@ describe('selection bar (#282)', () => {
     it('a bulk write withdraws an in-place toast’s Deshacer first', async () => {
       seed([tx('a'), tx('b')])
       await pickInRow('a', 'Restaurantes')
-      await visible(screen.findByText('Restaurantes en esta transacción'))
+      await visible(screen.findByText('Restaurantes en este movimiento'))
       const gate = repo.hold('update')
 
       await select('a')
       await userEvent.click(barButton('No contar'))
 
       await waitFor(() =>
-        expect(
-          screen.queryByText('Restaurantes en esta transacción')
-        ).toBeNull()
+        expect(screen.queryByText('Restaurantes en este movimiento')).toBeNull()
       )
       await act(async () => gate.release())
     })

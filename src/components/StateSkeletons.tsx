@@ -1,3 +1,4 @@
+import type { CategoriesTab } from '../services/filters/categories-tab'
 import type { ReactNode } from 'react'
 import type { ResumenScale } from '../services/filters/resumen-period'
 import type { View } from './AppSidebar'
@@ -305,6 +306,7 @@ function GastosBandSkeleton({
         {actions.map(([w, h], i) => (
           <Skeleton
             key={i}
+            data-testid="action-skeleton"
             className="rounded-md"
             style={{ width: w, height: h }}
           />
@@ -321,8 +323,13 @@ const RESUMEN_ACTIONS: [number, number][] = [
   [199, 30],
   [91, 30],
 ]
-// Categorías': "Nueva categoría" (the rules tab's "Nueva regla" is as tall).
-const CATEGORIAS_ACTIONS: [number, number][] = [[156, 34]]
+// Categorías': "Nueva categoría" on the first tab, "Nueva regla" on the
+// rules tab, none on Reglas del hogar.
+const CATEGORIAS_ACTIONS: Record<CategoriesTab, [number, number][]> = {
+  categorias: [[156, 34]],
+  reglas: [[125, 34]],
+  hogar: [],
+}
 const MOVIMIENTOS_ACTIONS: [number, number][] = [
   [254, 23],
   [94, 30],
@@ -402,11 +409,11 @@ function InsightsSkeleton() {
 
 // Categorías: the band with its three tabs and "Nueva categoría", the tab's
 // first line, then one table panel of rows.
-function CategoriesSkeleton() {
+function CategoriesSkeleton({ tab }: { tab: CategoriesTab }) {
   return (
     <div className="space-y-8">
       <GastosBandSkeleton
-        actions={CATEGORIAS_ACTIONS}
+        actions={CATEGORIAS_ACTIONS[tab]}
         tabs={['w-[71px]', 'w-[124px]', 'w-[104px]']}
         title="w-[128px]"
       />
@@ -443,6 +450,7 @@ const SHAPES: Record<
     reviewMode: boolean
     resumenScale: ResumenScale
     householdFilter: boolean
+    categoriesTab: CategoriesTab
   }) => JSX.Element
 > = {
   overview: ({ resumenScale }) => (
@@ -455,7 +463,7 @@ const SHAPES: Record<
     />
   ),
   insights: InsightsSkeleton,
-  categories: CategoriesSkeleton,
+  categories: ({ categoriesTab }) => <CategoriesSkeleton tab={categoriesTab} />,
   settings: SectionsSkeleton,
 }
 
@@ -469,6 +477,7 @@ export function ViewSkeleton({
   reviewMode = false,
   resumenScale = 'year',
   householdFilter = false,
+  categoriesTab = 'categorias',
 }: {
   view: View
   // Movimientos opened in the review mode: its band has no Gastos tabs.
@@ -477,6 +486,8 @@ export function ViewSkeleton({
   resumenScale?: ResumenScale
   // Movimientos with the Hogar / Personal filter (`?hogar=si|no`): one tile.
   householdFilter?: boolean
+  // Categorías' tab from the URL: its band's action follows it.
+  categoriesTab?: CategoriesTab
 }) {
   const Shape = SHAPES[view]
   return (
@@ -486,6 +497,7 @@ export function ViewSkeleton({
         reviewMode={reviewMode}
         resumenScale={resumenScale}
         householdFilter={householdFilter}
+        categoriesTab={categoriesTab}
       />
     </div>
   )

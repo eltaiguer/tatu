@@ -305,7 +305,7 @@ describe('ReviewMode', () => {
       seed(rows())
       await userEvent.click(option(/Alimentación/))
       await userEvent.click(
-        await screen.findByRole('button', { name: 'Aplicar a la otra similar' })
+        await screen.findByRole('button', { name: 'Aplicar al otro similar' })
       )
 
       await waitFor(() => expect(stored('m2')?.categoryConfidence).toBe(1))
@@ -314,7 +314,7 @@ describe('ReviewMode', () => {
         expect(screen.getByText('3 de 3')).toBeInTheDocument()
       )
       expect(
-        screen.queryByRole('button', { name: 'Aplicar a la otra similar' })
+        screen.queryByRole('button', { name: 'Aplicar al otro similar' })
       ).not.toBeInTheDocument()
     })
 
@@ -338,7 +338,7 @@ describe('ReviewMode', () => {
       seed(rows())
       await userEvent.click(option(/Alimentación/))
       const apply = await screen.findByRole('button', {
-        name: 'Aplicar a la otra similar',
+        name: 'Aplicar al otro similar',
       })
       const release = repo.hold('update')
       await userEvent.click(apply)

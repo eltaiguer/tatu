@@ -67,14 +67,14 @@ interface EditTransactionDialogProps {
   // returned count shares), given the name the draft gives (null: untouched).
   // Takes the row so the count holds while the dialog animates closed.
   countSimilar: (transaction: Transaction, name: string | null) => number
-  // Whether a change to `category` opens on "Todas las similares" (#281; the
+  // Whether a change to `category` opens on "Todos los similares" (#281; the
   // conservative rule in services/descriptions/default-scope.ts).
   defaultToAll: (transaction: Transaction, category: string) => boolean
   // Tags already in use, offered as suggestions.
   knownTags: string[]
   isSaving: boolean
   // Counted rows a merchant household rule would reach (rowsSharingMerchantRule),
-  // for the "Recordar para todas las de …" hint.
+  // for the "Recordar para todos los de …" hint.
   countHouseholdSimilar: (transaction: Transaction) => number
   // Whether the view can save a household choice; without it the group is
   // not offered.
@@ -373,20 +373,20 @@ function EditTransactionForm({
           value={applyScope}
           onChange={setChosenScope}
           options={[
-            { value: 'single', label: 'Solo esta transacción' },
+            { value: 'single', label: 'Solo este movimiento' },
             {
               value: 'matching_past_and_future',
               label:
                 similarCount > 1
-                  ? `Todas las similares · se aplica a ${similarCount} movimientos (y a los futuros)`
-                  : 'Todas las similares · solo esta por ahora (y las futuras)',
+                  ? `Todos los similares · se aplica a ${similarCount} movimientos (y a los futuros)`
+                  : 'Todos los similares · solo este por ahora (y las futuras)',
             },
             {
               value: 'future_matching_only',
               label: 'Esta y las que importes en el futuro',
               hint:
                 similarCount > 1
-                  ? 'La categoría cambia solo en esta. El nombre visible se comparte con todas las similares.'
+                  ? 'La categoría cambia solo en este. El nombre visible se comparte con todos los similares.'
                   : undefined,
             },
           ]}
@@ -398,7 +398,7 @@ function EditTransactionForm({
           <label className="text-sm font-medium">
             Etiquetas{' '}
             <span className="font-normal text-muted-foreground">
-              · solo en esta transacción
+              · solo en este movimiento
             </span>
           </label>
           <Popover open={tagPickerOpen} onOpenChange={setTagPickerOpen}>

@@ -43,3 +43,35 @@ export const TH_CLASS =
 export const TR_CLASS =
   "flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3 after:order-3 after:h-0 after:basis-full after:content-[''] last:border-b-0 md:table-row md:px-0 md:py-0 md:after:hidden"
 export const TD_CLASS = 'md:table-cell md:px-4 md:py-3 md:align-middle'
+
+export interface TableColumn {
+  label: string
+  align?: 'center' | 'right'
+}
+
+// The header row every table shares: its columns, then an unlabeled actions
+// column (named for screen readers). Hidden below md, where rows are cards.
+export function TableHead({ columns }: { columns: TableColumn[] }) {
+  return (
+    <thead className={THEAD_CLASS}>
+      <tr className="border-b border-border bg-muted/50">
+        {columns.map(({ label, align }) => (
+          <th
+            key={label}
+            scope="col"
+            className={cn(
+              TH_CLASS,
+              align === 'center' && 'text-center',
+              align === 'right' && 'text-right'
+            )}
+          >
+            {label}
+          </th>
+        ))}
+        <th scope="col" className={cn(TH_CLASS, 'text-right')}>
+          <span className="sr-only">Acciones</span>
+        </th>
+      </tr>
+    </thead>
+  )
+}

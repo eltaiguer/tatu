@@ -17,7 +17,7 @@ import { PartialWriteError, UserFacingError } from '../../utils/user-error'
 import type { TransactionsProps } from './transactions-props'
 
 const SUPERSEDED =
-  'Mientras tanto se hizo otro cambio en esta transacción; no se reintentó.'
+  'Mientras tanto se hizo otro cambio en este movimiento; no se reintentó.'
 export const HOUSEHOLD_SAVE_FAILED = 'No se pudo guardar el cambio de Hogar'
 export const AFTER_EDIT = 'Se guardaron los cambios, pero no el de Hogar'
 // Leads a failed rule delete after a saved edit: its message already says the
@@ -131,12 +131,12 @@ export function useHouseholdWrites({
     ).filter((row) => row.id !== transaction.id).length
     if (others < 1) return
     const offered = householdWrites.current.get(transaction.id)
-    const offer = toast(`${householdValueLabel(value)} en esta transacción`, {
+    const offer = toast(`${householdValueLabel(value)} en este movimiento`, {
       duration: 8000,
       action: {
         label:
           others === 1
-            ? 'Aplicar a la otra similar'
+            ? 'Aplicar al otro similar'
             : `Aplicar a los ${others} similares`,
         onClick: () => {
           // A newer click or write of the row withdrew this offer, and so did
@@ -162,7 +162,7 @@ export function useHouseholdWrites({
       await onApplyHouseholdToSimilar(id, value)
       toast.success(
         others === 1
-          ? 'Se aplicó a la otra similar'
+          ? 'Se aplicó al otro similar'
           : `Se aplicó a ${others} movimientos`
       )
     } catch (error) {

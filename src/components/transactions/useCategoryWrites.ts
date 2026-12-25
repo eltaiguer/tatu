@@ -20,9 +20,9 @@ import { PartialWriteError, UserFacingError } from '../../utils/user-error'
 import type { TransactionsProps } from './transactions-props'
 
 const STALE_UNDO =
-  'Mientras tanto cambió la categoría de esta transacción; no se deshizo.'
+  'Mientras tanto cambió la categoría de este movimiento; no se deshizo.'
 const STALE_APPLY =
-  'Mientras tanto cambió la categoría de esta transacción; no se aplicó a los similares.'
+  'Mientras tanto cambió la categoría de este movimiento; no se aplicó a los similares.'
 
 export interface ReviewPick {
   others: number
@@ -161,7 +161,7 @@ export function useCategoryWrites({
   ) => ({
     label:
       others === 1
-        ? 'Aplicar a la otra similar'
+        ? 'Aplicar al otro similar'
         : `Aplicar a los ${others} similares`,
     onClick: () => {
       void applyIfHolds(id, seq, category, others)
@@ -244,7 +244,7 @@ export function useCategoryWrites({
     if (!saved) return
     const { id, seq, previous, others } = saved
     const offer = toast('Cambios guardados', {
-      description: `${resolveCategory(category).label} en esta transacción`,
+      description: `${resolveCategory(category).label} en este movimiento`,
       duration: 8000,
       // Two buttons squeeze the text into a narrow column: let them wrap
       // under it (sonner's own rules are unlayered, hence the `!`).
@@ -314,7 +314,7 @@ export function useCategoryWrites({
         reached < 1
           ? 'Cambios guardados'
           : reached === 1
-            ? 'Se aplicó a la otra similar'
+            ? 'Se aplicó al otro similar'
             : `Se aplicó a ${reached} movimientos`
       )
     } catch (error) {

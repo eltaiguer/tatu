@@ -5,8 +5,7 @@ import { cn } from '../ui/utils'
 import {
   TABLE_CLASS,
   TBODY_CLASS,
-  THEAD_CLASS,
-  TH_CLASS,
+  TableHead,
   TD_CLASS,
   TR_CLASS,
   TablePanel,
@@ -34,7 +33,7 @@ function ruleLabel(rule: HouseholdRuleRecord): string {
     : rule.merchantNormalized
 }
 
-interface HouseholdRulesSectionProps {
+interface HouseholdRulesTableProps {
   transactions: Transaction[]
   // The signed-in user's repository: deleting and restoring save through it.
   repository?: Repository | null
@@ -44,10 +43,10 @@ interface HouseholdRulesSectionProps {
 // household expenses, each with how many rows it reaches and a delete with
 // undo. Reads the rules from the store itself, so a rule saved from
 // Movimientos shows without a remount.
-export function HouseholdRulesSection({
+export function HouseholdRulesTable({
   transactions,
   repository,
-}: HouseholdRulesSectionProps) {
+}: HouseholdRulesTableProps) {
   const records = useHouseholdRuleRecords()
   // Rules whose delete is in flight (their button is disabled).
   const [deleting, setDeleting] = useState<ReadonlySet<string>>(new Set())
@@ -131,25 +130,14 @@ export function HouseholdRulesSection({
       <TablePanel title="Reglas del hogar" headingRef={headingRef}>
         {records.length > 0 ? (
           <table className={TABLE_CLASS}>
-            <thead className={THEAD_CLASS}>
-              <tr className="border-b border-border bg-muted/50">
-                <th scope="col" className={TH_CLASS}>
-                  Comercio
-                </th>
-                <th scope="col" className={TH_CLASS}>
-                  Cuenta como
-                </th>
-                <th scope="col" className={TH_CLASS}>
-                  Alcanza
-                </th>
-                <th scope="col" className={TH_CLASS}>
-                  Desde
-                </th>
-                <th scope="col" className={cn(TH_CLASS, 'text-right')}>
-                  <span className="sr-only">Acciones</span>
-                </th>
-              </tr>
-            </thead>
+            <TableHead
+              columns={[
+                { label: 'Comercio' },
+                { label: 'Cuenta como' },
+                { label: 'Alcanza' },
+                { label: 'Desde' },
+              ]}
+            />
             <tbody className={TBODY_CLASS}>
               {records.map((rule) => {
                 const label = ruleLabel(rule)
@@ -226,7 +214,7 @@ export function HouseholdRulesSection({
         ) : (
           <p className="px-6 py-8 text-center text-[13px] text-[var(--text-faint)]">
             Todavía no hay reglas del hogar. Se crean desde un movimiento,
-            cuando elegís Hogar para todas las de un comercio.
+            cuando elegís Hogar para todos los de un comercio.
           </p>
         )}
       </TablePanel>

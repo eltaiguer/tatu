@@ -26,6 +26,7 @@ import {
   type ResumenPeriod,
 } from './services/filters/resumen-period'
 import { ViewSkeleton } from './components/StateSkeletons'
+import { categoriesTabFromSearch } from './services/filters/categories-tab'
 import { ConnectionLostState } from './components/ConnectionLostState'
 import { Onboarding } from './components/Onboarding'
 import { toast } from 'sonner'
@@ -106,6 +107,8 @@ function App({ auth, createRepository }: AppProps) {
   const resumenScale = resumenPeriodFromSearch(location.search)?.scale ?? 'year'
   // So is Movimientos' strip: one tile under the Hogar / Personal filter.
   const householdFilter = (movimientosFilters?.household ?? 'all') !== 'all'
+  // And Categorías' band: its action follows the tab.
+  const categoriesTab = categoriesTabFromSearch(location.search)
   const [importOpen, setImportOpen] = useState(false)
   // The summary closed into the review mode: its card owns focus, not the
   // opener the dialog would return it to (#305).
@@ -504,6 +507,7 @@ function App({ auth, createRepository }: AppProps) {
               reviewMode={inReviewMode}
               resumenScale={resumenScale}
               householdFilter={householdFilter}
+              categoriesTab={categoriesTab}
             />
           ) : syncStatus === 'error' ? (
             <div className="pt-6">
@@ -521,6 +525,7 @@ function App({ auth, createRepository }: AppProps) {
                     reviewMode={inReviewMode}
                     resumenScale={resumenScale}
                     householdFilter={householdFilter}
+                    categoriesTab={categoriesTab}
                   />
                 }
               >

@@ -521,9 +521,13 @@ describe('Categories', () => {
     const spend = (label: string) =>
       screen.getByRole('button', { name: `Ver los gastos en ${label}` })
     expect(spend('Alimentación')).toHaveTextContent('US$ 110,00')
-    expect(spend('Alimentación')).toHaveAttribute('title', '2 gastos')
+    expect(
+      within(spend('Alimentación').closest('td')!).getByText('2 gastos')
+    ).toBeVisible()
     expect(spend('Restaurantes')).toHaveTextContent('US$ 7,00')
-    expect(spend('Restaurantes')).toHaveAttribute('title', '1 gasto')
+    expect(
+      within(spend('Restaurantes').closest('td')!).getByText('1 gasto')
+    ).toBeVisible()
   })
 
   it('lists categories by spend, largest first, ignored ones last', () => {
@@ -628,7 +632,7 @@ describe('Categories', () => {
     )
 
     // Each part is one expense; the parent counts nowhere.
-    expect(screen.getAllByTitle('1 gasto')).toHaveLength(2)
+    expect(screen.getAllByText('1 gasto')).toHaveLength(2)
   })
 
   it('opens new category form when clicking Nueva categoría', () => {
@@ -945,10 +949,7 @@ describe('Categories', () => {
     beforeEach(() => {
       initialEntry = '/categorias?ver=reglas'
     })
-    const rulesRegion = () =>
-      screen.getByRole('region', { name: 'Reglas automáticas' })
-    const patternInput = () =>
-      within(rulesRegion()).getByPlaceholderText(/Ej\. "farmacia"/)
+    const patternInput = () => screen.getByPlaceholderText(/Ej\. "farmacia"/)
     const uber = () =>
       addCustomPattern({
         pattern: 'uber',
@@ -983,7 +984,7 @@ describe('Categories', () => {
       render(<Categories repository={repo} transactions={[]} />)
 
       expect(
-        within(rulesRegion()).getByText(/No hay reglas personalizadas/)
+        screen.getByText(/No hay reglas personalizadas/)
       ).toBeInTheDocument()
       expect(
         screen.getByRole('button', { name: /Nueva regla/ })
@@ -996,7 +997,7 @@ describe('Categories', () => {
 
       expect(patternInput()).toHaveFocus()
       expect(
-        within(rulesRegion()).getByRole('heading', {
+        screen.getByRole('heading', {
           level: 3,
           name: 'Nueva regla',
         })
@@ -1010,9 +1011,7 @@ describe('Categories', () => {
       render(<Categories repository={repo} transactions={[]} />)
       openRuleForm()
 
-      fireEvent.click(
-        within(rulesRegion()).getByRole('button', { name: 'Cancelar' })
-      )
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
 
       expect(
         screen.queryByPlaceholderText(/Ej\. "farmacia"/)
@@ -1055,7 +1054,7 @@ describe('Categories', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Editar regla uber' }))
 
-      const region = within(rulesRegion())
+      const region = screen
       expect(
         region.getByRole('heading', { level: 3, name: 'Editar regla' })
       ).toBeInTheDocument()
@@ -1075,12 +1074,10 @@ describe('Categories', () => {
       const rule = uber()
       renderWithToasts({ transactions: [] })
       fireEvent.click(screen.getByRole('button', { name: 'Editar regla uber' }))
-      fireEvent.change(within(rulesRegion()).getByLabelText('Categoría'), {
+      fireEvent.change(screen.getByLabelText('Categoría'), {
         target: { value: 'restaurants' },
       })
-      fireEvent.click(
-        within(rulesRegion()).getByRole('button', { name: 'Guardar cambios' })
-      )
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
       expect(await screen.findByText('Regla guardada')).toBeInTheDocument()
       expect(listCustomPatterns()).toEqual([
@@ -1099,9 +1096,7 @@ describe('Categories', () => {
       renderWithToasts({ transactions: [], onApplyPatternToPast })
       fireEvent.click(screen.getByRole('button', { name: 'Editar regla uber' }))
       fireEvent.click(screen.getByRole('radio', { name: 'Pasadas y futuras' }))
-      fireEvent.click(
-        within(rulesRegion()).getByRole('button', { name: 'Guardar cambios' })
-      )
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
       expect(
         await screen.findByText('Regla guardada · aplicada a 2 movimientos')
@@ -1121,7 +1116,7 @@ describe('Categories', () => {
       // The pattern matches 4 rows; it would change 2 (one is applied, one
       // was categorized by hand).
       expect(
-        within(rulesRegion()).getByRole('cell', { name: '4 movimientos' })
+        screen.getByRole('cell', { name: '4 movimientos' })
       ).toBeInTheDocument()
       const apply = screen.getByRole('button', {
         name: 'Aplicar regla uber a 2 movimientos',
@@ -1236,9 +1231,7 @@ describe('Categories', () => {
       const never = () =>
         new Promise<{ updated: number; failed: number }>(() => {})
       const save = () =>
-        fireEvent.click(
-          within(rulesRegion()).getByRole('button', { name: 'Guardar cambios' })
-        )
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
       it('keeps the rule locked through the apply that follows its save', async () => {
         uber()
@@ -1279,7 +1272,7 @@ describe('Categories', () => {
 
         await waitFor(() =>
           expect(
-            within(rulesRegion()).getByRole('button', {
+            screen.getByRole('button', {
               name: 'Guardar cambios',
             })
           ).toBeDisabled()
@@ -1296,9 +1289,7 @@ describe('Categories', () => {
         fireEvent.click(
           screen.getByRole('button', { name: 'Eliminar regla uber' })
         )
-        fireEvent.click(
-          within(rulesRegion()).getByRole('button', { name: 'Cancelar' })
-        )
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
         openRuleForm()
         fireEvent.change(patternInput(), { target: { value: 'farmashop' } })
 
@@ -1316,9 +1307,7 @@ describe('Categories', () => {
           screen.getByRole('button', { name: 'Editar regla uber' })
         )
         save()
-        fireEvent.click(
-          within(rulesRegion()).getByRole('button', { name: 'Cancelar' })
-        )
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
         openRuleForm()
         fireEvent.change(patternInput(), { target: { value: 'farmashop' } })
 
@@ -1326,6 +1315,54 @@ describe('Categories', () => {
         expect(await screen.findByText('Regla guardada')).toBeInTheDocument()
 
         expect(patternInput()).toHaveValue('farmashop')
+      })
+
+      it('keeps a new form open after a save from a table that was left', async () => {
+        const gate = repo.hold('upsertCustomPattern')
+        renderWithToasts({ transactions: [] })
+        openRuleForm()
+        fireEvent.change(patternInput(), { target: { value: 'uno' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
+        // Leave the tab while the write is in flight, then come back.
+        fireEvent.click(screen.getByRole('link', { name: 'Reglas del hogar' }))
+        fireEvent.click(
+          screen.getByRole('link', { name: 'Reglas automáticas' })
+        )
+        openRuleForm()
+        fireEvent.change(patternInput(), { target: { value: 'farmashop' } })
+
+        gate.release()
+        expect(await screen.findByText('Regla creada')).toBeInTheDocument()
+
+        expect(patternInput()).toHaveValue('farmashop')
+        expect(patternInput()).toHaveFocus()
+      })
+
+      it('opens "Nueva regla" empty after Editar and Cancelar, and saving creates a rule', async () => {
+        uber()
+        renderWithToasts({ transactions: [] })
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Editar regla uber' })
+        )
+        expect(patternInput()).toHaveValue('uber')
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+        openRuleForm()
+
+        expect(
+          screen.getByRole('heading', { name: 'Nueva regla' })
+        ).toBeInTheDocument()
+        expect(patternInput()).toHaveValue('')
+
+        fireEvent.change(patternInput(), { target: { value: 'farmashop' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
+
+        expect(await screen.findByText('Regla creada')).toBeInTheDocument()
+        expect(
+          screen.getByRole('button', { name: 'Editar regla uber' })
+        ).toBeInTheDocument()
+        expect(
+          screen.getByRole('button', { name: 'Editar regla farmashop' })
+        ).toBeInTheDocument()
       })
 
       it('says no row changed when the form apply finds nothing to change', async () => {
@@ -1399,7 +1436,7 @@ describe('Categories', () => {
           screen.getByRole('button', { name: 'Editar regla viaje' })
         )
 
-        const select = within(rulesRegion()).getByLabelText('Categoría')
+        const select = screen.getByLabelText('Categoría')
         expect(select).toHaveValue('viajes-viejos')
         expect(
           within(select).getByRole('option', { name: /viajes viejos/i })
@@ -1414,7 +1451,7 @@ describe('Categories', () => {
         fireEvent.click(
           screen.getByRole('button', { name: 'Editar regla uber' })
         )
-        fireEvent.change(within(rulesRegion()).getByLabelText('Categoría'), {
+        fireEvent.change(screen.getByLabelText('Categoría'), {
           target: { value: 'restaurants' },
         })
         save()
@@ -1442,9 +1479,7 @@ describe('Categories', () => {
         screen.getByRole('button', { name: 'Editar regla disco' })
       )
 
-      expect(within(rulesRegion()).getByLabelText('Categoría')).toHaveValue(
-        'groceries'
-      )
+      expect(screen.getByLabelText('Categoría')).toHaveValue('groceries')
     })
   })
 

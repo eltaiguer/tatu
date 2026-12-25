@@ -171,7 +171,7 @@ async function saveDialog() {
 async function editFirstSolo(label: string) {
   await openEdit()
   await pickInDialog(label)
-  scope('Solo esta transacción')
+  scope('Solo este movimiento')
   await saveDialog()
 }
 
@@ -311,7 +311,7 @@ describe('merchant split across categories (#281)', () => {
     fireEvent.change(screen.getByLabelText('Descripción edición'), {
       target: { value: 'Devoto Centro' },
     })
-    scope('Solo esta transacción')
+    scope('Solo este movimiento')
     await saveDialog()
 
     await visible(screen.findByText('Cambios guardados'))
@@ -478,7 +478,7 @@ describe('the name field opens with the row label (#296)', () => {
     await openLabelled(LABEL)
     expect(screen.getByLabelText('Descripción edición')).toHaveValue(LABEL)
     await pickInDialog(restaurants)
-    scope('Solo esta transacción')
+    scope('Solo este movimiento')
     await saveDialog()
 
     await waitFor(() => expect(repo.row('d1')?.category).toBe('restaurants'))
@@ -500,7 +500,7 @@ describe('the name field opens with the row label (#296)', () => {
     expect(
       within(
         screen.getByRole('group', { name: 'Aplicar nombre y categoría a' })
-      ).getByLabelText(/^Todas las similares/)
+      ).getByLabelText(/^Todos los similares/)
     ).toBeChecked()
     await saveDialog()
 
@@ -552,7 +552,7 @@ describe('the name field opens with the row label (#296)', () => {
       target: { value: RAW },
     })
     await pickInDialog(restaurants)
-    scope('Solo esta transacción')
+    scope('Solo este movimiento')
     await saveDialog()
 
     await waitFor(() => expect(repo.row('d1')?.category).toBe('restaurants'))
@@ -583,7 +583,7 @@ describe('the name field opens with the row label (#296)', () => {
       target: { value: LABEL },
     })
     await pickInDialog(restaurants)
-    scope(/^Todas las similares/)
+    scope(/^Todos los similares/)
     expect(
       screen.getByLabelText(/se aplica a 3 movimientos/)
     ).toBeInTheDocument()

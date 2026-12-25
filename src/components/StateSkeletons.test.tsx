@@ -38,6 +38,18 @@ describe('ViewSkeleton tabs placeholders', () => {
     expect(screen.getAllByTestId('tab-skeleton')).toHaveLength(3)
   })
 
+  it.each([
+    ['categorias', 1],
+    ['reglas', 1],
+    ['hogar', 0],
+  ] as const)(
+    'draws the action of the %s tab of Categorías (%i)',
+    (categoriesTab, count) => {
+      render(<ViewSkeleton view="categories" categoriesTab={categoriesTab} />)
+      expect(screen.queryAllByTestId('action-skeleton')).toHaveLength(count)
+    }
+  )
+
   it('has none in the settings band', () => {
     render(<ViewSkeleton view="settings" />)
     expect(screen.queryAllByTestId('tab-skeleton')).toHaveLength(0)

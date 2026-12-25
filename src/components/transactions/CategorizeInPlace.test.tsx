@@ -178,7 +178,7 @@ describe('categorize in place (#279)', () => {
 
     await visible(screen.findByText('Cambios guardados'))
     await visible(
-      Promise.resolve(screen.getByText('Restaurantes en esta transacción'))
+      Promise.resolve(screen.getByText('Restaurantes en este movimiento'))
     )
     await visible(
       Promise.resolve(screen.getByRole('button', { name: 'Deshacer' }))
@@ -240,14 +240,14 @@ describe('categorize in place (#279)', () => {
   })
 
   describe('how many similar rows it offers', () => {
-    it('says "la otra similar" for one other', async () => {
+    it('says "al otro similar" for one other', async () => {
       seed([
         tx('a', { description: 'Tienda' }),
         tx('b', { description: 'Tienda' }),
       ])
       await pick('Tienda', 'Restaurantes')
       await visible(
-        screen.findByRole('button', { name: 'Aplicar a la otra similar' })
+        screen.findByRole('button', { name: 'Aplicar al otro similar' })
       )
     })
 
@@ -285,7 +285,7 @@ describe('categorize in place (#279)', () => {
       )
       await pick('Tienda', 'Restaurantes')
       await visible(
-        screen.findByRole('button', { name: 'Aplicar a la otra similar' })
+        screen.findByRole('button', { name: 'Aplicar al otro similar' })
       )
     })
   })
@@ -314,9 +314,9 @@ describe('categorize in place (#279)', () => {
     expect(repo.row('a')?.displayDescription).toBe('Mi tienda')
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Aplicar a la otra similar' })
+      await screen.findByRole('button', { name: 'Aplicar al otro similar' })
     )
-    await screen.findByText('Se aplicó a la otra similar')
+    await screen.findByText('Se aplicó al otro similar')
     expect(getDescriptionOverride('Tienda')?.friendlyDescription).toBe(
       'Tienda amiga'
     )
@@ -357,7 +357,7 @@ describe('categorize in place (#279)', () => {
 
       await visible(
         screen.findByText(
-          'Mientras tanto cambió la categoría de esta transacción; no se deshizo.'
+          'Mientras tanto cambió la categoría de este movimiento; no se deshizo.'
         )
       )
       expect(stored('a')?.category).toBe('transport')
@@ -626,7 +626,7 @@ describe('categorize in place (#279)', () => {
 
       await visible(
         screen.findByText(
-          'Mientras tanto cambió la categoría de esta transacción; no se aplicó a los similares.'
+          'Mientras tanto cambió la categoría de este movimiento; no se aplicó a los similares.'
         )
       )
       expect(stored('d2')?.category).toBe('groceries')
@@ -653,7 +653,7 @@ describe('categorize in place (#279)', () => {
 
       await visible(
         screen.findByText(
-          'Mientras tanto cambió la categoría de esta transacción; no se aplicó a los similares.'
+          'Mientras tanto cambió la categoría de este movimiento; no se aplicó a los similares.'
         )
       )
       expect(stored('d1')?.category).toBe('transport')

@@ -75,9 +75,7 @@ describe('EditTransactionDialog', () => {
     expect(screen.getByLabelText('Etiquetas dropdown')).toHaveTextContent(
       '1 etiqueta seleccionada'
     )
-    expect(
-      categoryScope().getByLabelText('Solo esta transacción')
-    ).toBeChecked()
+    expect(categoryScope().getByLabelText('Solo este movimiento')).toBeChecked()
     expect(
       screen.getByText('Original: POS COMPRA DISCO 123')
     ).toBeInTheDocument()
@@ -110,7 +108,7 @@ describe('EditTransactionDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: restaurants }))
     fireEvent.click(screen.getByLabelText('Etiquetas dropdown'))
     fireEvent.click(screen.getByRole('button', { name: 'viaje' }))
-    fireEvent.click(categoryScope().getByLabelText(/^Todas las similares/))
+    fireEvent.click(categoryScope().getByLabelText(/^Todos los similares/))
     save()
 
     expect(props.onSave).toHaveBeenCalledWith({
@@ -261,7 +259,7 @@ describe('EditTransactionDialog', () => {
     // The row's own name, untouched, is not a rename.
     expect(
       screen.getByLabelText(
-        'Todas las similares · se aplica a 4 movimientos (y a los futuros)'
+        'Todos los similares · se aplica a 4 movimientos (y a los futuros)'
       )
     ).toBeInTheDocument()
 
@@ -508,14 +506,14 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
     )
   })
 
-  describe('the "Recordar para todas las de …" checkbox (ADR-0007)', () => {
+  describe('the "Recordar para todos los de …" checkbox (ADR-0007)', () => {
     const rule = (value: boolean) =>
       putMerchantHouseholdRule(
         merchantOverrideKey(transaction.description) as string,
         value
       )
     const box = () =>
-      screen.queryByRole('checkbox', { name: /^Recordar para todas las de/ })
+      screen.queryByRole('checkbox', { name: /^Recordar para todos los de/ })
     const hogar = (written: object) =>
       expect.objectContaining({ household: written })
     const pickCategory = (id: string) => {
@@ -532,7 +530,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
 
       expect(
         screen.getByRole('checkbox', {
-          name: 'Recordar para todas las de Disco',
+          name: 'Recordar para todos los de Disco',
         })
       ).not.toBeChecked()
       expect(
@@ -560,7 +558,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
 
       expect(
         screen.getByRole('checkbox', {
-          name: 'Recordar para todas las de Tintoreria Martinizi',
+          name: 'Recordar para todos los de Tintoreria Martinizi',
         })
       ).toBeInTheDocument()
       expect(screen.getByLabelText('Descripción edición')).toHaveValue(
@@ -717,7 +715,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
       )
     })
 
-    it('says "solo esta por ahora" when the merchant has no other row', () => {
+    it('says "solo este por ahora" when the merchant has no other row', () => {
       render(
         <EditTransactionDialog
           {...baseProps({ countHouseholdSimilar: () => 1 })}
@@ -1045,7 +1043,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
       )
     })
 
-    it('no box for a split part or a row with no merchant key; the legend says "solo esta transacción"', () => {
+    it('no box for a split part or a row with no merchant key; the legend says "solo este movimiento"', () => {
       for (const row of [
         { ...transaction, splitParentId: 'parent' },
         { ...transaction, description: '' },
@@ -1055,7 +1053,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
 
         expect(box()).toBeNull()
         expect(within(group()).getByText(/^Hogar/)).toHaveTextContent(
-          'solo esta transacción'
+          'solo este movimiento'
         )
         fireEvent.click(screen.getByLabelText('Sí'))
         save()
@@ -1072,7 +1070,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
 
       expect(box()).toBeNull()
       expect(within(group()).getByText(/^Hogar/)).toHaveTextContent(
-        'solo esta transacción'
+        'solo este movimiento'
       )
       fireEvent.click(screen.getByLabelText('Sí'))
       save()
@@ -1118,12 +1116,12 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
       render(<EditTransactionDialog {...props} />)
 
       expect(
-        categoryScope().getByLabelText('Solo esta transacción')
+        categoryScope().getByLabelText('Solo este movimiento')
       ).toBeChecked()
       pickCategory('restaurants')
       // The category changed, so the default is now Todas: this test is about
       // "Solo esta", chosen by hand.
-      fireEvent.click(categoryScope().getByLabelText('Solo esta transacción'))
+      fireEvent.click(categoryScope().getByLabelText('Solo este movimiento'))
       fireEvent.click(box()!)
       save()
 
@@ -1141,7 +1139,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
       render(<EditTransactionDialog {...props} />)
 
       fireEvent.click(screen.getByLabelText('Sí'))
-      fireEvent.click(categoryScope().getByLabelText(/^Todas las similares/))
+      fireEvent.click(categoryScope().getByLabelText(/^Todos los similares/))
       save()
 
       expect(props.onSave).toHaveBeenCalledWith(
@@ -1190,7 +1188,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
 
       expect(screen.queryByRole('group', { name: /^Hogar/ })).toBeNull()
       expect(
-        screen.queryByRole('checkbox', { name: /^Recordar para todas las de/ })
+        screen.queryByRole('checkbox', { name: /^Recordar para todos los de/ })
       ).toBeNull()
       save()
       expect(props.onSave).toHaveBeenCalledWith(
@@ -1247,7 +1245,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
 
     expect(screen.queryByRole('group', { name: /^Hogar/ })).toBeNull()
     expect(
-      screen.queryByRole('checkbox', { name: /^Recordar para todas las de/ })
+      screen.queryByRole('checkbox', { name: /^Recordar para todos los de/ })
     ).toBeNull()
   })
 })
@@ -1256,7 +1254,7 @@ describe('EditTransactionDialog — default scope (#281)', () => {
   const restaurants = resolveCategory('restaurants').label
   const groceries = resolveCategory('groceries').label
   const transport = resolveCategory('transport').label
-  const all = /^Todas las similares · se aplica a 4 movimientos/
+  const all = /^Todos los similares · se aplica a 4 movimientos/
   const pick = (label: string) => {
     fireEvent.click(screen.getByLabelText('Categoría dropdown'))
     fireEvent.click(screen.getByRole('button', { name: label }))
@@ -1266,7 +1264,7 @@ describe('EditTransactionDialog — default scope (#281)', () => {
     replaceCustomCategories([])
   })
 
-  it('pre-selects Todas las similares once the category changes', () => {
+  it('pre-selects Todos los similares once the category changes', () => {
     const props = baseProps()
     render(<EditTransactionDialog {...props} />)
 
@@ -1288,9 +1286,7 @@ describe('EditTransactionDialog — default scope (#281)', () => {
 
     pick(restaurants)
 
-    expect(
-      categoryScope().getByLabelText('Solo esta transacción')
-    ).toBeChecked()
+    expect(categoryScope().getByLabelText('Solo este movimiento')).toBeChecked()
     save()
     expect(props.onSave).toHaveBeenCalledWith(
       expect.objectContaining({ applyScope: 'single' })
@@ -1331,9 +1327,7 @@ describe('EditTransactionDialog — default scope (#281)', () => {
     pick(restaurants)
     pick(groceries)
 
-    expect(
-      categoryScope().getByLabelText('Solo esta transacción')
-    ).toBeChecked()
+    expect(categoryScope().getByLabelText('Solo este movimiento')).toBeChecked()
   })
 
   it('keeps the user’s own choice when the category changes again', () => {
@@ -1341,7 +1335,7 @@ describe('EditTransactionDialog — default scope (#281)', () => {
     render(<EditTransactionDialog {...props} />)
 
     pick(restaurants)
-    fireEvent.click(categoryScope().getByLabelText('Solo esta transacción'))
+    fireEvent.click(categoryScope().getByLabelText('Solo este movimiento'))
     pick(transport)
     save()
 
