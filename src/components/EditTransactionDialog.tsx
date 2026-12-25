@@ -294,8 +294,10 @@ function EditTransactionForm({
 
       <DialogBody>
         {/* DOM order is the phone order; from md the fields are placed in two
-            columns (left: name, category, tags; right: household, scope). */}
-        <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-x-6">
+            columns (left: name, category, tags; right: scope, household). The
+            right column spans the left rows, so its height goes to the last
+            (flexible) row and the left fields stay together. */}
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:grid-rows-[auto_auto_1fr] md:items-start md:gap-x-6">
           <div className="md:col-start-1 md:row-start-1">
             <label className="text-sm font-medium">Nombre</label>
             <Input
@@ -384,37 +386,38 @@ function EditTransactionForm({
             </Popover>
           </div>
 
-          <div className="md:col-start-2 md:row-start-4">
-            <RadioGroup
-              legend="Aplicar nombre y categoría a"
-              name="apply-scope"
-              value={applyScope}
-              onChange={setChosenScope}
-              options={[
-                { value: 'single', label: 'Solo este movimiento' },
-                {
-                  value: 'matching_past_and_future',
-                  label:
-                    similarCount > 1
-                      ? `Todos los similares · se aplica a ${similarCount} movimientos (y a los futuros)`
-                      : 'Todos los similares · solo este por ahora (y los futuros)',
-                },
-                {
-                  value: 'future_matching_only',
-                  label: 'Este y los que importes en el futuro',
-                  hint:
-                    similarCount > 1
-                      ? 'La categoría cambia solo en este. El nombre visible se comparte con todos los similares.'
-                      : undefined,
-                },
-              ]}
-            />
-          </div>
+          <div className="flex flex-col gap-4 md:col-start-2 md:row-span-3 md:row-start-1">
+            <div>
+              <RadioGroup
+                legend="Aplicar nombre y categoría a"
+                name="apply-scope"
+                value={applyScope}
+                onChange={setChosenScope}
+                options={[
+                  { value: 'single', label: 'Solo este movimiento' },
+                  {
+                    value: 'matching_past_and_future',
+                    label:
+                      similarCount > 1
+                        ? `Todos los similares · se aplica a ${similarCount} movimientos (y a los futuros)`
+                        : 'Todos los similares · solo este por ahora (y los futuros)',
+                  },
+                  {
+                    value: 'future_matching_only',
+                    label: 'Este y los que importes en el futuro',
+                    hint:
+                      similarCount > 1
+                        ? 'La categoría cambia solo en este. El nombre visible se comparte con todos los similares.'
+                        : undefined,
+                  },
+                ]}
+              />
+            </div>
 
-          <div className="md:col-start-2 md:row-start-1 md:row-span-3">
-            <HouseholdField draft={household} />
+            <div>
+              <HouseholdField draft={household} />
+            </div>
           </div>
-
           <div className="md:col-start-1 md:row-start-3">
             <label className="text-sm font-medium">
               Etiquetas{' '}
