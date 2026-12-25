@@ -685,6 +685,30 @@ describe('Insights', () => {
     })
   })
 
+  describe('loading (#318)', () => {
+    it('draws the body shape, not nothing, while the cache lookup is pending', async () => {
+      const hold = repo.hold('loadInsights')
+      renderInsights()
+
+      expect(
+        await screen.findByTestId('stat-strip-skeleton')
+      ).toBeInTheDocument()
+      expect(screen.getAllByTestId('insights-panel-skeleton')).toHaveLength(2)
+      expect(
+        screen.getByRole('navigation', { name: 'Qué gastos' })
+      ).toBeInTheDocument()
+
+      hold.release()
+      await screen.findByText('Generá tus primeros insights')
+      expect(screen.queryByTestId('stat-strip-skeleton')).toBeNull()
+    })
+
+    it('draws no body shape when there is no key', () => {
+      renderInsights({ aiEnabled: false, claudeApiKey: '' })
+      expect(screen.queryByTestId('stat-strip-skeleton')).toBeNull()
+    })
+  })
+
   describe('actionable cards (#286)', () => {
     const netflixRows = [
       makeTransaction('n1', {

@@ -25,7 +25,7 @@ describe('ViewSkeleton', () => {
 // The two Gastos views keep their band's tabs while loading, so the band does
 // not change height when the real header replaces the skeleton.
 describe('ViewSkeleton tabs placeholders', () => {
-  it.each(['overview', 'transactions'] as const)(
+  it.each(['overview', 'transactions', 'insights'] as const)(
     'holds two tab bars in the %s band',
     (view) => {
       render(<ViewSkeleton view={view} />)
@@ -33,7 +33,7 @@ describe('ViewSkeleton tabs placeholders', () => {
     }
   )
 
-  it.each(['insights', 'categories', 'settings'] as const)(
+  it.each(['categories', 'settings'] as const)(
     'has none in the %s band',
     (view) => {
       render(<ViewSkeleton view={view} />)
@@ -95,6 +95,29 @@ describe('ViewSkeleton overview body', () => {
     unmount()
     render(<ViewSkeleton view="overview" resumenScale="month" />)
     expect(columns()).toBe(5)
+  })
+})
+
+// Insights loads as the panels it becomes: first line, 3-tile strip, panels.
+describe('ViewSkeleton insights body', () => {
+  it('is the first line, a three-tile strip, then two panels of three rows', () => {
+    render(<ViewSkeleton view="insights" />)
+    const shapes = screen
+      .getAllByTestId(/^(insights-line|stat-strip|insights-panel)-skeleton$/)
+      .map((el) => el.dataset.testid)
+    expect(shapes).toEqual([
+      'insights-line-skeleton',
+      'stat-strip-skeleton',
+      'insights-panel-skeleton',
+      'insights-panel-skeleton',
+    ])
+    expect(screen.getAllByTestId('stat-tile-skeleton')).toHaveLength(3)
+    expect(screen.getAllByTestId('insights-row-skeleton')).toHaveLength(6)
+  })
+
+  it('keeps Configuración on the plain sections shape', () => {
+    render(<ViewSkeleton view="settings" />)
+    expect(screen.queryByTestId('stat-strip-skeleton')).toBeNull()
   })
 })
 

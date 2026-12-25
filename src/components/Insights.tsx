@@ -8,6 +8,7 @@ import { Notice } from './dashboard/PeriodNotices'
 import { Button } from './ui/button'
 import { InsightRow } from './insights/InsightRow'
 import { InsightGroup } from './insights/InsightGroup'
+import { InsightsBodySkeleton } from './StateSkeletons'
 import { InsightsStats } from './insights/InsightsStats'
 import { useMutationFeedback } from './transactions/useMutationFeedback'
 import { PageTabs } from './ui/page-tabs'
@@ -336,6 +337,8 @@ export function Insights({
           )}
         </p>
       )}
+
+      {hasRows && isConfigured && !lookedUp && <InsightsBodySkeleton />}
 
       {hasRows && isConfigured && input && lookedUp && (
         <InsightsStats
