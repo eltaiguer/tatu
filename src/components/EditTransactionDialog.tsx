@@ -14,7 +14,12 @@ import {
 } from './ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
 import { CategoryBadge } from './CategoryBadge'
-import { Category, isSplitChildTx, isSplitParentTx } from '../models'
+import {
+  Category,
+  canSplitTx,
+  isSplitChildTx,
+  isSplitParentTx,
+} from '../models'
 import { normalizeCategoryId } from '../services/categories/category-aliases'
 import type { Currency, Transaction } from '../models'
 import { formatCurrency, formatDate } from '../utils/formatting'
@@ -86,6 +91,10 @@ interface EditTransactionDialogProps {
   // Persists a new category; resolves with it, or undefined when it could
   // not be created (the caller reports why).
   onCreateCategory: (label: string) => Promise<{ id: string } | undefined>
+  // Closes the edit and opens the split dialog for the row; unsaved edits are
+  // discarded, as with Cancelar. Without it (or for a row that cannot be
+  // split) Dividir… is not offered.
+  onSplit?: (transaction: Transaction) => void
   // Called with a valid draft. The caller closes the dialog on success.
   onSave: (draft: EditTransactionDraft) => void
   onClose: () => void
@@ -149,6 +158,7 @@ function EditTransactionForm({
   canSetHouseholdRule,
   onCreateCategory,
   onSave,
+  onSplit,
   onClose,
 }: Omit<EditTransactionDialogProps, 'transaction'> & {
   transaction: Transaction
@@ -496,7 +506,20 @@ function EditTransactionForm({
         )}
       </DialogBody>
 
-      <DialogFooter>
+      <DialogFooter
+        start={
+          onSplit && canSplitTx(transaction) ? (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => onSplit(transaction)}
+              disabled={isSaving}
+            >
+              Dividir…
+            </Button>
+          ) : undefined
+        }
+      >
         <Button
           type="button"
           variant="outline"

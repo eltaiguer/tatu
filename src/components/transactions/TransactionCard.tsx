@@ -6,7 +6,12 @@ import { CategoryBadge } from '../CategoryBadge'
 import { HouseToggle } from './HouseToggle'
 import { RowCategoryPicker } from './RowCategoryPicker'
 import { isCategorizeShortcut } from './category-shortcut'
-import { Category, isSplitParentTx, isSplitChildTx } from '../../models'
+import {
+  Category,
+  canSplitTx,
+  isSplitParentTx,
+  isSplitChildTx,
+} from '../../models'
 import type { Currency } from '../../models'
 import {
   needsIgnoredFlag,
@@ -214,7 +219,7 @@ export function TransactionCard({
               <Undo2 size={16} />
             </Button>
           )}
-          {!isSplitParentM && !isSplitChildM && onSplit && (
+          {canSplitTx(transaction) && onSplit && (
             <Button
               variant="ghost"
               size="icon"

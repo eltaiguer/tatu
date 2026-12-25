@@ -102,9 +102,56 @@ describe('EditTransactionDialog', () => {
     expect(column(screen.getByLabelText('Categoría dropdown'))).toBe('main')
     expect(column(screen.getByLabelText('Etiquetas dropdown'))).toBe('main')
     expect(
-      column(screen.getByRole('group', { name: 'Aplicar nombre y categoría a' }))
+      column(
+        screen.getByRole('group', { name: 'Aplicar nombre y categoría a' })
+      )
     ).toBe('side')
     expect(column(screen.getByRole('group', { name: /^Hogar/ }))).toBe('side')
+  })
+
+  describe('Dividir…', () => {
+    it('is not offered without an onSplit', () => {
+      render(<EditTransactionDialog {...baseProps()} />)
+
+      expect(
+        screen.queryByRole('button', { name: 'Dividir…' })
+      ).not.toBeInTheDocument()
+    })
+
+    it('hands the row to onSplit, leaving the dialog to the caller', () => {
+      const onSplit = vi.fn()
+      render(<EditTransactionDialog {...baseProps({ onSplit })} />)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Dividir…' }))
+
+      expect(onSplit).toHaveBeenCalledWith(transaction)
+    })
+
+    it('is not offered for a split parent or a split part', () => {
+      const { rerender } = render(
+        <EditTransactionDialog
+          {...baseProps({
+            onSplit: vi.fn(),
+            transaction: { ...transaction, isSplitParent: true },
+          })}
+        />
+      )
+      expect(
+        screen.queryByRole('button', { name: 'Dividir…' })
+      ).not.toBeInTheDocument()
+
+      rerender(
+        <EditTransactionDialog
+          {...baseProps({
+            onSplit: vi.fn(),
+            transaction: { ...transaction, splitParentId: 'parent' },
+          })}
+        />
+      )
+      expect(
+        screen.queryByRole('button', { name: 'Dividir…' })
+      ).not.toBeInTheDocument()
+    })
   })
 
   it('saves the unchanged draft as it started', () => {

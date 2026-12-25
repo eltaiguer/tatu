@@ -879,6 +879,41 @@ describe('Transactions', () => {
     ).toBeInTheDocument()
   })
 
+  it('opens the split dialog for the row from the edit dialog, closing the edit', () => {
+    render(
+      <Transactions
+        transactions={[makeTransaction(0, 'CANTINA 25')]}
+        onUpdateTransaction={vi.fn()}
+        onSplitTransaction={vi.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Editar/ })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Dividir…' }))
+
+    expect(
+      screen.getByRole('dialog', { name: 'Dividir movimiento' })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('dialog', { name: 'Editar movimiento' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('does not offer Dividir… where the view cannot split', () => {
+    render(
+      <Transactions
+        transactions={[makeTransaction(0, 'CANTINA 25')]}
+        onUpdateTransaction={vi.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Editar/ })[0])
+
+    expect(
+      screen.queryByRole('button', { name: 'Dividir…' })
+    ).not.toBeInTheDocument()
+  })
+
   it('sends matching scope when selected in editor', async () => {
     const onUpdateTransaction = vi.fn().mockResolvedValue({ affected: 1 })
 

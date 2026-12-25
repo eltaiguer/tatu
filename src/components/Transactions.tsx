@@ -565,6 +565,14 @@ export function Transactions({
         onSave={(draft) => {
           void handleSaveEditTransaction(draft)
         }}
+        onSplit={
+          onSplitTransaction
+            ? (transaction) => {
+                setEditingTransaction(null)
+                setSplittingTransaction(transaction)
+              }
+            : undefined
+        }
         onClose={() => setEditingTransaction(null)}
       />
 

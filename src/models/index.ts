@@ -14,7 +14,7 @@ export type {
   CreditCardTransaction,
   BankAccountTransaction,
 } from './transaction'
-export { isSplitParentTx, isSplitChildTx } from './transaction'
+export { isSplitParentTx, isSplitChildTx, canSplitTx } from './transaction'
 
 // Parsed data and metadata models
 export type {
