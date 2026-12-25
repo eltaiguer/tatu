@@ -129,12 +129,31 @@ const lastSearch = () => onFiltersChange.mock.lastCall?.[0]
 const heading = (name: string) => screen.getByRole('heading', { name })
 
 describe('ReviewMode', () => {
-  it('says in its first line how the rows come', () => {
+  it('says in the card header how the rows come, beside the progress', () => {
     seed(basicRows())
 
+    const header = screen.getByText('1 de 3').parentElement as HTMLElement
+    expect(header).toHaveTextContent('1 de 3 · los más grandes primero')
+    expect(header).toHaveAttribute('aria-live', 'polite')
     expect(
-      screen.getByText('Uno por uno, el más grande primero')
-    ).toBeInTheDocument()
+      screen.queryByText('Uno por uno, el más grande primero')
+    ).not.toBeInTheDocument()
+  })
+
+  it('has Salir left and Saltar right in the card footer, and only one Salir', () => {
+    seed(basicRows())
+
+    const salir = screen.getByRole('button', { name: 'Salir' })
+    const saltar = screen.getByRole('button', { name: 'Saltar' })
+    expect(screen.getAllByRole('button', { name: 'Salir' })).toHaveLength(1)
+    const footer = salir.closest('[data-slot="review-footer"]') as HTMLElement
+    expect(footer).not.toBeNull()
+    expect(footer).toContainElement(saltar)
+    expect(
+      salir.compareDocumentPosition(saltar) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(salir).toHaveAttribute('aria-keyshortcuts', 'Escape')
+    expect(saltar).toHaveAttribute('aria-keyshortcuts', 's')
   })
 
   it('shows the biggest row first with progress, and no table', () => {
