@@ -110,7 +110,10 @@ export function TransactionTable({
 
       <div className="overflow-hidden rounded-b-[var(--radius-md)]">
         {/* Desktop table */}
-        <div className="hidden md:block overflow-x-auto">
+        {/* `relative`: the rows' absolutely positioned sr-only hints need this
+            scroller as their containing block, or they escape its clip and the
+            whole document scrolls sideways. */}
+        <div className="relative hidden md:block overflow-x-auto">
           <table className="w-full">
             <thead className="bg-muted/50 border-b border-border">
               <tr>
