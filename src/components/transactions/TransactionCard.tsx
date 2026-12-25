@@ -21,7 +21,11 @@ import {
   getDisplayDescription,
   needsCategoryReview,
 } from '../../utils/transaction-display'
-import { formatCurrency, formatDate } from '../../utils/formatting'
+import {
+  formatCurrency,
+  formatDate,
+  formatSignedAmount,
+} from '../../utils/formatting'
 import { transactionLabel } from '../../services/merchants/merchant-key'
 import { convert } from '../../services/currency/convert'
 import { countsTowardTotals } from '../../services/spending/spending-rules'
@@ -138,8 +142,8 @@ export function TransactionCard({
                   : 'text-[color:var(--text)]'
             }`}
           >
-            {transaction.type === 'credit' ? '+' : '-'}
-            {formatCurrency(
+            {formatSignedAmount(
+              transaction.type,
               transaction.amount,
               transaction.currency as Currency
             )}

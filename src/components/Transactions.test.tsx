@@ -869,7 +869,9 @@ describe('Transactions', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^Editar/ })[0])
 
     const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByText(/Cuenta \$U · -\$U 10[01],00/)).toBeTruthy()
+    expect(
+      dialog.querySelector('[data-slot="dialog-header"]')
+    ).toHaveTextContent(/Cuenta \$U · -\$U 10[01],00/)
 
     fireEvent.click(
       screen.getByLabelText('Este y los que importes en el futuro')

@@ -22,7 +22,7 @@ import {
 } from '../models'
 import { normalizeCategoryId } from '../services/categories/category-aliases'
 import type { Currency, Transaction } from '../models'
-import { formatCurrency, formatDate } from '../utils/formatting'
+import { formatDate, formatSignedAmount } from '../utils/formatting'
 import { transactionLabel } from '../services/merchants/merchant-key'
 import {
   buildCategorySuggestions,
@@ -281,10 +281,14 @@ function EditTransactionForm({
           {` · ${formatDate(transaction.date)} · ${getAccountLabel(
             transaction.source,
             transaction.currency
-          )} · ${transaction.type === 'credit' ? '+' : '-'}${formatCurrency(
-            transaction.amount,
-            transaction.currency as Currency
-          )}`}
+          )} · `}
+          <span className="font-mono tabular-nums">
+            {formatSignedAmount(
+              transaction.type,
+              transaction.amount,
+              transaction.currency as Currency
+            )}
+          </span>
         </DialogDescription>
       </DialogHeader>
 

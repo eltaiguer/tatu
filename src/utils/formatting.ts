@@ -14,6 +14,15 @@ export function formatCurrency(amount: number, currency: Currency): string {
   return `${symbol} ${formatted}`
 }
 
+/** A transaction's amount with its sign by type: "+US$ 10,00" / "-$U 91,39". */
+export function formatSignedAmount(
+  type: 'credit' | 'debit',
+  amount: number,
+  currency: Currency
+): string {
+  return `${type === 'credit' ? '+' : '-'}${formatCurrency(amount, currency)}`
+}
+
 /** Whether an amount shows as something other than zero cents (a sliver must not print "US$ 0,00"). */
 export function showsAsMoney(value: number): boolean {
   return value >= 0.005

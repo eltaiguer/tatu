@@ -22,7 +22,11 @@ import {
   getDisplayDescription,
   needsCategoryReview,
 } from '../../utils/transaction-display'
-import { formatCurrency, formatDate } from '../../utils/formatting'
+import {
+  formatCurrency,
+  formatDate,
+  formatSignedAmount,
+} from '../../utils/formatting'
 import { transactionLabel } from '../../services/merchants/merchant-key'
 import {
   categorySplitLine,
@@ -249,8 +253,11 @@ export function TransactionRow({
                 : 'text-[color:var(--text)]'
           }`}
         >
-          {transaction.type === 'credit' ? '+' : '-'}
-          {formatCurrency(transaction.amount, transaction.currency as Currency)}
+          {formatSignedAmount(
+            transaction.type,
+            transaction.amount,
+            transaction.currency as Currency
+          )}
         </div>
         {convertedAmount !== null && (
           <div className="font-mono leading-tight mt-[1px] text-[11px] text-[color:var(--text-muted)]">

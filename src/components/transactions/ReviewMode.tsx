@@ -9,7 +9,11 @@ import {
   toHome,
 } from '../../services/review/review-queue'
 import { ACCOUNT_LABELS, accountOf } from '../../utils/account-display'
-import { formatCurrency, formatDate } from '../../utils/formatting'
+import {
+  formatCurrency,
+  formatDate,
+  formatSignedAmount,
+} from '../../utils/formatting'
 import { needsCategoryReview } from '../../utils/transaction-display'
 import { CategoryPicker } from '../CategoryPicker'
 import { Button } from '../ui/button'
@@ -395,8 +399,7 @@ function CurrentRow({
         </p>
       )}
       <p className="font-mono text-2xl tabular-nums">
-        {row.type === 'credit' ? '+' : '-'}
-        {formatCurrency(row.amount, currency)}
+        {formatSignedAmount(row.type, row.amount, currency)}
       </p>
       {currency !== home && (
         <p className="font-mono text-sm text-muted-foreground tabular-nums">
