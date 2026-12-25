@@ -141,7 +141,7 @@ describe('ViewSkeleton insights body', () => {
     expect(screen.getAllByTestId('insights-row-skeleton')).toHaveLength(6)
   })
 
-  it('draws Configuración as its five panels, with 1, 2, 3, 2 and 4 rows', () => {
+  it('draws Configuración as its five panels, with 1, 2, 3, 2 and 5 rows', () => {
     render(<ViewSkeleton view="settings" />)
     const panels = screen.getAllByTestId('settings-panel-skeleton')
     expect(panels).toHaveLength(5)
@@ -149,7 +149,7 @@ describe('ViewSkeleton insights body', () => {
       panels.map(
         (panel) => within(panel).getAllByTestId('settings-row-skeleton').length
       )
-    ).toEqual([1, 2, 3, 2, 4])
+    ).toEqual([1, 2, 3, 2, 5])
     expect(screen.queryByTestId('stat-strip-skeleton')).toBeNull()
   })
 })

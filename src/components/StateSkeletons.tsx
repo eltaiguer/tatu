@@ -349,7 +349,7 @@ function PageHeaderSkeleton({ action = false }: { action?: boolean }) {
 
 // Configuración: the page header over its five panels (Apariencia, Monedas,
 // IA, Cuenta, Datos) of label/description rows, with the rows each one has.
-const SETTINGS_PANEL_ROWS = [1, 2, 3, 2, 4]
+const SETTINGS_PANEL_ROWS = [1, 2, 3, 2, 5]
 
 function SettingsSkeleton() {
   return (
