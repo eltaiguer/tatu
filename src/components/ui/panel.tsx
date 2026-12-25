@@ -10,9 +10,9 @@ export const PANEL_SURFACE_CLASS =
 // The look of a panel's box, shared by StatStrip and the loading skeletons.
 export const PANEL_CHROME_CLASS = `overflow-hidden ${PANEL_SURFACE_CLASS}`
 
-// A bordered card whose head sits inside it: a display-font h2, a hairline,
-// then the content (rows) edge to edge. A
-// named region, like Section, so the outline runs page h1 → panel h2.
+// A bordered card whose head sits inside it: a display-font heading (h2 by
+// default, see `headingLevel`), a hairline, then the content (rows) edge to
+// edge. A named region, like Section, so the outline runs page h1 → panel h2.
 export function Panel({
   title,
   aside,

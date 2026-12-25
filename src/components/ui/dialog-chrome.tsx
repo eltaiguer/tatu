@@ -15,7 +15,7 @@ const DIALOG_FOOTER_CLASS =
  * The footer bar: the actions on the right (the primary last, on top below
  * sm), and `start`, a note or a secondary action, on the left.
  */
-export type DialogFooterProps = Omit<ComponentProps<'div'>, 'slot'> & {
+export type DialogFooterProps = ComponentProps<'div'> & {
   start?: ReactNode
 }
 

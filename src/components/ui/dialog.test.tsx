@@ -229,6 +229,12 @@ describe('dialog chrome', () => {
     ).toBeTruthy()
   })
 
+  it('renders no start slot when none is given', () => {
+    render(<Chrome />)
+    const footer = slot(screen.getByRole('dialog'), 'dialog-footer')
+    expect(footer.querySelector('[data-slot="dialog-footer-start"]')).toBeNull()
+  })
+
   it('gives the confirmation dialog the same header, body and footer', () => {
     render(
       <AlertDialog open>
