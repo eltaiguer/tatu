@@ -260,7 +260,7 @@ describe('EditTransactionDialog', () => {
 
     // The row's own name, untouched, is not a rename.
     expect(
-      screen.getByLabelText(/se aplica a 4 transacciones/)
+      screen.getByLabelText(/se aplica a 4 movimientos/)
     ).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('Descripción edición'), {
@@ -268,7 +268,7 @@ describe('EditTransactionDialog', () => {
     })
 
     expect(
-      screen.getByLabelText(/se aplica a 2 transacciones/)
+      screen.getByLabelText(/se aplica a 2 movimientos/)
     ).toBeInTheDocument()
   })
 
@@ -534,7 +534,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
         })
       ).not.toBeChecked()
       expect(
-        screen.getByText('Se aplica a 3 transacciones y a las que importes')
+        screen.getByText('Se aplica a 3 movimientos y a las que importes')
       ).toBeInTheDocument()
       expect(screen.getByLabelText('Según categoría (Sí)')).toBeChecked()
       // The reach is not on the legend.
@@ -921,7 +921,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
       rule(true)
       render(<EditTransactionDialog {...baseProps()} />)
       expect(
-        screen.getByText('Se aplica a 3 transacciones y a las que importes')
+        screen.getByText('Se aplica a 3 movimientos y a las que importes')
       ).toBeInTheDocument()
 
       fireEvent.click(box()!)
@@ -931,7 +931,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
       ).toBeInTheDocument()
       fireEvent.click(box()!)
       expect(
-        screen.getByText('Se aplica a 3 transacciones y a las que importes')
+        screen.getByText('Se aplica a 3 movimientos y a las que importes')
       ).toBeInTheDocument()
     })
 
@@ -1101,13 +1101,13 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
         <EditTransactionDialog {...baseProps({ countHouseholdSimilar })} />
       )
       expect(
-        screen.getByText('Se aplica a 2 transacciones y a las que importes')
+        screen.getByText('Se aplica a 2 movimientos y a las que importes')
       ).toBeInTheDocument()
 
       pickCategory('restaurants')
 
       expect(
-        screen.getByText('Se aplica a 5 transacciones y a las que importes')
+        screen.getByText('Se aplica a 5 movimientos y a las que importes')
       ).toBeInTheDocument()
     })
 
@@ -1254,7 +1254,7 @@ describe('EditTransactionDialog — default scope (#281)', () => {
   const restaurants = resolveCategory('restaurants').label
   const groceries = resolveCategory('groceries').label
   const transport = resolveCategory('transport').label
-  const all = /^Todas las similares · se aplica a 4 transacciones/
+  const all = /^Todas las similares · se aplica a 4 movimientos/
   const pick = (label: string) => {
     fireEvent.click(screen.getByLabelText('Categoría dropdown'))
     fireEvent.click(screen.getByRole('button', { name: label }))
