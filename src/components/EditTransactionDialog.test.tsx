@@ -93,20 +93,22 @@ describe('EditTransactionDialog', () => {
     expect(header).toHaveTextContent(/Original: POS COMPRA DISCO 123 · .*100/)
   })
 
-  it('lays the form out in two columns: name, category and tags | household and scope', () => {
+  it('keeps the DOM (and Tab) order of the phone layout: name, category, scope, household, tags', () => {
     render(<EditTransactionDialog {...baseProps()} />)
 
-    const column = (el: HTMLElement) =>
-      el.closest('[data-edit-column]')?.getAttribute('data-edit-column')
-    expect(column(screen.getByLabelText('Descripción edición'))).toBe('main')
-    expect(column(screen.getByLabelText('Categoría dropdown'))).toBe('main')
-    expect(column(screen.getByLabelText('Etiquetas dropdown'))).toBe('main')
-    expect(
-      column(
-        screen.getByRole('group', { name: 'Aplicar nombre y categoría a' })
-      )
-    ).toBe('side')
-    expect(column(screen.getByRole('group', { name: /^Hogar/ }))).toBe('side')
+    const fields = [
+      screen.getByLabelText('Descripción edición'),
+      screen.getByLabelText('Categoría dropdown'),
+      screen.getByRole('group', { name: 'Aplicar nombre y categoría a' }),
+      screen.getByRole('group', { name: /^Hogar/ }),
+      screen.getByLabelText('Etiquetas dropdown'),
+    ]
+    fields.slice(1).forEach((field, i) => {
+      expect(
+        fields[i].compareDocumentPosition(field) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
   })
 
   describe('Dividir…', () => {
