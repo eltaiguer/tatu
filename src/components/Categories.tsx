@@ -1,10 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { PageHeader } from './ui/page-header'
+import { PageTabs } from './ui/page-tabs'
+import { pathForView } from '../routes'
+import {
+  categoriesTabFromSearch,
+  categoriesTabToSearch,
+  type CategoriesTab,
+} from '../services/filters/categories-tab'
 import { toast } from 'sonner'
 import { userErrorMessage } from '../utils/user-error'
 import { Plus } from 'lucide-react'
 import { Button } from './ui/button'
-import { Section } from './ui/section'
 import type { Currency, Transaction, TransactionsFilter } from '../models'
 import { getCategoryDefinitions } from '../services/categories/category-registry'
 import {
@@ -31,9 +38,11 @@ import {
   EMPTY_FORM,
   type CategoryFormState,
 } from './categories/CategoryForm'
-import { CategoryCard } from './categories/CategoryCard'
-import { PatternRulesCard } from './categories/PatternRulesCard'
-import { HouseholdRulesSection } from './categories/HouseholdRulesSection'
+import { CategoryRow } from './categories/CategoryRow'
+import { CategoriesTable } from './categories/CategoriesTable'
+import { PatternRulesTable } from './categories/PatternRulesTable'
+import { useRuleForm } from './categories/use-rule-form'
+import { HouseholdRulesTable } from './categories/HouseholdRulesTable'
 import {
   requireRepository,
   type Repository,
@@ -53,6 +62,15 @@ interface CategoriesProps {
   repository?: Repository | null
 }
 
+const BAND_ACTION_CLASS =
+  'flex cursor-pointer items-center gap-[6px] rounded-[var(--radius-md)] border-none bg-[var(--brand)] px-[16px] py-[9px] text-[14px] leading-[20px] font-semibold text-[var(--primary-foreground)] hover:bg-[var(--brand)] has-[>svg]:px-[16px]'
+
+const TAB_LINKS: { tab: CategoriesTab; label: string }[] = [
+  { tab: 'categorias', label: 'Categorías' },
+  { tab: 'reglas', label: 'Reglas automáticas' },
+  { tab: 'hogar', label: 'Reglas del hogar' },
+]
+
 export function Categories({
   transactions,
   homeCurrency = 'USD',
@@ -61,8 +79,21 @@ export function Categories({
   onApplyPatternToPast,
   repository,
 }: CategoriesProps) {
+  // The tab is the URL's (`?ver=`), read here rather than handed down: the
+  // band's links are the only thing that changes it.
+  const tab = categoriesTabFromSearch(useLocation().search)
   const [categoriesVersion, setCategoriesVersion] = useState(0)
   const [showForm, setShowForm] = useState(false)
+  // The rule form of Reglas automáticas: "Nueva regla" is in the band, the
+  // form in the table's tab, so the view owns it (one owner for the form).
+  const ruleForm = useRuleForm()
+  const discardRuleForm = ruleForm.discard
+  // Leaving a tab drops its forms: a save that finishes late finds its form
+  // gone and leaves the next one alone.
+  useEffect(() => {
+    if (tab !== 'reglas') discardRuleForm()
+    if (tab !== 'categorias') setShowForm(false)
+  }, [tab, discardRuleForm])
   // Tiles whose household flip is being saved (their toggle is disabled).
   const [savingHousehold, setSavingHousehold] = useState<ReadonlySet<string>>(
     new Set()
@@ -241,7 +272,7 @@ export function Categories({
     .map((id) => resolveCategory(id))
     .filter((category) => !category.known)
     .map((category) => ({ ...category, isOrphan: true }))
-  const categoryCards = [
+  const categoryRows = [
     ...categoryDefinitions.map((cat) => ({ ...cat, isOrphan: false })),
     ...orphanCards,
   ].sort((a, b) => {
@@ -260,77 +291,101 @@ export function Categories({
       {/* Page header */}
       <PageHeader
         title="Categorías"
+        tabs={
+          <PageTabs
+            label="Qué mostrar"
+            belowActions
+            items={TAB_LINKS.map(({ tab: id, label }) => ({
+              label,
+              to: `${pathForView('categories')}${categoriesTabToSearch(id)}`,
+              current: id === tab,
+            }))}
+          />
+        }
         actions={
-          <Button
-            onClick={openNewForm}
-            className="flex cursor-pointer items-center gap-[6px] rounded-[var(--radius-md)] border-none bg-[var(--brand)] px-[16px] py-[9px] text-[14px] leading-[20px] font-semibold text-[var(--primary-foreground)] hover:bg-[var(--brand)] has-[>svg]:px-[16px]"
-          >
-            <Plus size={15} strokeWidth={2.5} />
-            Nueva categoría
-          </Button>
+          tab === 'categorias' ? (
+            <Button onClick={openNewForm} className={BAND_ACTION_CLASS}>
+              <Plus size={15} strokeWidth={2.5} />
+              Nueva categoría
+            </Button>
+          ) : tab === 'reglas' && !ruleForm.open ? (
+            <Button
+              ref={ruleForm.newRuleButtonRef}
+              onClick={ruleForm.openNew}
+              className={BAND_ACTION_CLASS}
+            >
+              <Plus size={15} strokeWidth={2.5} />
+              Nueva regla
+            </Button>
+          ) : undefined
         }
       />
 
-      {/* New / Edit category form */}
-      {showForm && (
-        <CategoryForm
-          form={form}
-          setForm={setForm}
-          isEditing={isEditing}
-          canHaveHousehold={canHaveHousehold}
-          saveDisabled={savingHousehold.has(form.id)}
-          onCancel={resetForm}
-          onSave={() => void handleSave()}
+      {/* The categories table; its form sits above it, outside the panel */}
+      {tab === 'categorias' && (
+        <div className="space-y-3">
+          <p className="text-small text-[var(--text-muted)]">
+            El ícono de la casa marca las categorías del hogar; podés cambiarlo
+            en cada movimiento.
+          </p>
+          {showForm && (
+            <CategoryForm
+              form={form}
+              setForm={setForm}
+              isEditing={isEditing}
+              canHaveHousehold={canHaveHousehold}
+              saveDisabled={savingHousehold.has(form.id)}
+              onCancel={resetForm}
+              onSave={() => void handleSave()}
+            />
+          )}
+          <CategoriesTable>
+            {categoryRows.map((cat) => (
+              <CategoryRow
+                key={cat.id}
+                cat={cat}
+                count={getCategoryTransactionCount(transactions, cat.id)}
+                spend={
+                  cat.isIgnored
+                    ? undefined
+                    : spending.get(normalizeCategoryId(cat.id))
+                }
+                homeCurrency={homeCurrency}
+                household={isCategoryHousehold(cat.id, householdRules)}
+                householdSaving={savingHousehold.has(cat.id)}
+                onToggleHousehold={
+                  cat.isOrphan ||
+                  cat.isIgnored ||
+                  !canHaveHouseholdDefault(cat.id)
+                    ? undefined
+                    : (id) => void handleToggleHousehold(id)
+                }
+                onNavigateToTransactions={onNavigateToTransactions}
+                onEdit={startEdit}
+                onDelete={(id) => void handleDelete(id)}
+              />
+            ))}
+          </CategoriesTable>
+        </div>
+      )}
+
+      {/* Pattern rules */}
+      {tab === 'reglas' && (
+        <PatternRulesTable
+          transactions={transactions}
+          form={ruleForm}
+          onApplyPatternToPast={onApplyPatternToPast}
+          repository={repository}
         />
       )}
 
-      {/* Category grid: tiles straight on the page, no wrapping card */}
-      <Section title="Tus categorías">
-        <p className="text-[13px] text-[var(--text-faint)]">
-          El ícono de la casa marca las categorías del hogar; podés cambiarlo en
-          cada transacción.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-          {categoryCards.map((cat) => (
-            <CategoryCard
-              key={cat.id}
-              cat={cat}
-              count={getCategoryTransactionCount(transactions, cat.id)}
-              spend={
-                cat.isIgnored
-                  ? undefined
-                  : spending.get(normalizeCategoryId(cat.id))
-              }
-              homeCurrency={homeCurrency}
-              household={isCategoryHousehold(cat.id, householdRules)}
-              householdSaving={savingHousehold.has(cat.id)}
-              onToggleHousehold={
-                cat.isOrphan ||
-                cat.isIgnored ||
-                !canHaveHouseholdDefault(cat.id)
-                  ? undefined
-                  : (id) => void handleToggleHousehold(id)
-              }
-              onNavigateToTransactions={onNavigateToTransactions}
-              onEdit={startEdit}
-              onDelete={(id) => void handleDelete(id)}
-            />
-          ))}
-        </div>
-      </Section>
-
-      {/* Pattern rules */}
-      <PatternRulesCard
-        transactions={transactions}
-        onApplyPatternToPast={onApplyPatternToPast}
-        repository={repository}
-      />
-
       {/* Household rules */}
-      <HouseholdRulesSection
-        transactions={transactions}
-        repository={repository}
-      />
+      {tab === 'hogar' && (
+        <HouseholdRulesTable
+          transactions={transactions}
+          repository={repository}
+        />
+      )}
     </div>
   )
 }

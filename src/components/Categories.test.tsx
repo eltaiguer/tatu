@@ -2,11 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { vi } from 'vitest'
 import {
   fireEvent,
-  render,
+  render as rtlRender,
   screen,
   waitFor,
   within,
 } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router-dom'
+import { ROUTER_FUTURE } from '../router-future'
 import { Toaster } from 'sonner'
 import { Categories } from './Categories'
 import type { Transaction } from '../models'
@@ -46,12 +49,24 @@ function makeTx(overrides: Partial<Transaction> = {}): Transaction {
   }
 }
 
+// The view reads its tab from the URL (`?ver=`), so it renders in a router;
+// `initialEntry` is the URL of the test (the first tab unless a block says so).
+let initialEntry = '/categorias'
+function render(ui: ReactElement) {
+  return rtlRender(
+    <MemoryRouter initialEntries={[initialEntry]} future={ROUTER_FUTURE}>
+      {ui}
+    </MemoryRouter>
+  )
+}
+
 function openRuleForm() {
   fireEvent.click(screen.getByRole('button', { name: /Nueva regla/ }))
 }
 
 describe('Categories', () => {
   beforeEach(() => {
+    initialEntry = '/categorias'
     clearAllCustomPatterns()
     replaceDescriptionOverrides({})
     replaceMerchantCategoryOverrides({})
@@ -59,6 +74,376 @@ describe('Categories', () => {
     vi.restoreAllMocks()
     repo = createInMemoryRepository()
     workspaceStore.setState({ userId: repo.userId, status: 'ready' })
+  })
+
+  describe('tabs (#318)', () => {
+    const tabsNav = () =>
+      screen.getByRole('navigation', { name: 'Qué mostrar' })
+
+    it('has three tab links in the band, Categorías current by default', () => {
+      render(<Categories repository={repo} transactions={[]} />)
+
+      const links = within(tabsNav()).getAllByRole('link')
+      expect(links.map((l) => l.textContent)).toEqual([
+        'Categorías',
+        'Reglas automáticas',
+        'Reglas del hogar',
+      ])
+      expect(links.map((l) => l.getAttribute('href'))).toEqual([
+        '/categorias',
+        '/categorias?ver=reglas',
+        '/categorias?ver=hogar',
+      ])
+      expect(
+        within(tabsNav()).getByRole('link', { name: 'Categorías' })
+      ).toHaveAttribute('aria-current', 'page')
+    })
+
+    it.each([
+      ['/categorias?ver=reglas', 'Reglas automáticas', 'reglas'],
+      ['/categorias?ver=hogar', 'Reglas del hogar', 'hogar'],
+    ])('opens the right tab from %s', (entry, name) => {
+      initialEntry = entry
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(within(tabsNav()).getByRole('link', { name })).toHaveAttribute(
+        'aria-current',
+        'page'
+      )
+    })
+
+    it('reads an unknown ver as Categorías', () => {
+      initialEntry = '/categorias?ver=otra'
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(
+        within(tabsNav()).getByRole('link', { name: 'Categorías' })
+      ).toHaveAttribute('aria-current', 'page')
+      expect(
+        screen.getByRole('region', { name: 'Tus categorías' })
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('region', { name: 'Reglas automáticas' })
+      ).toBeNull()
+      expect(
+        screen.queryByRole('region', { name: 'Reglas del hogar' })
+      ).toBeNull()
+    })
+
+    it('shows only the rules on ?ver=reglas', () => {
+      initialEntry = '/categorias?ver=reglas'
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(
+        screen.getByRole('region', { name: 'Reglas automáticas' })
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('region', { name: 'Tus categorías' })
+      ).toBeNull()
+      expect(
+        screen.queryByRole('region', { name: 'Reglas del hogar' })
+      ).toBeNull()
+    })
+
+    it('shows only the household rules on ?ver=hogar', () => {
+      initialEntry = '/categorias?ver=hogar'
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(
+        screen.getByRole('region', { name: 'Reglas del hogar' })
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('region', { name: 'Tus categorías' })
+      ).toBeNull()
+      expect(
+        screen.queryByRole('region', { name: 'Reglas automáticas' })
+      ).toBeNull()
+    })
+
+    it('offers "Nueva categoría" on Categorías only', () => {
+      render(<Categories repository={repo} transactions={[]} />)
+      expect(
+        screen.getByRole('button', { name: /Nueva categoría/ })
+      ).toBeInTheDocument()
+    })
+
+    it.each(['reglas', 'hogar'])(
+      'has no "Nueva categoría" on ?ver=%s',
+      (ver) => {
+        initialEntry = `/categorias?ver=${ver}`
+        render(<Categories repository={repo} transactions={[]} />)
+        expect(
+          screen.queryByRole('button', { name: /Nueva categoría/ })
+        ).toBeNull()
+      }
+    )
+  })
+
+  describe('Reglas automáticas as a table, Nueva regla in the band (#318)', () => {
+    beforeEach(() => {
+      initialEntry = '/categorias?ver=reglas'
+    })
+    const band = () =>
+      screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement
+
+    it('puts "Nueva regla" in the band, with the first line under it', () => {
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(
+        within(band()).getByRole('button', { name: /Nueva regla/ })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText(
+          'Creá reglas para categorizar movimientos automáticamente según el texto de la descripción.'
+        )
+      ).toBeInTheDocument()
+    })
+
+    it.each(['/categorias', '/categorias?ver=hogar'])(
+      'has no "Nueva regla" on %s',
+      (entry) => {
+        initialEntry = entry
+        render(<Categories repository={repo} transactions={[]} />)
+        expect(screen.queryByRole('button', { name: /Nueva regla/ })).toBeNull()
+      }
+    )
+
+    it('lists a rule as a row: condition, category, reach, actions', () => {
+      addCustomPattern({
+        pattern: 'uber',
+        matchType: 'starts_with',
+        category: 'transport',
+        description: 'Uber',
+      })
+      render(
+        <Categories
+          repository={repo}
+          transactions={[
+            makeTx({ id: '1', description: 'UBER TRIP' }),
+            makeTx({ id: '2', description: 'UBER EATS' }),
+          ]}
+        />
+      )
+
+      const region = screen.getByRole('region', { name: 'Reglas automáticas' })
+      expect(
+        within(region)
+          .getAllByRole('columnheader')
+          .map((h) => h.textContent)
+      ).toEqual([
+        'Si la descripción contiene',
+        'Categoría',
+        'Alcanza',
+        'Acciones',
+      ])
+      const row = within(region).getByRole('row', { name: /uber/ })
+      // The condition is the row header; the rest are cells.
+      const condition = within(row).getByRole('rowheader')
+      expect(condition).toHaveTextContent('empieza con')
+      expect(condition).toHaveTextContent('"uber"')
+      expect(condition).toHaveTextContent('"Uber"')
+      const cells = within(row).getAllByRole('cell')
+      expect(cells[0]).toHaveTextContent('Transporte')
+      expect(cells[1]).toHaveTextContent('2 movimientos')
+      expect(
+        within(row).getByRole('button', { name: 'Editar regla uber' })
+      ).toBeInTheDocument()
+      expect(
+        within(row).getByRole('button', { name: 'Eliminar regla uber' })
+      ).toBeInTheDocument()
+    })
+
+    it('keeps the rows table out of the way of an empty list', () => {
+      render(<Categories repository={repo} transactions={[]} />)
+
+      const region = screen.getByRole('region', { name: 'Reglas automáticas' })
+      expect(within(region).queryByRole('table')).toBeNull()
+      expect(
+        within(region).getByText(/No hay reglas personalizadas/)
+      ).toBeInTheDocument()
+    })
+  })
+
+  describe('says "movimientos" (#318)', () => {
+    it('in the ignore hint of the category form and the orphan chip title', () => {
+      render(
+        <Categories
+          repository={repo}
+          transactions={[makeTx({ category: 'cafe-viejo' })]}
+        />
+      )
+
+      expect(screen.getByText('sin definir')).toHaveAttribute(
+        'title',
+        'Categoría eliminada que todavía tiene movimientos'
+      )
+      fireEvent.click(screen.getByRole('button', { name: /Nueva categoría/ }))
+      expect(
+        screen.getByText(
+          'Los movimientos de esta categoría no suman en gastos ni ingresos'
+        )
+      ).toBeInTheDocument()
+    })
+
+    it('in the failed past apply of a new rule', async () => {
+      initialEntry = '/categorias?ver=reglas'
+      const onApplyPatternToPast = vi.fn().mockRejectedValue(new Error('boom'))
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      render(
+        <>
+          <Categories
+            repository={repo}
+            transactions={[makeTx({ description: 'UBER' })]}
+            onApplyPatternToPast={onApplyPatternToPast}
+          />
+          <Toaster />
+        </>
+      )
+      openRuleForm()
+      fireEvent.change(screen.getByPlaceholderText(/Ej\. "farmacia"/), {
+        target: { value: 'uber' },
+      })
+      fireEvent.click(screen.getByRole('radio', { name: 'Pasadas y futuras' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
+
+      expect(
+        await screen.findByText(
+          /no se pudo aplicar a los movimientos anteriores/
+        )
+      ).toBeInTheDocument()
+    })
+
+    it('in the rules empty line', () => {
+      initialEntry = '/categorias?ver=reglas'
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(
+        screen.getByText(
+          'No hay reglas personalizadas. Creá una para categorizar automáticamente tus movimientos.'
+        )
+      ).toBeInTheDocument()
+    })
+  })
+
+  describe('Categorías as a table (#318)', () => {
+    const rowOf = (label: string) =>
+      within(screen.getByRole('region', { name: 'Tus categorías' })).getByRole(
+        'row',
+        { name: new RegExp(label) }
+      )
+
+    it('is a table with its columns, in a region named "Tus categorías"', () => {
+      render(<Categories repository={repo} transactions={[]} />)
+
+      const region = screen.getByRole('region', { name: 'Tus categorías' })
+      const table = within(region).getByRole('table')
+      const headers = within(table).getAllByRole('columnheader')
+      expect(headers.map((h) => h.textContent)).toEqual([
+        'Categoría',
+        'Hogar',
+        'Movimientos',
+        'Gasto total',
+        'Acciones',
+      ])
+    })
+
+    it('makes the name cell the row header, with its chips', () => {
+      render(
+        <Categories
+          repository={repo}
+          transactions={[makeTx({ category: 'cafe-viejo' })]}
+        />
+      )
+
+      expect(
+        screen.getByRole('rowheader', { name: /Alimentación/ })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('rowheader', { name: /Cafe viejo.*sin definir/ })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('rowheader', {
+          name: /Transferencias externas.*ignorada/,
+        })
+      ).toBeInTheDocument()
+    })
+
+    it('shows the movement count and the spend, with "—" where there is none', () => {
+      render(
+        <Categories
+          repository={repo}
+          homeCurrency="USD"
+          fxRate={40}
+          transactions={[
+            makeTx({ id: '1', amount: 100, currency: 'USD' }),
+            makeTx({ id: '2', amount: 400, currency: 'UYU' }),
+            makeTx({ id: '3', amount: 7, currency: 'USD', type: 'credit' }),
+          ]}
+        />
+      )
+
+      const cells = within(rowOf('Alimentación')).getAllByRole('cell')
+      // Hogar · Movimientos · Gasto total · Acciones (the name is the rowheader).
+      expect(cells[1]).toHaveTextContent('3')
+      expect(cells[2]).toHaveTextContent('US$ 110,00')
+      const empty = within(rowOf('Restaurantes')).getAllByRole('cell')
+      expect(empty[1]).toHaveTextContent('0')
+      expect(empty[2]).toHaveTextContent('—')
+    })
+
+    it('shows "—" in the Hogar cell where a category cannot have a default', () => {
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(
+        within(rowOf('Alimentación')).getByRole('button', {
+          name: 'Hogar: Alimentación',
+        })
+      ).toBeInTheDocument()
+      const sin = within(rowOf('Sin categoría')).getAllByRole('cell')
+      expect(sin[0]).toHaveTextContent('—')
+      expect(
+        within(rowOf('Sin categoría')).queryByRole('button', {
+          name: /^Hogar:/,
+        })
+      ).toBeNull()
+    })
+
+    it('keeps Revisar N on the Sin categoría row, and the edit and delete buttons', () => {
+      addCustomCategory({
+        label: 'Viajes',
+        color: '#112233',
+        icon: '✈️',
+      })
+      render(
+        <Categories
+          repository={repo}
+          onNavigateToTransactions={vi.fn()}
+          transactions={[makeTx({ id: 'a', category: undefined })]}
+        />
+      )
+
+      expect(
+        within(rowOf('Sin categoría')).getByRole('button', {
+          name: 'Revisar 1',
+        })
+      ).toBeInTheDocument()
+      expect(
+        within(rowOf('Alimentación')).getByRole('button', {
+          name: 'Editar categoría Alimentación',
+        })
+      ).toBeInTheDocument()
+      // Only a custom category can be deleted.
+      expect(
+        within(rowOf('Alimentación')).queryByRole('button', {
+          name: /^Eliminar categoría/,
+        })
+      ).toBeNull()
+      expect(
+        within(rowOf('Viajes')).getByRole('button', {
+          name: 'Eliminar categoría Viajes',
+        })
+      ).toBeInTheDocument()
+    })
   })
 
   it('renders the page heading and all default categories', () => {
@@ -73,31 +458,39 @@ describe('Categories', () => {
     expect(screen.getByText('Transporte')).toBeInTheDocument()
   })
 
-  it('titles the grid, the rules and the category form as level-2 sections', () => {
-    render(<Categories repository={repo} transactions={[]} />)
-
+  it("titles each tab's region and the category form as level-2 sections", () => {
+    const { unmount } = render(
+      <Categories repository={repo} transactions={[]} />
+    )
     expect(
       screen.getByRole('heading', { level: 2, name: 'Tus categorías' })
     ).toBeInTheDocument()
     expect(
       screen.getByRole('region', { name: 'Tus categorías' })
     ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Nueva categoría/ }))
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Nueva categoría' })
+    ).toBeInTheDocument()
+    unmount()
+
+    initialEntry = '/categorias?ver=reglas'
+    const rules = render(<Categories repository={repo} transactions={[]} />)
     expect(
       screen.getByRole('heading', {
         level: 2,
-        name: 'Reglas de auto-categorización',
+        name: 'Reglas automáticas',
       })
     ).toBeInTheDocument()
+    rules.unmount()
+
+    initialEntry = '/categorias?ver=hogar'
+    render(<Categories repository={repo} transactions={[]} />)
     expect(
       screen.getByRole('heading', { level: 2, name: 'Reglas del hogar' })
     ).toBeInTheDocument()
     expect(
       screen.getByRole('region', { name: 'Reglas del hogar' })
-    ).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: /Nueva categoría/ }))
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Nueva categoría' })
     ).toBeInTheDocument()
   })
 
@@ -121,11 +514,20 @@ describe('Categories', () => {
         transactions={txs}
         homeCurrency="USD"
         fxRate={40}
+        onNavigateToTransactions={vi.fn()}
       />
     )
 
-    expect(screen.getByText(/US\$ 110,00 · 2 gastos/)).toBeInTheDocument()
-    expect(screen.getByText(/US\$ 7,00 · 1 gasto$/)).toBeInTheDocument()
+    const spend = (label: string) =>
+      screen.getByRole('button', { name: `Ver los gastos en ${label}` })
+    expect(spend('Alimentación')).toHaveTextContent('US$ 110,00')
+    expect(
+      within(spend('Alimentación').closest('td')!).getByText('2 gastos')
+    ).toBeVisible()
+    expect(spend('Restaurantes')).toHaveTextContent('US$ 7,00')
+    expect(
+      within(spend('Restaurantes').closest('td')!).getByText('1 gasto')
+    ).toBeVisible()
   })
 
   it('lists categories by spend, largest first, ignored ones last', () => {
@@ -167,6 +569,7 @@ describe('Categories', () => {
         ]}
         homeCurrency="USD"
         fxRate={40}
+        onNavigateToTransactions={vi.fn()}
       />
     )
     // Ignored by default: counted, but no spend.
@@ -182,7 +585,11 @@ describe('Categories', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
-    expect(await screen.findByText(/US\$ 9,00 · 1 gasto/)).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', {
+        name: 'Ver los gastos en Transferencias externas',
+      })
+    ).toHaveTextContent('US$ 9,00')
   })
 
   it('gives a deleted category that still has expenses its own card', () => {
@@ -199,11 +606,14 @@ describe('Categories', () => {
         ]}
         homeCurrency="USD"
         fxRate={40}
+        onNavigateToTransactions={vi.fn()}
       />
     )
 
     expect(screen.getByText('sin definir')).toBeInTheDocument()
-    expect(screen.getByText(/US\$ 3,00 · 1 gasto/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Ver los gastos en Cafe viejo' })
+    ).toHaveTextContent('US$ 3,00')
   })
 
   it('excludes the inert split-parent row from the transaction count', () => {
@@ -222,7 +632,7 @@ describe('Categories', () => {
     )
 
     // Each part is one expense; the parent counts nowhere.
-    expect(screen.getAllByText(/· 1 gasto$/)).toHaveLength(2)
+    expect(screen.getAllByText('1 gasto')).toHaveLength(2)
   })
 
   it('opens new category form when clicking Nueva categoría', () => {
@@ -314,6 +724,7 @@ describe('Categories', () => {
   })
 
   it('adds and removes a pattern rule', async () => {
+    initialEntry = '/categorias?ver=reglas'
     render(<Categories repository={repo} transactions={[]} />)
     openRuleForm()
 
@@ -336,6 +747,7 @@ describe('Categories', () => {
   })
 
   it('re-runs transfer inference right after a rule is deleted (#289)', async () => {
+    initialEntry = '/categorias?ver=reglas'
     const rule = addCustomPattern({
       pattern: 'NRO FAMILIA',
       matchType: 'contains',
@@ -366,6 +778,7 @@ describe('Categories', () => {
   })
 
   it("shows how many transactions each rule's pattern matches", () => {
+    initialEntry = '/categorias?ver=reglas'
     addCustomPattern({
       pattern: 'uber',
       matchType: 'contains',
@@ -382,7 +795,11 @@ describe('Categories', () => {
       />
     )
 
-    expect(screen.getByText(/2 transacciones coinciden/)).toBeInTheDocument()
+    expect(
+      within(
+        screen.getByRole('region', { name: 'Reglas automáticas' })
+      ).getByRole('cell', { name: '2 movimientos' })
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /Nueva regla/ })
     ).toBeInTheDocument()
@@ -392,6 +809,7 @@ describe('Categories', () => {
   })
 
   it('reports how many past transactions a new rule was applied to', async () => {
+    initialEntry = '/categorias?ver=reglas'
     const onApplyPatternToPast = vi
       .fn()
       .mockResolvedValue({ updated: 3, failed: 0 })
@@ -414,11 +832,12 @@ describe('Categories', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
 
     expect(
-      await screen.findByText('Regla creada · aplicada a 3 transacciones')
+      await screen.findByText('Regla creada · aplicada a 3 movimientos')
     ).toBeInTheDocument()
   })
 
   it('says how many past transactions failed instead of claiming success', async () => {
+    initialEntry = '/categorias?ver=reglas'
     const onApplyPatternToPast = vi
       .fn()
       .mockResolvedValue({ updated: 2, failed: 1 })
@@ -441,7 +860,7 @@ describe('Categories', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
 
     expect(
-      await screen.findByText(/Se aplicó a 2 de 3 transacciones/)
+      await screen.findByText(/Se aplicó a 2 de 3 movimientos/)
     ).toBeInTheDocument()
   })
 
@@ -484,6 +903,7 @@ describe('Categories', () => {
   })
 
   it('saves the type and category chosen in the rule form', async () => {
+    initialEntry = '/categorias?ver=reglas'
     render(<Categories repository={repo} transactions={[]} />)
     openRuleForm()
 
@@ -509,6 +929,7 @@ describe('Categories', () => {
   })
 
   it('exposes which scope is selected to assistive tech', () => {
+    initialEntry = '/categorias?ver=reglas'
     render(<Categories repository={repo} transactions={[]} />)
     openRuleForm()
 
@@ -524,11 +945,11 @@ describe('Categories', () => {
     ).toBeChecked()
   })
 
-  describe('rules: collapsed form, Editar and "Aplicar a las N" (#287)', () => {
-    const rulesRegion = () =>
-      screen.getByRole('region', { name: 'Reglas de auto-categorización' })
-    const patternInput = () =>
-      within(rulesRegion()).getByPlaceholderText(/Ej\. "farmacia"/)
+  describe('rules: collapsed form, Editar and "Aplicar a los N" (#287)', () => {
+    beforeEach(() => {
+      initialEntry = '/categorias?ver=reglas'
+    })
+    const patternInput = () => screen.getByPlaceholderText(/Ej\. "farmacia"/)
     const uber = () =>
       addCustomPattern({
         pattern: 'uber',
@@ -563,10 +984,10 @@ describe('Categories', () => {
       render(<Categories repository={repo} transactions={[]} />)
 
       expect(
-        within(rulesRegion()).getByText(/No hay reglas personalizadas/)
+        screen.getByText(/No hay reglas personalizadas/)
       ).toBeInTheDocument()
       expect(
-        within(rulesRegion()).getByRole('button', { name: /Nueva regla/ })
+        screen.getByRole('button', { name: /Nueva regla/ })
       ).toBeInTheDocument()
       expect(
         screen.queryByPlaceholderText(/Ej\. "farmacia"/)
@@ -576,13 +997,13 @@ describe('Categories', () => {
 
       expect(patternInput()).toHaveFocus()
       expect(
-        within(rulesRegion()).getByRole('heading', {
+        screen.getByRole('heading', {
           level: 3,
           name: 'Nueva regla',
         })
       ).toBeInTheDocument()
       expect(
-        within(rulesRegion()).queryByRole('button', { name: /Nueva regla/ })
+        screen.queryByRole('button', { name: /Nueva regla/ })
       ).not.toBeInTheDocument()
     })
 
@@ -590,16 +1011,12 @@ describe('Categories', () => {
       render(<Categories repository={repo} transactions={[]} />)
       openRuleForm()
 
-      fireEvent.click(
-        within(rulesRegion()).getByRole('button', { name: 'Cancelar' })
-      )
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
 
       expect(
         screen.queryByPlaceholderText(/Ej\. "farmacia"/)
       ).not.toBeInTheDocument()
-      expect(
-        within(rulesRegion()).getByRole('button', { name: /Nueva regla/ })
-      ).toHaveFocus()
+      expect(screen.getByRole('button', { name: /Nueva regla/ })).toHaveFocus()
     })
 
     it('closes the form once a rule is created', async () => {
@@ -637,7 +1054,7 @@ describe('Categories', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Editar regla uber' }))
 
-      const region = within(rulesRegion())
+      const region = screen
       expect(
         region.getByRole('heading', { level: 3, name: 'Editar regla' })
       ).toBeInTheDocument()
@@ -657,12 +1074,10 @@ describe('Categories', () => {
       const rule = uber()
       renderWithToasts({ transactions: [] })
       fireEvent.click(screen.getByRole('button', { name: 'Editar regla uber' }))
-      fireEvent.change(within(rulesRegion()).getByLabelText('Categoría'), {
+      fireEvent.change(screen.getByLabelText('Categoría'), {
         target: { value: 'restaurants' },
       })
-      fireEvent.click(
-        within(rulesRegion()).getByRole('button', { name: 'Guardar cambios' })
-      )
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
       expect(await screen.findByText('Regla guardada')).toBeInTheDocument()
       expect(listCustomPatterns()).toEqual([
@@ -681,12 +1096,10 @@ describe('Categories', () => {
       renderWithToasts({ transactions: [], onApplyPatternToPast })
       fireEvent.click(screen.getByRole('button', { name: 'Editar regla uber' }))
       fireEvent.click(screen.getByRole('radio', { name: 'Pasadas y futuras' }))
-      fireEvent.click(
-        within(rulesRegion()).getByRole('button', { name: 'Guardar cambios' })
-      )
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
       expect(
-        await screen.findByText('Regla guardada · aplicada a 2 transacciones')
+        await screen.findByText('Regla guardada · aplicada a 2 movimientos')
       ).toBeInTheDocument()
       expect(onApplyPatternToPast).toHaveBeenCalledWith(
         expect.objectContaining({ id: rule.id })
@@ -702,16 +1115,18 @@ describe('Categories', () => {
 
       // The pattern matches 4 rows; it would change 2 (one is applied, one
       // was categorized by hand).
-      expect(screen.getByText(/4 transacciones coinciden/)).toBeInTheDocument()
+      expect(
+        screen.getByRole('cell', { name: '4 movimientos' })
+      ).toBeInTheDocument()
       const apply = screen.getByRole('button', {
-        name: 'Aplicar regla uber a 2 transacciones',
+        name: 'Aplicar regla uber a 2 movimientos',
       })
-      expect(apply).toHaveTextContent('Aplicar a las 2')
+      expect(apply).toHaveTextContent('Aplicar a los 2')
 
       fireEvent.click(apply)
 
       expect(
-        await screen.findByText('Regla aplicada a 2 transacciones')
+        await screen.findByText('Regla aplicada a 2 movimientos')
       ).toBeInTheDocument()
       expect(onApplyPatternToPast).toHaveBeenCalledWith(
         expect.objectContaining({ id: rule.id })
@@ -742,7 +1157,7 @@ describe('Categories', () => {
       )
       expect(
         screen.getByRole('button', {
-          name: 'Aplicar regla uber a 1 transacción',
+          name: 'Aplicar regla uber a 1 movimiento',
         })
       ).toHaveTextContent('Aplicar a 1')
     })
@@ -757,13 +1172,13 @@ describe('Categories', () => {
       renderWithToasts({ onApplyPatternToPast })
       const apply = () =>
         screen.getByRole('button', {
-          name: 'Aplicar regla uber a 2 transacciones',
+          name: 'Aplicar regla uber a 2 movimientos',
         })
 
       fireEvent.click(apply())
       expect(
         await screen.findByText(
-          'Se aplicó a 1 de 2 transacciones; el resto no se pudo guardar.'
+          'Se aplicó a 1 de 2 movimientos; el resto no se pudo guardar.'
         )
       ).toBeInTheDocument()
 
@@ -786,12 +1201,12 @@ describe('Categories', () => {
 
       fireEvent.click(
         screen.getByRole('button', {
-          name: 'Aplicar regla uber a 2 transacciones',
+          name: 'Aplicar regla uber a 2 movimientos',
         })
       )
 
       expect(
-        await screen.findByText('Regla aplicada · ninguna transacción cambió')
+        await screen.findByText('Regla aplicada · ningún movimiento cambió')
       ).toBeInTheDocument()
     })
 
@@ -816,9 +1231,7 @@ describe('Categories', () => {
       const never = () =>
         new Promise<{ updated: number; failed: number }>(() => {})
       const save = () =>
-        fireEvent.click(
-          within(rulesRegion()).getByRole('button', { name: 'Guardar cambios' })
-        )
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
       it('keeps the rule locked through the apply that follows its save', async () => {
         uber()
@@ -859,7 +1272,7 @@ describe('Categories', () => {
 
         await waitFor(() =>
           expect(
-            within(rulesRegion()).getByRole('button', {
+            screen.getByRole('button', {
               name: 'Guardar cambios',
             })
           ).toBeDisabled()
@@ -876,9 +1289,7 @@ describe('Categories', () => {
         fireEvent.click(
           screen.getByRole('button', { name: 'Eliminar regla uber' })
         )
-        fireEvent.click(
-          within(rulesRegion()).getByRole('button', { name: 'Cancelar' })
-        )
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
         openRuleForm()
         fireEvent.change(patternInput(), { target: { value: 'farmashop' } })
 
@@ -896,9 +1307,7 @@ describe('Categories', () => {
           screen.getByRole('button', { name: 'Editar regla uber' })
         )
         save()
-        fireEvent.click(
-          within(rulesRegion()).getByRole('button', { name: 'Cancelar' })
-        )
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
         openRuleForm()
         fireEvent.change(patternInput(), { target: { value: 'farmashop' } })
 
@@ -906,6 +1315,54 @@ describe('Categories', () => {
         expect(await screen.findByText('Regla guardada')).toBeInTheDocument()
 
         expect(patternInput()).toHaveValue('farmashop')
+      })
+
+      it('keeps a new form open after a save from a table that was left', async () => {
+        const gate = repo.hold('upsertCustomPattern')
+        renderWithToasts({ transactions: [] })
+        openRuleForm()
+        fireEvent.change(patternInput(), { target: { value: 'uno' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
+        // Leave the tab while the write is in flight, then come back.
+        fireEvent.click(screen.getByRole('link', { name: 'Reglas del hogar' }))
+        fireEvent.click(
+          screen.getByRole('link', { name: 'Reglas automáticas' })
+        )
+        openRuleForm()
+        fireEvent.change(patternInput(), { target: { value: 'farmashop' } })
+
+        gate.release()
+        expect(await screen.findByText('Regla creada')).toBeInTheDocument()
+
+        expect(patternInput()).toHaveValue('farmashop')
+        expect(patternInput()).toHaveFocus()
+      })
+
+      it('opens "Nueva regla" empty after Editar and Cancelar, and saving creates a rule', async () => {
+        uber()
+        renderWithToasts({ transactions: [] })
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Editar regla uber' })
+        )
+        expect(patternInput()).toHaveValue('uber')
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+        openRuleForm()
+
+        expect(
+          screen.getByRole('heading', { name: 'Nueva regla' })
+        ).toBeInTheDocument()
+        expect(patternInput()).toHaveValue('')
+
+        fireEvent.change(patternInput(), { target: { value: 'farmashop' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
+
+        expect(await screen.findByText('Regla creada')).toBeInTheDocument()
+        expect(
+          screen.getByRole('button', { name: 'Editar regla uber' })
+        ).toBeInTheDocument()
+        expect(
+          screen.getByRole('button', { name: 'Editar regla farmashop' })
+        ).toBeInTheDocument()
       })
 
       it('says no row changed when the form apply finds nothing to change', async () => {
@@ -923,7 +1380,7 @@ describe('Categories', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
 
         expect(
-          await screen.findByText('Regla creada · ninguna transacción cambió')
+          await screen.findByText('Regla creada · ningún movimiento cambió')
         ).toBeInTheDocument()
       })
 
@@ -944,7 +1401,7 @@ describe('Categories', () => {
         save()
 
         expect(
-          await screen.findByText('Regla guardada · ninguna transacción cambió')
+          await screen.findByText('Regla guardada · ningún movimiento cambió')
         ).toBeInTheDocument()
       })
 
@@ -963,7 +1420,7 @@ describe('Categories', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
 
         expect(
-          await screen.findByText(/Se aplicó a 0 de 1 transacción;/)
+          await screen.findByText(/Se aplicó a 0 de 1 movimiento;/)
         ).toBeInTheDocument()
       })
 
@@ -979,7 +1436,7 @@ describe('Categories', () => {
           screen.getByRole('button', { name: 'Editar regla viaje' })
         )
 
-        const select = within(rulesRegion()).getByLabelText('Categoría')
+        const select = screen.getByLabelText('Categoría')
         expect(select).toHaveValue('viajes-viejos')
         expect(
           within(select).getByRole('option', { name: /viajes viejos/i })
@@ -994,7 +1451,7 @@ describe('Categories', () => {
         fireEvent.click(
           screen.getByRole('button', { name: 'Editar regla uber' })
         )
-        fireEvent.change(within(rulesRegion()).getByLabelText('Categoría'), {
+        fireEvent.change(screen.getByLabelText('Categoría'), {
           target: { value: 'restaurants' },
         })
         save()
@@ -1022,9 +1479,7 @@ describe('Categories', () => {
         screen.getByRole('button', { name: 'Editar regla disco' })
       )
 
-      expect(within(rulesRegion()).getByLabelText('Categoría')).toHaveValue(
-        'groceries'
-      )
+      expect(screen.getByLabelText('Categoría')).toHaveValue('groceries')
     })
   })
 
@@ -1051,7 +1506,7 @@ describe('Categories', () => {
 
       expect(
         screen.getByText(
-          'Sus transacciones cuentan como gastos del hogar, salvo las que cambies a mano.'
+          'Sus movimientos cuentan como gastos del hogar, salvo los que cambies a mano.'
         )
       ).toBeInTheDocument()
     })
@@ -1324,14 +1779,12 @@ describe('Categories', () => {
       )
     }
 
-    it('explains the house under the section heading', () => {
+    it("explains the house on the tab's first line", () => {
       render(<Categories repository={repo} transactions={[]} />)
 
       expect(
-        within(
-          screen.getByRole('region', { name: 'Tus categorías' })
-        ).getByText(
-          'El ícono de la casa marca las categorías del hogar; podés cambiarlo en cada transacción.'
+        screen.getByText(
+          'El ícono de la casa marca las categorías del hogar; podés cambiarlo en cada movimiento.'
         )
       ).toBeInTheDocument()
     })

@@ -872,10 +872,10 @@ describe('Transactions', () => {
     expect(within(dialog).getByText(/-\$U 10[01],00 · Cuenta \$U/)).toBeTruthy()
 
     fireEvent.click(
-      screen.getByLabelText('Esta y las que importes en el futuro')
+      screen.getByLabelText('Este y los que importes en el futuro')
     )
     expect(
-      screen.getByText(/El nombre visible se comparte con todas las similares/)
+      screen.getByText(/El nombre visible se comparte con todos los similares/)
     ).toBeInTheDocument()
   })
 
@@ -892,7 +892,7 @@ describe('Transactions', () => {
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Editar AUT 998877 DEVOTO' })[0]
     )
-    fireEvent.click(screen.getByLabelText(/^Todas las similares/))
+    fireEvent.click(screen.getByLabelText(/^Todos los similares/))
     fireEvent.change(screen.getByLabelText('Descripción edición'), {
       target: { value: 'Devoto' },
     })
@@ -922,7 +922,7 @@ describe('Transactions', () => {
       screen.getAllByRole('button', { name: 'Editar AUT 998877 DEVOTO' })[0]
     )
     fireEvent.click(
-      screen.getByLabelText('Esta y las que importes en el futuro')
+      screen.getByLabelText('Este y los que importes en el futuro')
     )
     fireEvent.change(screen.getByLabelText('Descripción edición'), {
       target: { value: 'Devoto' },

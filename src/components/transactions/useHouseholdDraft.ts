@@ -31,7 +31,7 @@ export type HouseholdWrite =
   | { kind: 'none' }
   // This row's own choice (null follows its category); no rule involved.
   | { kind: 'row'; household: boolean | null }
-  // "Recordar para todas las de …" checked: the merchant's rule, applied to
+  // "Recordar para todos los de …" checked: the merchant's rule, applied to
   // every similar row.
   | { kind: 'rule'; household: boolean }
   // The box started checked and was unchecked: the value on screen for this
@@ -195,13 +195,13 @@ export function useHouseholdDraft({
     pick: pickHousehold,
     toggleRemember,
     toWrite,
-    rememberLabel: `Recordar para todas las de ${transactionLabel(transaction)}`,
+    rememberLabel: `Recordar para todos los de ${transactionLabel(transaction)}`,
     hint:
       startedRemembered && !remember
         ? 'Al guardar, se deja de recordar'
         : householdSimilarCount > 1
           ? `Se aplica a ${householdSimilarCount} movimientos y a los que importes`
-          : 'Por ahora solo esta, y las que importes',
+          : 'Por ahora solo este, y los que importes',
   }
 }
 

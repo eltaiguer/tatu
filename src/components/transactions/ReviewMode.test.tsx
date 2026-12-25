@@ -305,7 +305,7 @@ describe('ReviewMode', () => {
       seed(rows())
       await userEvent.click(option(/Alimentación/))
       await userEvent.click(
-        await screen.findByRole('button', { name: 'Aplicar a la otra similar' })
+        await screen.findByRole('button', { name: 'Aplicar al otro similar' })
       )
 
       await waitFor(() => expect(stored('m2')?.categoryConfidence).toBe(1))
@@ -314,15 +314,31 @@ describe('ReviewMode', () => {
         expect(screen.getByText('3 de 3')).toBeInTheDocument()
       )
       expect(
-        screen.queryByRole('button', { name: 'Aplicar a la otra similar' })
+        screen.queryByRole('button', { name: 'Aplicar al otro similar' })
       ).not.toBeInTheDocument()
+    })
+
+    it('says "Aplicar a los N similares" when several others match', async () => {
+      seed([
+        ...rows(),
+        tx('m3', {
+          description: 'DEVOTO 13/03/2026',
+          amount: 60,
+          currency: 'USD',
+        }),
+      ])
+      await userEvent.click(option(/Alimentación/))
+
+      expect(
+        await screen.findByRole('button', { name: 'Aplicar a los 2 similares' })
+      ).toBeInTheDocument()
     })
 
     it('is busy while Aplicar is in flight', async () => {
       seed(rows())
       await userEvent.click(option(/Alimentación/))
       const apply = await screen.findByRole('button', {
-        name: 'Aplicar a la otra similar',
+        name: 'Aplicar al otro similar',
       })
       const release = repo.hold('update')
       await userEvent.click(apply)

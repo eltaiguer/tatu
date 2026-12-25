@@ -697,7 +697,7 @@ export async function editTransaction(
   const category =
     edit.category === undefined ? undefined : edit.category?.trim() || null
   const tags = edit.tags
-  // Solo esta on a row a live description override names: the original name
+  // Solo este on a row a live description override names: the original name
   // typed there is stored as the row's own, or the override would keep
   // showing. Without an override it is "back to the original" (no own name).
   const keepsTypedName =
@@ -1168,7 +1168,7 @@ export class RuleDeleteFailedError extends PartialWriteError {
     cause: unknown
   ) {
     super(
-      'Se guardó Hogar en esta transacción, pero no se pudo quitar la regla',
+      'Se guardó Hogar en este movimiento, pero no se pudo quitar la regla',
       1,
       2,
       retry,
@@ -1190,7 +1190,7 @@ export interface ForgetResult {
 }
 
 /**
- * The edit dialog's unchecked "Recordar para todas las de …": this row keeps
+ * The edit dialog's unchecked "Recordar para todos los de …": this row keeps
  * `shown` as its own choice (null when that is what it shows without the rule,
  * i.e. its category's answer), then the merchant's rule is deleted. Other rows
  * keep their own choices; rows that followed the rule go back to their

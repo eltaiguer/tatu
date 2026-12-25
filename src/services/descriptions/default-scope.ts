@@ -7,7 +7,7 @@ import {
   findSimilarTransactions,
 } from './similar-transactions'
 
-// Whether the edit dialog opens a category change on "Todas las similares"
+// Whether the edit dialog opens a category change on "Todos los similares"
 // (#281). Conservative, because that scope stamps the category at confidence 1
 // on every similar row and a save has no Deshacer: only when the category
 // changed to a real one, no transfer category is involved (stamping a

@@ -318,8 +318,8 @@ export function ReviewMode({
                     onClick={() => void applyToSimilar()}
                   >
                     {lastPick.others === 1
-                      ? 'Aplicar a la otra similar'
-                      : `Aplicar a las ${lastPick.others} similares`}
+                      ? 'Aplicar al otro similar'
+                      : `Aplicar a los ${lastPick.others} similares`}
                   </Button>
                 )}
                 {lastPick.undo && (

@@ -1065,8 +1065,8 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   }
-  // The dialog's "Recordar para todas las de …" box.
-  const REMEMBER = /^Recordar para todas las de/
+  // The dialog's "Recordar para todos los de …" box.
+  const REMEMBER = /^Recordar para todos los de/
   const remember = () =>
     fireEvent.click(screen.getByRole('checkbox', { name: REMEMBER }))
   const rememberBox = () => screen.queryByRole('checkbox', { name: REMEMBER })
@@ -1163,7 +1163,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     await openEdit(D1)
     remember()
     await pickCategory(/Alimentación/)
-    categoryScope('Solo esta transacción')
+    categoryScope('Solo este movimiento')
     await save()
 
     await waitFor(() => expect(repo.householdRules.size).toBe(0))
@@ -1253,7 +1253,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
 
     expect(
       await screen.findByText(
-        'Se guardaron los cambios. Se guardó Hogar en esta transacción, pero no se pudo quitar la regla — reintentar'
+        'Se guardaron los cambios. Se guardó Hogar en este movimiento, pero no se pudo quitar la regla — reintentar'
       )
     ).toBeVisible()
     expect(repo.householdRules.size).toBe(1)
@@ -1297,7 +1297,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     await openEdit(D1)
     remember()
     await pickCategory(/Alimentación/)
-    categoryScope('Solo esta transacción')
+    categoryScope('Solo este movimiento')
     await save()
 
     expect(
@@ -1314,13 +1314,13 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     await openEdit(D1)
 
     await pickCategory(/Alimentación/)
-    categoryScope('Solo esta transacción')
+    categoryScope('Solo este movimiento')
     remember()
     fireEvent.click(screen.getByLabelText('Sí'))
     await save()
 
     expect(
-      await screen.findByRole('button', { name: 'Aplicar a las 2 similares' })
+      await screen.findByRole('button', { name: 'Aplicar a los 2 similares' })
     ).toBeVisible()
     expect(screen.getByText(/Hogar: Sí/)).toBeVisible()
   })
@@ -1395,7 +1395,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     seed(devotos())
     await openEdit(D1)
 
-    categoryScope(/^Todas las similares/)
+    categoryScope(/^Todos los similares/)
     await pickCategory(/Alimentación/)
     await save()
 
@@ -1443,9 +1443,9 @@ describe('household rule from the edit dialog (#251, #263)', () => {
 
     expect(rememberBox()).toBeNull()
     expect(screen.getByRole('group', { name: /^Hogar/ })).toHaveAccessibleName(
-      /solo esta transacción/
+      /solo este movimiento/
     )
-    categoryScope(/^Todas las similares/)
+    categoryScope(/^Todos los similares/)
     fireEvent.change(screen.getByLabelText('Descripción edición'), {
       target: { value: 'Devoto centro' },
     })
@@ -1482,7 +1482,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     seed(devotos())
     await openEdit(D1)
 
-    categoryScope(/^Todas las similares/)
+    categoryScope(/^Todos los similares/)
     await pickCategory(/Alimentación/)
     fireEvent.click(screen.getByLabelText('Sí'))
     await save()
@@ -1497,7 +1497,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     seed(devotos())
     await openEdit(D1)
 
-    categoryScope(/^Todas las similares/)
+    categoryScope(/^Todos los similares/)
     await pickCategory(/Alimentación/)
     remember()
     fireEvent.click(screen.getByLabelText('Sí'))
@@ -1517,7 +1517,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     await openEdit(D1)
 
     await pickCategory(/Alimentación/)
-    categoryScope('Solo esta transacción')
+    categoryScope('Solo este movimiento')
     remember()
     fireEvent.click(screen.getByLabelText('Sí'))
     await save()
@@ -1532,7 +1532,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     seed(devotos())
     await openEdit(D1)
 
-    categoryScope(/^Todas las similares/)
+    categoryScope(/^Todos los similares/)
     fireEvent.click(screen.getByLabelText('Sí'))
     await save()
 
@@ -1554,7 +1554,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
     [D1, D2, D3].map((d) => tx(d, { category: 'restaurants' }))
   const on = (d: string) => isHogar(house(d))
   const offer = (n: number) =>
-    screen.queryByRole('button', { name: `Aplicar a las ${n} similares` })
+    screen.queryByRole('button', { name: `Aplicar a los ${n} similares` })
 
   async function click(description: string) {
     await act(async () => {
@@ -1562,23 +1562,23 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
     })
   }
 
-  it('a click that can reach similar rows says "Hogar: Sí en esta transacción" (#265)', async () => {
+  it('a click that can reach similar rows says "Hogar: Sí en este movimiento" (#265)', async () => {
     seed(devotos())
 
     await click(D1)
 
     expect(
-      await screen.findByText('Hogar: Sí en esta transacción')
+      await screen.findByText('Hogar: Sí en este movimiento')
     ).toBeVisible()
   })
 
-  it('and "Hogar: No en esta transacción" when the click turns it off', async () => {
+  it('and "Hogar: No en este movimiento" when the click turns it off', async () => {
     seed(devotos().map((t) => ({ ...t, category: 'groceries' })))
 
     await click(D1)
 
     expect(
-      await screen.findByText('Hogar: No en esta transacción')
+      await screen.findByText('Hogar: No en este movimiento')
     ).toBeVisible()
   })
 
@@ -1591,7 +1591,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
     expect(on(D2)).toBe(false)
     const action = await screen.findByRole(
       'button',
-      { name: 'Aplicar a las 2 similares' },
+      { name: 'Aplicar a los 2 similares' },
       { timeout: 5000 }
     )
     await act(async () => {
@@ -1664,7 +1664,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
     await click(D1S)
     const action = await screen.findByRole(
       'button',
-      { name: 'Aplicar a la otra similar' },
+      { name: 'Aplicar al otro similar' },
       { timeout: 5000 }
     )
     await act(async () => {
@@ -1682,7 +1682,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
     await click(D1)
     const stale = await screen.findByRole(
       'button',
-      { name: 'Aplicar a las 2 similares' },
+      { name: 'Aplicar a los 2 similares' },
       { timeout: 5000 }
     )
 
@@ -1702,7 +1702,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
     await click(D1)
     const stale = await screen.findByRole(
       'button',
-      { name: 'Aplicar a las 2 similares' },
+      { name: 'Aplicar a los 2 similares' },
       { timeout: 5000 }
     )
 
@@ -1728,7 +1728,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
     repo.failOn('upsertHouseholdRule', { error: new Error('boom'), times: 1 })
     const apply = await screen.findByRole(
       'button',
-      { name: 'Aplicar a las 2 similares' },
+      { name: 'Aplicar a los 2 similares' },
       { timeout: 5000 }
     )
     await act(async () => {
@@ -1758,7 +1758,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
 
     const apply = await screen.findByRole(
       'button',
-      { name: 'Aplicar a las 2 similares' },
+      { name: 'Aplicar a los 2 similares' },
       { timeout: 5000 }
     )
     await act(async () => {

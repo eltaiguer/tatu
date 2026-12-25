@@ -33,13 +33,27 @@ describe('ViewSkeleton tabs placeholders', () => {
     }
   )
 
-  it.each(['categories', 'settings'] as const)(
-    'has none in the %s band',
-    (view) => {
-      render(<ViewSkeleton view={view} />)
-      expect(screen.queryAllByTestId('tab-skeleton')).toHaveLength(0)
+  it('holds three tab bars in the categories band', () => {
+    render(<ViewSkeleton view="categories" />)
+    expect(screen.getAllByTestId('tab-skeleton')).toHaveLength(3)
+  })
+
+  it.each([
+    ['categorias', 1],
+    ['reglas', 1],
+    ['hogar', 0],
+  ] as const)(
+    'draws the action of the %s tab of Categorías (%i)',
+    (categoriesTab, count) => {
+      render(<ViewSkeleton view="categories" categoriesTab={categoriesTab} />)
+      expect(screen.queryAllByTestId('action-skeleton')).toHaveLength(count)
     }
   )
+
+  it('has none in the settings band', () => {
+    render(<ViewSkeleton view="settings" />)
+    expect(screen.queryAllByTestId('tab-skeleton')).toHaveLength(0)
+  })
 
   it('draws the plain band, without tabs, for the review mode', () => {
     render(<ViewSkeleton view="transactions" reviewMode />)
@@ -56,6 +70,18 @@ describe('ViewSkeleton tabs placeholders', () => {
     render(<ViewSkeleton view="transactions" reviewMode />)
     expect(screen.getByTestId('review-card-skeleton')).toBeInTheDocument()
     expect(screen.queryByTestId('table-skeleton')).toBeNull()
+  })
+})
+
+// Categorías loads as what it becomes: the band with its tabs, the tab's first
+// line, then one table panel of rows.
+describe('Categorías skeleton', () => {
+  it('draws the first line, then one table panel of rows', () => {
+    render(<ViewSkeleton view="categories" />)
+
+    expect(screen.getByTestId('categories-line-skeleton')).toBeInTheDocument()
+    expect(screen.getByTestId('categories-table-skeleton')).toBeInTheDocument()
+    expect(screen.getAllByTestId('categories-row-skeleton')).toHaveLength(8)
   })
 })
 

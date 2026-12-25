@@ -364,7 +364,7 @@ winning custom pattern gives (`isCategorizedByRule`) are left alone too (#289).
 button that opens a searchable picker (`CategoryPicker`; a popover on the
 desktop row, a bottom sheet on the card; the `c` key on a focused row opens it).
 A pick calls `editTransaction` with `single` and only `category` (no name, so
-names are untouched). The toast after it offers "Aplicar a las N similares",
+names are untouched). The toast after it offers "Aplicar a los N similares",
 which calls it again with `matching_past_and_future` (N comes from
 `findSimilarTransactions` over all the user's rows, the same rule the write
 uses), and "Deshacer", which calls `restoreCategories`: the row's category and
@@ -380,7 +380,7 @@ at the click only rows still holding what it wrote are restored. No Deshacer is
 offered after a failed or partial write (its toast's action is "Reintentar").
 
 **Default scope (#281).** The edit dialog's "Aplicar nombre y categoría a"
-starts as "Solo esta transacción" and becomes "Todas las similares" only when
+starts as "Solo este movimiento" and becomes "Todos los similares" only when
 `defaultsToAllSimilar` (`services/descriptions/default-scope.ts`) says so;
 clicking any radio makes the choice sticky. It is derived, not initial state,
 because the dialog always sends the row's current category and
@@ -398,7 +398,7 @@ similar row as a rename).
 **Split merchant (#281).** `findCategorySplits`
 (`src/services/descriptions/category-splits.ts`) says which rows have similar
 rows in another category, by row id, with the same key as
-`findSimilarTransactions` (`buildDescriptionOverrideKey`), so "Aplicar a las N
+`findSimilarTransactions` (`buildDescriptionOverrideKey`), so "Aplicar a los N
 similares" makes the split go away. Left out, neither counted nor flagged:
 credits (a refund must not flag every purchase), split parents and parts, Sin categoría rows (Revisar and the nudge cover
 them), and transfer rows (their category is set per row by the pairing in
@@ -407,7 +407,7 @@ the next). Every row of a split group gets the "≠" (`CategorySplitMarker`)
 with `categorySplitLine`: where the others are. `Transactions.tsx` computes it
 once over all the user's rows (`useCategoryWrites().categorySplits`). After a
 dialog save with `single` that changed the category, `offerAfterEdit` shows
-the save's toast with "Aplicar a las N similares" when any other similar row
+the save's toast with "Aplicar a los N similares" when any other similar row
 (Sin categoría included, transfers and split parents not) is in another
 category and the reach holds no transfer or split parent; no "Deshacer" (it would not restore the name or tags the same save
 changed), none when the household "forget" owns the toast's action, none after
@@ -439,7 +439,7 @@ sources.
 | --- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0   | Empty description    | 0                                                                                                                                                                                                                                                        | (inline)                                       | Returns `uncategorized` before anything else when the normalized description is empty.                                                                                                                                                                                                                                                                                                |
 | 1   | Description override | 1.0                                                                                                                                                                                                                                                      | `findDescriptionOverride`                      | Only when the override has a category.                                                                                                                                                                                                                                                                                                                                                |
-| 2   | Merchant override    | 1.0                                                                                                                                                                                                                                                      | `findMerchantCategoryOverride`                 | Keyed on the code-stripped normalized description (`merchantOverrideKey`: POS prefix, dates, times, auth codes and long numbers removed, the same key "Todas las similares" uses), so a category set on one row reaches the merchant's later rows; an override stored before that, under the exact normalized description, is still read and is deleted when the row is edited again. |
+| 2   | Merchant override    | 1.0                                                                                                                                                                                                                                                      | `findMerchantCategoryOverride`                 | Keyed on the code-stripped normalized description (`merchantOverrideKey`: POS prefix, dates, times, auth codes and long numbers removed, the same key "Todos los similares" uses), so a category set on one row reaches the merchant's later rows; an override stored before that, under the exact normalized description, is still read and is deleted when the row is edited again. |
 | 3   | Custom pattern       | 0.95                                                                                                                                                                                                                                                     | `matchCustomPattern`                           | First matching user rule (`contains`, `starts_with`, `exact`). Can also set a display name.                                                                                                                                                                                                                                                                                           |
 | 4   | Fee keywords         | 0.95                                                                                                                                                                                                                                                     | `FEE_KEYWORDS`                                 | Whole-word match (`comision`, `cargo`, `interes`, …) → `fees`. Skipped for an own-account sweep (`traspaso`), which step 5 then catches.                                                                                                                                                                                                                                              |
 | 5   | Transfer keywords    | 0.9                                                                                                                                                                                                                                                      | `TRANSFER_KEYWORDS`                            | → `internal_transfer`. Skipped when a named external beneficiary matches `EXTERNAL_BENEFICIARY_RE`, or for a credit containing `recibida`.                                                                                                                                                                                                                                            |
@@ -480,7 +480,7 @@ holding a category, 6 before 7, and 7 before 8 come from the code order only.
 | AI enrichment (import only)       | `applyAiEnrichment`                 | Replaces category, confidence (model value, clamped 0–1, default 0.7) and display name on new rows without a user rule (`hasUserRule`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Internal-transfer inference       | `inferInternalTransfers` (store)    | Bank rows only. Debits with transfer wording become `internal_transfer` (or `external_transfer` with a named beneficiary) at 0.9. A debit paired with a matching credit within 2 days gets 0.92, 0.95 or 0.98, depending on the match score. Skips rows at confidence 1, split rows, rows already in a transfer category, and rows a user rule categorized (`isCategorizedByRule`: the winning custom pattern's category, no override winning); such a row still pairs, so its counterpart can be marked. Categorías calls `transactionStore.reinfer()` after a custom-pattern add, edit or delete, so the rule change shows at once. |
 | User edit / bulk categorize       | `editTransaction`, `bulkCategorize` | Sets the category at confidence 1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Rule applied to past rows         | `applyPatternToPast`                | Sets the rule's category (and display name) at 0.95 on the rows `rowsRuleWouldChange` returns: matching rows the rule wins, not split rows, not at confidence 1, not already applied; a row the user renamed keeps its name, and the category is written under its current id. Runs on create/edit with "Pasadas y futuras" and from a rule's "Aplicar a las N".                                                                                                                                                                                                                                                                      |
+| Rule applied to past rows         | `applyPatternToPast`                | Sets the rule's category (and display name) at 0.95 on the rows `rowsRuleWouldChange` returns: matching rows the rule wins, not split rows, not at confidence 1, not already applied; a row the user renamed keeps its name, and the category is written under its current id. Runs on create/edit with "Pasadas y futuras" and from a rule's "Aplicar a los N".                                                                                                                                                                                                                                                                      |
 | Volver a sugerir (autoCategorize) | `autoCategorize`                    | Re-runs the categorizer with context on the selected rows; writes a result only when it is not `uncategorized`, at least as confident as the row's current category (a row without a recorded confidence counts as 0.55; a confidence-1 row is beaten only by a user rule at 1) and changes something. The similar-merchant pool is the merchant overrides, then rows categorized at 0.55 or more that are not in an ignored category, one entry per merchant; a row never sees its own merchant.                                                                                                                                     |
 
 ## Dates
@@ -547,7 +547,7 @@ the live store says it no longer `needsCategoryReview` (or it was skipped
 with `s`), so a pick, an "Aplicar", a transfer inference or a delete all
 advance it without a second source of truth. Picks go through
 `useCategoryWrites.pickForReview` (the badge's write and guards without its
-toast): an inline strip offers "Aplicar a las N similares" and "Deshacer"
+toast): an inline strip offers "Aplicar a los N similares" and "Deshacer"
 (the same guarded actions as the toast), and the card is busy while a write of
 the row is in flight. Escape / "Salir" return to the A revisar table.
 Entries: Resumen's "Sin categoría" nudge (uncategorized expenses and
@@ -852,7 +852,7 @@ all group the same rows. Never group by `description` or `getDisplayDescription`
   the field differs from that label; a name equal to the raw text or its clean
   label is the original (`isOriginalName`): under Todas it clears every similar
   row's name and the merchant-wide one, never stores a rename (the draft's
-  `nameTouched` is decided once, in the dialog; Solo esta on a row a live
+  `nameTouched` is decided once, in the dialog; Solo este on a row a live
   override names stores the typed text, or the override would keep showing). CSV/PDF export,
   `DuplicatesReview` and `SplitTransactionDialog` keep the raw text.
 - `npx vite-node scripts/merchant-groups.ts [paths…]` prints, for Santander
@@ -1001,10 +1001,10 @@ and skip their rollback after a switch.
   the save left it, gives the same answer), then deletes the rule through the
   store's `deleteHouseholdRuleWithSync`, keeping the other rows' own choices
   (rows that followed the rule go back to their category). The edit dialog's
-  "Recordar para todas las de [comercio]" checkbox drives both (its draft
+  "Recordar para todos los de [comercio]" checkbox drives both (its draft
   carries one `HouseholdWrite`: none / row / rule / forget; the box is
   independent of the name/category "apply to"), and the one-click house offers
-  "Aplicar a las N similares". The household toasts, offers and retries live in
+  "Aplicar a los N similares". The household toasts, offers and retries live in
   `useHouseholdWrites`. A forget whose rule delete fails after the row was
   written throws `RuleDeleteFailedError` (a `PartialWriteError`): the toast
   offers "Reintentar", whose retry replays the forget (idempotent) and is

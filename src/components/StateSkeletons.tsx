@@ -1,3 +1,4 @@
+import type { CategoriesTab } from '../services/filters/categories-tab'
 import type { ReactNode } from 'react'
 import type { ResumenScale } from '../services/filters/resumen-period'
 import type { View } from './AppSidebar'
@@ -261,6 +262,8 @@ export function TransactionTableSkeleton({
   )
 }
 
+const GASTOS_TABS = ['w-20', 'w-24']
+
 // The Gastos band (both tabs) as the loaded views draw it: the title row, the
 // actions (wrapping the way the real ones do, so the band is as tall loading
 // as loaded at every width) and the two tabs (own last row below xl, right
@@ -269,14 +272,21 @@ export function TransactionTableSkeleton({
 function GastosBandSkeleton({
   actions,
   className,
+  tabs = GASTOS_TABS,
+  title = 'w-24',
 }: {
   actions: [number, number][]
   className?: string
+  // The widths (Tailwind w-*) of the tab bars: two for the Gastos views and
+  // Insights, three for Categorías.
+  tabs?: string[]
+  // The title's width (Tailwind w-*): the tabs start right after it.
+  title?: string
 }) {
   return (
     <div className={cn(BAND_CLASS, 'items-stretch', className)}>
       <div className="flex h-[65px] items-center">
-        <Skeleton className="h-7 w-24" />
+        <Skeleton className={cn('h-7', title)} />
       </div>
       <div
         className={cn(
@@ -284,13 +294,19 @@ function GastosBandSkeleton({
           'flex h-[52px] items-center gap-5 xl:h-auto'
         )}
       >
-        <Skeleton data-testid="tab-skeleton" className="h-4 w-20" />
-        <Skeleton data-testid="tab-skeleton" className="h-4 w-24" />
+        {tabs.map((width, i) => (
+          <Skeleton
+            key={i}
+            data-testid="tab-skeleton"
+            className={cn('h-4', width)}
+          />
+        ))}
       </div>
       <div className="ml-auto flex flex-wrap items-center gap-2.5 py-3">
         {actions.map(([w, h], i) => (
           <Skeleton
             key={i}
+            data-testid="action-skeleton"
             className="rounded-md"
             style={{ width: w, height: h }}
           />
@@ -307,6 +323,13 @@ const RESUMEN_ACTIONS: [number, number][] = [
   [199, 30],
   [91, 30],
 ]
+// Categorías': "Nueva categoría" on the first tab, "Nueva regla" on the
+// rules tab, none on Reglas del hogar.
+const CATEGORIAS_ACTIONS: Record<CategoriesTab, [number, number][]> = {
+  categorias: [[156, 34]],
+  reglas: [[128, 34]],
+  hogar: [],
+}
 const MOVIMIENTOS_ACTIONS: [number, number][] = [
   [254, 23],
   [94, 30],
@@ -384,28 +407,39 @@ function InsightsSkeleton() {
   )
 }
 
-// Categorías: header with "Nueva categoría", then the category card grid.
-function CategoriesSkeleton() {
+// Categorías: the band with its three tabs and "Nueva categoría", the tab's
+// first line, then one table panel of rows.
+function CategoriesSkeleton({ tab }: { tab: CategoriesTab }) {
   return (
-    <div className="space-y-6">
-      <PageHeaderSkeleton action />
-      <Card className="space-y-4 p-5">
-        <Skeleton className="h-4 w-32" />
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
-          {Array.from({ length: 9 }).map((_, i) => (
+    <div className="space-y-8">
+      <GastosBandSkeleton
+        actions={CATEGORIAS_ACTIONS[tab]}
+        tabs={['w-[71px]', 'w-[124px]', 'w-[104px]']}
+        title="w-[128px]"
+      />
+      {/* The tab's line and its panel sit 12px apart, as in the view. */}
+      <div className="space-y-3">
+        <Skeleton
+          data-testid="categories-line-skeleton"
+          className="h-[19.5px] w-96 max-w-full"
+        />
+        <div
+          data-testid="categories-table-skeleton"
+          className={PANEL_CHROME_CLASS}
+        >
+          {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}
-              className="flex items-center gap-3 rounded-lg border border-border p-3"
+              data-testid="categories-row-skeleton"
+              className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0"
             >
-              <Skeleton className="h-8 w-8 rounded-[9px]" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-3 w-1/2" />
-                <Skeleton className="h-2.5 w-1/3" />
-              </div>
+              <Skeleton className="h-[34px] w-[34px] rounded-[9px]" />
+              <Skeleton className="h-3 w-1/4" />
+              <Skeleton className="ml-auto h-3 w-16" />
             </div>
           ))}
         </div>
-      </Card>
+      </div>
     </div>
   )
 }
@@ -416,6 +450,7 @@ const SHAPES: Record<
     reviewMode: boolean
     resumenScale: ResumenScale
     householdFilter: boolean
+    categoriesTab: CategoriesTab
   }) => JSX.Element
 > = {
   overview: ({ resumenScale }) => (
@@ -428,7 +463,7 @@ const SHAPES: Record<
     />
   ),
   insights: InsightsSkeleton,
-  categories: CategoriesSkeleton,
+  categories: ({ categoriesTab }) => <CategoriesSkeleton tab={categoriesTab} />,
   settings: SectionsSkeleton,
 }
 
@@ -442,6 +477,7 @@ export function ViewSkeleton({
   reviewMode = false,
   resumenScale = 'year',
   householdFilter = false,
+  categoriesTab = 'categorias',
 }: {
   view: View
   // Movimientos opened in the review mode: its band has no Gastos tabs.
@@ -450,6 +486,8 @@ export function ViewSkeleton({
   resumenScale?: ResumenScale
   // Movimientos with the Hogar / Personal filter (`?hogar=si|no`): one tile.
   householdFilter?: boolean
+  // Categorías' tab from the URL: its band's action follows it.
+  categoriesTab?: CategoriesTab
 }) {
   const Shape = SHAPES[view]
   return (
@@ -459,6 +497,7 @@ export function ViewSkeleton({
         reviewMode={reviewMode}
         resumenScale={resumenScale}
         householdFilter={householdFilter}
+        categoriesTab={categoriesTab}
       />
     </div>
   )

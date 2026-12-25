@@ -171,7 +171,7 @@ async function saveDialog() {
 async function editFirstSolo(label: string) {
   await openEdit()
   await pickInDialog(label)
-  scope('Solo esta transacción')
+  scope('Solo este movimiento')
   await saveDialog()
 }
 
@@ -192,7 +192,7 @@ describe('merchant split across categories (#281)', () => {
       within(toastEl).getByText(`Otras 2 de ${NAME} están en ${groceries}`)
     ).toBeInTheDocument()
     expect(
-      within(toastEl).getByRole('button', { name: 'Aplicar a las 2 similares' })
+      within(toastEl).getByRole('button', { name: 'Aplicar a los 2 similares' })
     ).toBeInTheDocument()
     // The row and the card each show it: d1 once per view, d2 and d3 too.
     expect(
@@ -203,12 +203,12 @@ describe('merchant split across categories (#281)', () => {
     ).toHaveLength(4)
   })
 
-  it('Aplicar a las 2 similares unifies the merchant and the ≠ goes away', async () => {
+  it('Aplicar a los 2 similares unifies the merchant and the ≠ goes away', async () => {
     seed(trio())
     await editFirstSolo(restaurants)
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Aplicar a las 2 similares' })
+      await screen.findByRole('button', { name: 'Aplicar a los 2 similares' })
     )
 
     await visible(screen.findByText('Se aplicó a 2 movimientos'))
@@ -271,7 +271,7 @@ describe('merchant split across categories (#281)', () => {
 
     await visible(screen.findByText('Cambios guardados'))
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Aplicar a las 2 similares' })
+      await screen.findByRole('button', { name: 'Aplicar a los 2 similares' })
     )
     await waitFor(() =>
       expect(['d1', 'd2', 'd3'].map((id) => repo.row(id)?.category)).toEqual([
@@ -311,7 +311,7 @@ describe('merchant split across categories (#281)', () => {
     fireEvent.change(screen.getByLabelText('Descripción edición'), {
       target: { value: 'Devoto Centro' },
     })
-    scope('Solo esta transacción')
+    scope('Solo este movimiento')
     await saveDialog()
 
     await visible(screen.findByText('Cambios guardados'))
@@ -403,7 +403,7 @@ describe('merchant split across categories (#281)', () => {
 
     await openEdit()
     await pickInDialog(restaurants)
-    scope('Esta y las que importes en el futuro')
+    scope('Este y los que importes en el futuro')
     await saveDialog()
 
     await visible(screen.findByText('Cambios guardados'))
@@ -478,7 +478,7 @@ describe('the name field opens with the row label (#296)', () => {
     await openLabelled(LABEL)
     expect(screen.getByLabelText('Descripción edición')).toHaveValue(LABEL)
     await pickInDialog(restaurants)
-    scope('Solo esta transacción')
+    scope('Solo este movimiento')
     await saveDialog()
 
     await waitFor(() => expect(repo.row('d1')?.category).toBe('restaurants'))
@@ -500,7 +500,7 @@ describe('the name field opens with the row label (#296)', () => {
     expect(
       within(
         screen.getByRole('group', { name: 'Aplicar nombre y categoría a' })
-      ).getByLabelText(/^Todas las similares/)
+      ).getByLabelText(/^Todos los similares/)
     ).toBeChecked()
     await saveDialog()
 
@@ -552,7 +552,7 @@ describe('the name field opens with the row label (#296)', () => {
       target: { value: RAW },
     })
     await pickInDialog(restaurants)
-    scope('Solo esta transacción')
+    scope('Solo este movimiento')
     await saveDialog()
 
     await waitFor(() => expect(repo.row('d1')?.category).toBe('restaurants'))
@@ -583,7 +583,7 @@ describe('the name field opens with the row label (#296)', () => {
       target: { value: LABEL },
     })
     await pickInDialog(restaurants)
-    scope(/^Todas las similares/)
+    scope(/^Todos los similares/)
     expect(
       screen.getByLabelText(/se aplica a 3 movimientos/)
     ).toBeInTheDocument()

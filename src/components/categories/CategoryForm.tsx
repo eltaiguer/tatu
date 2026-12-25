@@ -137,8 +137,7 @@ export function CategoryForm({
                 Ignorar en totales
               </span>
               <span className="ml-[6px] text-[12px] text-[var(--text-faint)]">
-                Las transacciones de esta categoría no suman en gastos ni
-                ingresos
+                Los movimientos de esta categoría no suman en gastos ni ingresos
               </span>
             </div>
           </label>
@@ -157,7 +156,7 @@ export function CategoryForm({
               <div>
                 <span className="text-[13px] font-medium">Hogar</span>
                 <span className="ml-[6px] text-[12px] text-[var(--text-faint)]">
-                  Sus transacciones cuentan como gastos del hogar, salvo las que
+                  Sus movimientos cuentan como gastos del hogar, salvo los que
                   cambies a mano.
                 </span>
               </div>

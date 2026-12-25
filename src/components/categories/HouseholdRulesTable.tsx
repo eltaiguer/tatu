@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Trash } from 'lucide-react'
-import { Section } from '../ui/section'
+import { cn } from '../ui/utils'
+import {
+  TABLE_CLASS,
+  TBODY_CLASS,
+  TableHead,
+  TD_CLASS,
+  TR_CLASS,
+  TablePanel,
+} from './TablePanel'
+import { formatLocalDate } from '../../utils/formatting'
 import type { Transaction } from '../../models'
 import { useHouseholdRuleRecords } from '../../hooks/useHouseholdRules'
 import { householdValueLabel } from '../../services/household/household-copy'
@@ -24,7 +33,7 @@ function ruleLabel(rule: HouseholdRuleRecord): string {
     : rule.merchantNormalized
 }
 
-interface HouseholdRulesSectionProps {
+interface HouseholdRulesTableProps {
   transactions: Transaction[]
   // The signed-in user's repository: deleting and restoring save through it.
   repository?: Repository | null
@@ -34,10 +43,10 @@ interface HouseholdRulesSectionProps {
 // household expenses, each with how many rows it reaches and a delete with
 // undo. Reads the rules from the store itself, so a rule saved from
 // Movimientos shows without a remount.
-export function HouseholdRulesSection({
+export function HouseholdRulesTable({
   transactions,
   repository,
-}: HouseholdRulesSectionProps) {
+}: HouseholdRulesTableProps) {
   const records = useHouseholdRuleRecords()
   // Rules whose delete is in flight (their button is disabled).
   const [deleting, setDeleting] = useState<ReadonlySet<string>>(new Set())
@@ -114,66 +123,101 @@ export function HouseholdRulesSection({
   }
 
   return (
-    <Section title="Reglas del hogar" headingRef={headingRef}>
-      <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] px-[24px] py-[20px]">
-        <p className="mb-[16px] text-[13px] text-[var(--text-muted)]">
-          Comercios para los que recordaste si son gastos del hogar.
-        </p>
-
+    <div className="space-y-3">
+      <p className="text-small text-[var(--text-muted)]">
+        Comercios para los que recordaste si son gastos del hogar.
+      </p>
+      <TablePanel title="Reglas del hogar" headingRef={headingRef}>
         {records.length > 0 ? (
-          <ul className="m-0 flex list-none flex-col gap-[6px] p-0">
-            {records.map((rule) => {
-              const label = ruleLabel(rule)
-              const name =
-                (labelCounts.get(label) ?? 0) > 1 && rule.merchantOriginal
-                  ? rule.merchantOriginal
-                  : label
-              const count = reached.get(rule.merchantNormalized) ?? 0
-              return (
-                <li
-                  key={rule.merchantNormalized}
-                  className="flex items-center gap-[10px] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg)] px-[12px] py-[8px]"
-                >
-                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-[10px] gap-y-[2px]">
-                    <span
-                      title={rule.merchantOriginal || name}
-                      className="min-w-0 max-w-full truncate font-mono text-[12px]"
+          <table className={TABLE_CLASS}>
+            <TableHead
+              columns={[
+                { label: 'Comercio' },
+                { label: 'Cuenta como' },
+                { label: 'Alcanza' },
+                { label: 'Desde' },
+              ]}
+            />
+            <tbody className={TBODY_CLASS}>
+              {records.map((rule) => {
+                const label = ruleLabel(rule)
+                const name =
+                  (labelCounts.get(label) ?? 0) > 1 && rule.merchantOriginal
+                    ? rule.merchantOriginal
+                    : label
+                const count = reached.get(rule.merchantNormalized) ?? 0
+                return (
+                  <tr key={rule.merchantNormalized} className={TR_CLASS}>
+                    <th
+                      scope="row"
+                      className={cn(
+                        TD_CLASS,
+                        'order-1 min-w-0 flex-1 text-left font-normal'
+                      )}
                     >
-                      {name}
-                    </span>
-                    <span className="text-[12px] whitespace-nowrap text-[var(--text-muted)]">
+                      <span
+                        title={rule.merchantOriginal || name}
+                        className="block min-w-0 max-w-full truncate font-mono text-[12px]"
+                      >
+                        {name}
+                      </span>
+                    </th>
+                    <td
+                      className={cn(
+                        TD_CLASS,
+                        'order-2 shrink-0 text-small whitespace-nowrap text-[var(--text-muted)] md:text-body'
+                      )}
+                    >
                       {householdValueLabel(rule.isHousehold)}
-                    </span>
-                    <span className="text-[12px] whitespace-nowrap text-[var(--text-muted)]">
-                      {count} {count === 1 ? 'transacción' : 'transacciones'}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void handleDelete(rule.merchantNormalized)
-                    }}
-                    ref={(el) => {
-                      if (el) buttons.current.set(rule.merchantNormalized, el)
-                      else buttons.current.delete(rule.merchantNormalized)
-                    }}
-                    disabled={deleting.has(rule.merchantNormalized)}
-                    aria-label={`Eliminar regla del hogar ${name}`}
-                    className="grid shrink-0 cursor-pointer place-items-center rounded-[6px] border-none bg-none p-[4px] text-[var(--neg)] disabled:cursor-default disabled:opacity-50"
-                  >
-                    <Trash size={13} />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+                    </td>
+                    <td
+                      className={cn(
+                        TD_CLASS,
+                        'order-4 text-small whitespace-nowrap text-[var(--text-muted)] md:text-body'
+                      )}
+                    >
+                      {count} {count === 1 ? 'movimiento' : 'movimientos'}
+                    </td>
+                    <td
+                      className={cn(
+                        TD_CLASS,
+                        'order-5 flex-1 font-mono text-small whitespace-nowrap tabular-nums text-[var(--text-muted)] md:text-body'
+                      )}
+                    >
+                      {formatLocalDate(new Date(rule.createdAt))}
+                    </td>
+                    <td className={cn(TD_CLASS, 'order-6 shrink-0')}>
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void handleDelete(rule.merchantNormalized)
+                          }}
+                          ref={(el) => {
+                            if (el)
+                              buttons.current.set(rule.merchantNormalized, el)
+                            else buttons.current.delete(rule.merchantNormalized)
+                          }}
+                          disabled={deleting.has(rule.merchantNormalized)}
+                          aria-label={`Eliminar regla del hogar ${name}`}
+                          className="grid shrink-0 cursor-pointer place-items-center rounded-[6px] border-none bg-none p-[4px] text-[var(--neg)] disabled:cursor-default disabled:opacity-50"
+                        >
+                          <Trash size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         ) : (
-          <p className="py-[16px] text-center text-[13px] text-[var(--text-faint)]">
-            Todavía no hay reglas del hogar. Se crean desde una transacción,
-            cuando elegís Hogar para todas las de un comercio.
+          <p className="px-6 py-8 text-center text-[13px] text-[var(--text-faint)]">
+            Todavía no hay reglas del hogar. Se crean desde un movimiento,
+            cuando elegís Hogar para todos los de un comercio.
           </p>
         )}
-      </div>
-    </Section>
+      </TablePanel>
+    </div>
   )
 }

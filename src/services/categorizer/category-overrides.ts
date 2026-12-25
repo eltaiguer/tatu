@@ -34,7 +34,7 @@ let overrides: Readonly<CategoryOverrides> = {}
 /**
  * The key a merchant override is stored under: the normalized description
  * (lowercase, POS prefix dropped) with its per-transaction noise (dates,
- * times, auth codes, long numbers) stripped — the same key "Todas las
+ * times, auth codes, long numbers) stripped — the same key "Todos los
  * similares" selects past rows by, so a category set on one row reaches
  * the merchant's later rows too. Overrides stored before this, under the
  * exact normalized description, are still read (`merchant_original` is
