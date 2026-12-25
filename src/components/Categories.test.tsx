@@ -173,6 +173,127 @@ describe('Categories', () => {
     )
   })
 
+  describe('Categorías as a table (#318)', () => {
+    const rowOf = (label: string) =>
+      within(screen.getByRole('region', { name: 'Tus categorías' })).getByRole(
+        'row',
+        { name: new RegExp(label) }
+      )
+
+    it('is a table with its columns, in a region named "Tus categorías"', () => {
+      render(<Categories repository={repo} transactions={[]} />)
+
+      const region = screen.getByRole('region', { name: 'Tus categorías' })
+      const table = within(region).getByRole('table')
+      const headers = within(table).getAllByRole('columnheader')
+      expect(headers.map((h) => h.textContent)).toEqual([
+        'Categoría',
+        'Hogar',
+        'Movimientos',
+        'Gasto total',
+        'Acciones',
+      ])
+    })
+
+    it('makes the name cell the row header, with its chips', () => {
+      render(
+        <Categories
+          repository={repo}
+          transactions={[makeTx({ category: 'cafe-viejo' })]}
+        />
+      )
+
+      expect(
+        screen.getByRole('rowheader', { name: /Alimentación/ })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('rowheader', { name: /Cafe viejo.*sin definir/ })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('rowheader', {
+          name: /Transferencias externas.*ignorada/,
+        })
+      ).toBeInTheDocument()
+    })
+
+    it('shows the movement count and the spend, with "—" where there is none', () => {
+      render(
+        <Categories
+          repository={repo}
+          homeCurrency="USD"
+          fxRate={40}
+          transactions={[
+            makeTx({ id: '1', amount: 100, currency: 'USD' }),
+            makeTx({ id: '2', amount: 400, currency: 'UYU' }),
+            makeTx({ id: '3', amount: 7, currency: 'USD', type: 'credit' }),
+          ]}
+        />
+      )
+
+      const cells = within(rowOf('Alimentación')).getAllByRole('cell')
+      // Hogar · Movimientos · Gasto total · Acciones (the name is the rowheader).
+      expect(cells[1]).toHaveTextContent('3')
+      expect(cells[2]).toHaveTextContent('US$ 110,00')
+      const empty = within(rowOf('Restaurantes')).getAllByRole('cell')
+      expect(empty[1]).toHaveTextContent('0')
+      expect(empty[2]).toHaveTextContent('—')
+    })
+
+    it('shows "—" in the Hogar cell where a category cannot have a default', () => {
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(
+        within(rowOf('Alimentación')).getByRole('button', {
+          name: 'Hogar: Alimentación',
+        })
+      ).toBeInTheDocument()
+      const sin = within(rowOf('Sin categoría')).getAllByRole('cell')
+      expect(sin[0]).toHaveTextContent('—')
+      expect(
+        within(rowOf('Sin categoría')).queryByRole('button', {
+          name: /^Hogar:/,
+        })
+      ).toBeNull()
+    })
+
+    it('keeps Revisar N on the Sin categoría row, and the edit and delete buttons', () => {
+      addCustomCategory({
+        label: 'Viajes',
+        color: '#112233',
+        icon: '✈️',
+      })
+      render(
+        <Categories
+          repository={repo}
+          onNavigateToTransactions={vi.fn()}
+          transactions={[makeTx({ id: 'a', category: undefined })]}
+        />
+      )
+
+      expect(
+        within(rowOf('Sin categoría')).getByRole('button', {
+          name: 'Revisar 1',
+        })
+      ).toBeInTheDocument()
+      expect(
+        within(rowOf('Alimentación')).getByRole('button', {
+          name: 'Editar categoría Alimentación',
+        })
+      ).toBeInTheDocument()
+      // Only a custom category can be deleted.
+      expect(
+        within(rowOf('Alimentación')).queryByRole('button', {
+          name: /^Eliminar categoría/,
+        })
+      ).toBeNull()
+      expect(
+        within(rowOf('Viajes')).getByRole('button', {
+          name: 'Eliminar categoría Viajes',
+        })
+      ).toBeInTheDocument()
+    })
+  })
+
   it('renders the page heading and all default categories', () => {
     render(<Categories repository={repo} transactions={[]} />)
 
@@ -241,11 +362,16 @@ describe('Categories', () => {
         transactions={txs}
         homeCurrency="USD"
         fxRate={40}
+        onNavigateToTransactions={vi.fn()}
       />
     )
 
-    expect(screen.getByText(/US\$ 110,00 · 2 gastos/)).toBeInTheDocument()
-    expect(screen.getByText(/US\$ 7,00 · 1 gasto$/)).toBeInTheDocument()
+    const spend = (label: string) =>
+      screen.getByRole('button', { name: `Ver los gastos en ${label}` })
+    expect(spend('Alimentación')).toHaveTextContent('US$ 110,00')
+    expect(spend('Alimentación')).toHaveAttribute('title', '2 gastos')
+    expect(spend('Restaurantes')).toHaveTextContent('US$ 7,00')
+    expect(spend('Restaurantes')).toHaveAttribute('title', '1 gasto')
   })
 
   it('lists categories by spend, largest first, ignored ones last', () => {
@@ -287,6 +413,7 @@ describe('Categories', () => {
         ]}
         homeCurrency="USD"
         fxRate={40}
+        onNavigateToTransactions={vi.fn()}
       />
     )
     // Ignored by default: counted, but no spend.
@@ -302,7 +429,11 @@ describe('Categories', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
-    expect(await screen.findByText(/US\$ 9,00 · 1 gasto/)).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', {
+        name: 'Ver los gastos en Transferencias externas',
+      })
+    ).toHaveTextContent('US$ 9,00')
   })
 
   it('gives a deleted category that still has expenses its own card', () => {
@@ -319,11 +450,14 @@ describe('Categories', () => {
         ]}
         homeCurrency="USD"
         fxRate={40}
+        onNavigateToTransactions={vi.fn()}
       />
     )
 
     expect(screen.getByText('sin definir')).toBeInTheDocument()
-    expect(screen.getByText(/US\$ 3,00 · 1 gasto/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Ver los gastos en Cafe viejo' })
+    ).toHaveTextContent('US$ 3,00')
   })
 
   it('excludes the inert split-parent row from the transaction count', () => {
@@ -342,7 +476,7 @@ describe('Categories', () => {
     )
 
     // Each part is one expense; the parent counts nowhere.
-    expect(screen.getAllByText(/· 1 gasto$/)).toHaveLength(2)
+    expect(screen.getAllByTitle('1 gasto')).toHaveLength(2)
   })
 
   it('opens new category form when clicking Nueva categoría', () => {
@@ -1454,13 +1588,11 @@ describe('Categories', () => {
       )
     }
 
-    it('explains the house under the section heading', () => {
+    it("explains the house on the tab's first line", () => {
       render(<Categories repository={repo} transactions={[]} />)
 
       expect(
-        within(
-          screen.getByRole('region', { name: 'Tus categorías' })
-        ).getByText(
+        screen.getByText(
           'El ícono de la casa marca las categorías del hogar; podés cambiarlo en cada transacción.'
         )
       ).toBeInTheDocument()

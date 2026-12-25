@@ -12,7 +12,6 @@ import { toast } from 'sonner'
 import { userErrorMessage } from '../utils/user-error'
 import { Plus } from 'lucide-react'
 import { Button } from './ui/button'
-import { Section } from './ui/section'
 import type { Currency, Transaction, TransactionsFilter } from '../models'
 import { getCategoryDefinitions } from '../services/categories/category-registry'
 import {
@@ -39,7 +38,8 @@ import {
   EMPTY_FORM,
   type CategoryFormState,
 } from './categories/CategoryForm'
-import { CategoryCard } from './categories/CategoryCard'
+import { CategoryRow } from './categories/CategoryRow'
+import { CategoriesTable } from './categories/CategoriesTable'
 import { PatternRulesCard } from './categories/PatternRulesCard'
 import { HouseholdRulesSection } from './categories/HouseholdRulesSection'
 import {
@@ -316,14 +316,14 @@ export function Categories({
 
       {/* Category grid: tiles straight on the page, no wrapping card */}
       {tab === 'categorias' && (
-        <Section title="Tus categorías">
-          <p className="text-[13px] text-[var(--text-faint)]">
+        <>
+          <p className="m-0 text-small text-[var(--text-muted)]">
             El ícono de la casa marca las categorías del hogar; podés cambiarlo
             en cada transacción.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+          <CategoriesTable>
             {categoryCards.map((cat) => (
-              <CategoryCard
+              <CategoryRow
                 key={cat.id}
                 cat={cat}
                 count={getCategoryTransactionCount(transactions, cat.id)}
@@ -347,8 +347,8 @@ export function Categories({
                 onDelete={(id) => void handleDelete(id)}
               />
             ))}
-          </div>
-        </Section>
+          </CategoriesTable>
+        </>
       )}
 
       {/* Pattern rules */}
