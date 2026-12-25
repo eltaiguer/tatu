@@ -319,7 +319,7 @@ export function ReviewMode({
                   >
                     {lastPick.others === 1
                       ? 'Aplicar a la otra similar'
-                      : `Aplicar a las ${lastPick.others} similares`}
+                      : `Aplicar a los ${lastPick.others} similares`}
                   </Button>
                 )}
                 {lastPick.undo && (

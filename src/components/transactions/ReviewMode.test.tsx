@@ -318,6 +318,22 @@ describe('ReviewMode', () => {
       ).not.toBeInTheDocument()
     })
 
+    it('says "Aplicar a los N similares" when several others match', async () => {
+      seed([
+        ...rows(),
+        tx('m3', {
+          description: 'DEVOTO 13/03/2026',
+          amount: 60,
+          currency: 'USD',
+        }),
+      ])
+      await userEvent.click(option(/Alimentación/))
+
+      expect(
+        await screen.findByRole('button', { name: 'Aplicar a los 2 similares' })
+      ).toBeInTheDocument()
+    })
+
     it('is busy while Aplicar is in flight', async () => {
       seed(rows())
       await userEvent.click(option(/Alimentación/))

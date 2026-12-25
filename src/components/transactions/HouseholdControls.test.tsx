@@ -1320,7 +1320,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     await save()
 
     expect(
-      await screen.findByRole('button', { name: 'Aplicar a las 2 similares' })
+      await screen.findByRole('button', { name: 'Aplicar a los 2 similares' })
     ).toBeVisible()
     expect(screen.getByText(/Hogar: Sí/)).toBeVisible()
   })
@@ -1554,7 +1554,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
     [D1, D2, D3].map((d) => tx(d, { category: 'restaurants' }))
   const on = (d: string) => isHogar(house(d))
   const offer = (n: number) =>
-    screen.queryByRole('button', { name: `Aplicar a las ${n} similares` })
+    screen.queryByRole('button', { name: `Aplicar a los ${n} similares` })
 
   async function click(description: string) {
     await act(async () => {
@@ -1591,7 +1591,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
     expect(on(D2)).toBe(false)
     const action = await screen.findByRole(
       'button',
-      { name: 'Aplicar a las 2 similares' },
+      { name: 'Aplicar a los 2 similares' },
       { timeout: 5000 }
     )
     await act(async () => {
@@ -1682,7 +1682,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
     await click(D1)
     const stale = await screen.findByRole(
       'button',
-      { name: 'Aplicar a las 2 similares' },
+      { name: 'Aplicar a los 2 similares' },
       { timeout: 5000 }
     )
 
@@ -1702,7 +1702,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
     await click(D1)
     const stale = await screen.findByRole(
       'button',
-      { name: 'Aplicar a las 2 similares' },
+      { name: 'Aplicar a los 2 similares' },
       { timeout: 5000 }
     )
 
@@ -1728,7 +1728,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
     repo.failOn('upsertHouseholdRule', { error: new Error('boom'), times: 1 })
     const apply = await screen.findByRole(
       'button',
-      { name: 'Aplicar a las 2 similares' },
+      { name: 'Aplicar a los 2 similares' },
       { timeout: 5000 }
     )
     await act(async () => {
@@ -1758,7 +1758,7 @@ describe('applying a house click to similar rows (#251, step 7)', () => {
 
     const apply = await screen.findByRole(
       'button',
-      { name: 'Aplicar a las 2 similares' },
+      { name: 'Aplicar a los 2 similares' },
       { timeout: 5000 }
     )
     await act(async () => {

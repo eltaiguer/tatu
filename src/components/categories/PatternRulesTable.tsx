@@ -78,7 +78,7 @@ const EMPTY_FORM: RuleForm = {
   applyScope: 'future_only',
 }
 
-const plural = (n: number) => (n === 1 ? 'transacción' : 'transacciones')
+const plural = (n: number) => (n === 1 ? 'movimiento' : 'movimientos')
 
 // The toast after a rule was applied to past rows, shared by create, edit
 // (`verb` "creada" / "guardada") — the row's own "Aplicar" has its own copy.
@@ -94,7 +94,7 @@ function toastAppliedToPast(
   } else {
     toast.success(
       updated === 0
-        ? `${noun} · ninguna transacción cambió`
+        ? `${noun} · ningún movimiento cambió`
         : `${noun} · aplicada a ${updated} ${plural(updated)}`
     )
   }
@@ -102,7 +102,7 @@ function toastAppliedToPast(
 
 // "Reglas automáticas": the rules table. The form opens from the band's
 // "Nueva regla" or a row's "Editar" and sits above the table; each row can
-// apply its rule to the rows it would change now ("Aplicar a las N").
+// apply its rule to the rows it would change now ("Aplicar a los N").
 export function PatternRulesTable({
   transactions,
   formOpen,
@@ -224,7 +224,7 @@ export function PatternRulesTable({
         )
       } catch (error) {
         toast.error(
-          `La regla se guardó, pero no se pudo aplicar a las transacciones anteriores: ${userErrorMessage(error, 'error al guardar')}`
+          `La regla se guardó, pero no se pudo aplicar a los movimientos anteriores: ${userErrorMessage(error, 'error al guardar')}`
         )
       }
     } finally {
@@ -263,7 +263,7 @@ export function PatternRulesTable({
       } else if (failed > 0) {
         toast.error(fallback)
       } else if (updated === 0) {
-        toast.success('Regla aplicada · ninguna transacción cambió')
+        toast.success('Regla aplicada · ningún movimiento cambió')
       } else {
         toast.success(`Regla aplicada a ${updated} ${plural(updated)}`)
       }
@@ -292,7 +292,7 @@ export function PatternRulesTable({
     [transactions, customPatterns]
   )
 
-  // Rows each rule would change now: what "Aplicar a las N" writes. It is
+  // Rows each rule would change now: what "Aplicar a los N" writes. It is
   // not the number above — a match can already be applied, categorized by
   // hand, or won by another rule. Uses the rules this card lists.
   const { descriptionOverrides, merchantOverrides } = currentUserRules()
@@ -515,7 +515,7 @@ export function PatternRulesTable({
                           >
                             {toChange === 1
                               ? 'Aplicar a 1'
-                              : `Aplicar a las ${toChange}`}
+                              : `Aplicar a los ${toChange}`}
                           </Button>
                         )}
                         <Button
@@ -549,7 +549,7 @@ export function PatternRulesTable({
         ) : (
           <p className="px-6 py-8 text-center text-[13px] text-[var(--text-faint)]">
             No hay reglas personalizadas. Creá una para categorizar
-            automáticamente tus transacciones.
+            automáticamente tus movimientos.
           </p>
         )}
       </TablePanel>

@@ -192,7 +192,7 @@ describe('merchant split across categories (#281)', () => {
       within(toastEl).getByText(`Otras 2 de ${NAME} están en ${groceries}`)
     ).toBeInTheDocument()
     expect(
-      within(toastEl).getByRole('button', { name: 'Aplicar a las 2 similares' })
+      within(toastEl).getByRole('button', { name: 'Aplicar a los 2 similares' })
     ).toBeInTheDocument()
     // The row and the card each show it: d1 once per view, d2 and d3 too.
     expect(
@@ -203,12 +203,12 @@ describe('merchant split across categories (#281)', () => {
     ).toHaveLength(4)
   })
 
-  it('Aplicar a las 2 similares unifies the merchant and the ≠ goes away', async () => {
+  it('Aplicar a los 2 similares unifies the merchant and the ≠ goes away', async () => {
     seed(trio())
     await editFirstSolo(restaurants)
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Aplicar a las 2 similares' })
+      await screen.findByRole('button', { name: 'Aplicar a los 2 similares' })
     )
 
     await visible(screen.findByText('Se aplicó a 2 movimientos'))
@@ -271,7 +271,7 @@ describe('merchant split across categories (#281)', () => {
 
     await visible(screen.findByText('Cambios guardados'))
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Aplicar a las 2 similares' })
+      await screen.findByRole('button', { name: 'Aplicar a los 2 similares' })
     )
     await waitFor(() =>
       expect(['d1', 'd2', 'd3'].map((id) => repo.row(id)?.category)).toEqual([

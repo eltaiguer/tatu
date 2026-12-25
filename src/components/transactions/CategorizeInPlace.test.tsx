@@ -171,7 +171,7 @@ describe('categorize in place (#279)', () => {
     await waitFor(() => expect(badge('Tienda')).toHaveFocus())
   })
 
-  it('offers Deshacer and Aplicar a las N similares after a pick', async () => {
+  it('offers Deshacer and Aplicar a los N similares after a pick', async () => {
     seed(devotos())
 
     await pick(DEVOTO(11), 'Restaurantes')
@@ -185,7 +185,7 @@ describe('categorize in place (#279)', () => {
     )
     await visible(
       Promise.resolve(
-        screen.getByRole('button', { name: 'Aplicar a las 2 similares' })
+        screen.getByRole('button', { name: 'Aplicar a los 2 similares' })
       )
     )
   })
@@ -220,12 +220,12 @@ describe('categorize in place (#279)', () => {
     expect(repo.row('b')?.categoryConfidence).toBeUndefined()
   })
 
-  it('Aplicar a las N similares writes the merchant rule and all of them', async () => {
+  it('Aplicar a los N similares writes the merchant rule and all of them', async () => {
     seed(devotos())
 
     await pick(DEVOTO(11), 'Restaurantes')
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Aplicar a las 2 similares' })
+      await screen.findByRole('button', { name: 'Aplicar a los 2 similares' })
     )
 
     await visible(screen.findByText('Se aplicó a 2 movimientos'))
@@ -534,7 +534,7 @@ describe('categorize in place (#279)', () => {
       seed(devotos())
       await pick(DEVOTO(11), 'Restaurantes')
       const apply = await screen.findByRole('button', {
-        name: 'Aplicar a las 2 similares',
+        name: 'Aplicar a los 2 similares',
       })
       const gate = repo.hold('update')
 
@@ -556,7 +556,7 @@ describe('categorize in place (#279)', () => {
     seed(devotos())
     await pick(DEVOTO(11), 'Restaurantes')
     const apply = await screen.findByRole('button', {
-      name: 'Aplicar a las 2 similares',
+      name: 'Aplicar a los 2 similares',
     })
     const extra = tx('d4', { description: DEVOTO(14) })
     await act(async () => {
@@ -575,7 +575,7 @@ describe('categorize in place (#279)', () => {
   it('withdraws its toast when the view goes away', async () => {
     const view = seed(devotos())
     await pick(DEVOTO(11), 'Restaurantes')
-    await screen.findByRole('button', { name: 'Aplicar a las 2 similares' })
+    await screen.findByRole('button', { name: 'Aplicar a los 2 similares' })
 
     view.unmount()
 
@@ -590,7 +590,7 @@ describe('categorize in place (#279)', () => {
     seed(devotos())
     await pick(DEVOTO(11), 'Restaurantes')
     const apply = await screen.findByRole('button', {
-      name: 'Aplicar a las 2 similares',
+      name: 'Aplicar a los 2 similares',
     })
     repo.failOn('update', { error: new Error('timeout'), times: 1 })
     fireEvent.click(apply)
@@ -613,7 +613,7 @@ describe('categorize in place (#279)', () => {
       seed(devotos())
       await pick(DEVOTO(11), 'Restaurantes')
       const apply = await screen.findByRole('button', {
-        name: 'Aplicar a las 2 similares',
+        name: 'Aplicar a los 2 similares',
       })
       await act(async () => {
         await editTransaction(repo, 'd1', {
@@ -626,7 +626,7 @@ describe('categorize in place (#279)', () => {
 
       await visible(
         screen.findByText(
-          'Mientras tanto cambió la categoría de esta transacción; no se aplicó a las similares.'
+          'Mientras tanto cambió la categoría de esta transacción; no se aplicó a los similares.'
         )
       )
       expect(stored('d2')?.category).toBe('groceries')
@@ -637,7 +637,7 @@ describe('categorize in place (#279)', () => {
       seed(devotos())
       await pick(DEVOTO(11), 'Restaurantes')
       const apply = await screen.findByRole('button', {
-        name: 'Aplicar a las 2 similares',
+        name: 'Aplicar a los 2 similares',
       })
       repo.failOn('update', { error: new Error('timeout'), times: 1 })
       fireEvent.click(apply)
@@ -653,7 +653,7 @@ describe('categorize in place (#279)', () => {
 
       await visible(
         screen.findByText(
-          'Mientras tanto cambió la categoría de esta transacción; no se aplicó a las similares.'
+          'Mientras tanto cambió la categoría de esta transacción; no se aplicó a los similares.'
         )
       )
       expect(stored('d1')?.category).toBe('transport')

@@ -2290,7 +2290,7 @@ describe('transaction-mutations — forgetHouseholdRule (#263)', () => {
   it('undo restores nothing when the merchant got another rule meanwhile', async () => {
     const repo = withRule()
     const { undo } = await forgetHouseholdRule(repo, 'd1', true)
-    // A newer rule (e.g. "Aplicar a las N similares" No from a house click).
+    // A newer rule (e.g. "Aplicar a los N similares" No from a house click).
     await repo.upsertHouseholdRule({
       merchantNormalized: KEY,
       isHousehold: false,

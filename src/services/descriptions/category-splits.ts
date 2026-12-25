@@ -7,7 +7,7 @@ import { isTransferCategory } from '../transfers/internal-transfers'
 import { buildDescriptionOverrideKey } from './normalization'
 
 // THE "is this merchant split across categories?" rule (≠ hint, the dialog's
-// offer). Same key as findSimilarTransactions, so "Aplicar a las N similares"
+// offer). Same key as findSimilarTransactions, so "Aplicar a los N similares"
 // makes the split go away. Pure in the rows (no registry reads): a memo over
 // the transactions can't go stale.
 export interface CategorySplit {

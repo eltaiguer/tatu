@@ -335,7 +335,7 @@ export function Categories({
         <>
           <p className="m-0 text-small text-[var(--text-muted)]">
             El ícono de la casa marca las categorías del hogar; podés cambiarlo
-            en cada transacción.
+            en cada movimiento.
           </p>
           <CategoriesTable>
             {categoryCards.map((cat) => (

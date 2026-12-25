@@ -135,7 +135,7 @@ function differsFromRule(
 }
 
 /**
- * THE rows a custom rule would change now — what "Aplicar a las N" counts and
+ * THE rows a custom rule would change now — what "Aplicar a los N" counts and
  * `applyPatternToPast` writes, so the button never promises more or less than
  * the write does. A row counts when the pattern matches it and the rule is the
  * one the categorizer would pick for it (no categorized description override,
@@ -166,7 +166,7 @@ export function rowsRuleWouldChange(
 /**
  * `rowsRuleWouldChange(...).length` for every listed rule, in one pass over
  * the rows (the winning rule is found once per row): what Categorías shows on
- * each rule's "Aplicar a las N".
+ * each rule's "Aplicar a los N".
  */
 export function countRowsEachRuleWouldChange(
   rows: readonly Transaction[],

@@ -22,7 +22,7 @@ import type { TransactionsProps } from './transactions-props'
 const STALE_UNDO =
   'Mientras tanto cambió la categoría de esta transacción; no se deshizo.'
 const STALE_APPLY =
-  'Mientras tanto cambió la categoría de esta transacción; no se aplicó a las similares.'
+  'Mientras tanto cambió la categoría de esta transacción; no se aplicó a los similares.'
 
 export interface ReviewPick {
   others: number
@@ -32,7 +32,7 @@ export interface ReviewPick {
 
 /**
  * The category a row's badge picks in place (#279), with the toast around it:
- * "Deshacer" (the row's category and confidence put back) and "Aplicar a las N
+ * "Deshacer" (the row's category and confidence put back) and "Aplicar a los N
  * similares" (the merchant rule). Modeled on useHouseholdWrites: one counter
  * per row marks the newest write, so an old toast's action or retry never
  * replays a click that was since superseded.
@@ -151,7 +151,7 @@ export function useCategoryWrites({
     )
   }
 
-  // The toast button "Aplicar a las N similares": guarded like every action
+  // The toast button "Aplicar a los N similares": guarded like every action
   // of an offer, so an old click never overwrites a newer write.
   const applyAction = (
     id: string,
@@ -162,12 +162,12 @@ export function useCategoryWrites({
     label:
       others === 1
         ? 'Aplicar a la otra similar'
-        : `Aplicar a las ${others} similares`,
+        : `Aplicar a los ${others} similares`,
     onClick: () => {
       void applyIfHolds(id, seq, category, others)
     },
   })
-  // "Aplicar a las N similares", guarded; settles when the write did.
+  // "Aplicar a los N similares", guarded; settles when the write did.
   const applyIfHolds = async (
     id: string,
     seq: number,
@@ -320,7 +320,7 @@ export function useCategoryWrites({
     } catch (error) {
       reportError(
         guarded(error, id, seq, category, STALE_APPLY),
-        'No se pudo aplicar a las similares',
+        'No se pudo aplicar a los similares',
         '',
         () => {
           if (holds(id, seq, category))
@@ -366,7 +366,7 @@ export function useCategoryWrites({
 
   // After the edit dialog saved `category` on this row alone: when its similar
   // rows are now in other categories, shows the save's toast with
-  // "Aplicar a las N similares". False when there is nothing to offer (the
+  // "Aplicar a los N similares". False when there is nothing to offer (the
   // caller shows its own toast). No Deshacer: restoreCategories puts back only
   // category and confidence, not the name or tags the same save may have
   // changed.

@@ -256,6 +256,67 @@ describe('Categories', () => {
     })
   })
 
+  describe('says "movimientos" (#318)', () => {
+    it('in the ignore hint of the category form and the orphan chip title', () => {
+      render(
+        <Categories
+          repository={repo}
+          transactions={[makeTx({ category: 'cafe-viejo' })]}
+        />
+      )
+
+      expect(screen.getByText('sin definir')).toHaveAttribute(
+        'title',
+        'Categoría eliminada que todavía tiene movimientos'
+      )
+      fireEvent.click(screen.getByRole('button', { name: /Nueva categoría/ }))
+      expect(
+        screen.getByText(
+          'Los movimientos de esta categoría no suman en gastos ni ingresos'
+        )
+      ).toBeInTheDocument()
+    })
+
+    it('in the failed past apply of a new rule', async () => {
+      initialEntry = '/categorias?ver=reglas'
+      const onApplyPatternToPast = vi.fn().mockRejectedValue(new Error('boom'))
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      render(
+        <>
+          <Categories
+            repository={repo}
+            transactions={[makeTx({ description: 'UBER' })]}
+            onApplyPatternToPast={onApplyPatternToPast}
+          />
+          <Toaster />
+        </>
+      )
+      openRuleForm()
+      fireEvent.change(screen.getByPlaceholderText(/Ej\. "farmacia"/), {
+        target: { value: 'uber' },
+      })
+      fireEvent.click(screen.getByRole('radio', { name: 'Pasadas y futuras' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
+
+      expect(
+        await screen.findByText(
+          /no se pudo aplicar a los movimientos anteriores/
+        )
+      ).toBeInTheDocument()
+    })
+
+    it('in the rules empty line', () => {
+      initialEntry = '/categorias?ver=reglas'
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(
+        screen.getByText(
+          'No hay reglas personalizadas. Creá una para categorizar automáticamente tus movimientos.'
+        )
+      ).toBeInTheDocument()
+    })
+  })
+
   describe('Categorías as a table (#318)', () => {
     const rowOf = (label: string) =>
       within(screen.getByRole('region', { name: 'Tus categorías' })).getByRole(
@@ -759,7 +820,7 @@ describe('Categories', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
 
     expect(
-      await screen.findByText('Regla creada · aplicada a 3 transacciones')
+      await screen.findByText('Regla creada · aplicada a 3 movimientos')
     ).toBeInTheDocument()
   })
 
@@ -787,7 +848,7 @@ describe('Categories', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
 
     expect(
-      await screen.findByText(/Se aplicó a 2 de 3 transacciones/)
+      await screen.findByText(/Se aplicó a 2 de 3 movimientos/)
     ).toBeInTheDocument()
   })
 
@@ -872,7 +933,7 @@ describe('Categories', () => {
     ).toBeChecked()
   })
 
-  describe('rules: collapsed form, Editar and "Aplicar a las N" (#287)', () => {
+  describe('rules: collapsed form, Editar and "Aplicar a los N" (#287)', () => {
     beforeEach(() => {
       initialEntry = '/categorias?ver=reglas'
     })
@@ -1035,7 +1096,7 @@ describe('Categories', () => {
       )
 
       expect(
-        await screen.findByText('Regla guardada · aplicada a 2 transacciones')
+        await screen.findByText('Regla guardada · aplicada a 2 movimientos')
       ).toBeInTheDocument()
       expect(onApplyPatternToPast).toHaveBeenCalledWith(
         expect.objectContaining({ id: rule.id })
@@ -1055,14 +1116,14 @@ describe('Categories', () => {
         within(rulesRegion()).getByRole('cell', { name: '4 movimientos' })
       ).toBeInTheDocument()
       const apply = screen.getByRole('button', {
-        name: 'Aplicar regla uber a 2 transacciones',
+        name: 'Aplicar regla uber a 2 movimientos',
       })
-      expect(apply).toHaveTextContent('Aplicar a las 2')
+      expect(apply).toHaveTextContent('Aplicar a los 2')
 
       fireEvent.click(apply)
 
       expect(
-        await screen.findByText('Regla aplicada a 2 transacciones')
+        await screen.findByText('Regla aplicada a 2 movimientos')
       ).toBeInTheDocument()
       expect(onApplyPatternToPast).toHaveBeenCalledWith(
         expect.objectContaining({ id: rule.id })
@@ -1093,7 +1154,7 @@ describe('Categories', () => {
       )
       expect(
         screen.getByRole('button', {
-          name: 'Aplicar regla uber a 1 transacción',
+          name: 'Aplicar regla uber a 1 movimiento',
         })
       ).toHaveTextContent('Aplicar a 1')
     })
@@ -1108,13 +1169,13 @@ describe('Categories', () => {
       renderWithToasts({ onApplyPatternToPast })
       const apply = () =>
         screen.getByRole('button', {
-          name: 'Aplicar regla uber a 2 transacciones',
+          name: 'Aplicar regla uber a 2 movimientos',
         })
 
       fireEvent.click(apply())
       expect(
         await screen.findByText(
-          'Se aplicó a 1 de 2 transacciones; el resto no se pudo guardar.'
+          'Se aplicó a 1 de 2 movimientos; el resto no se pudo guardar.'
         )
       ).toBeInTheDocument()
 
@@ -1137,12 +1198,12 @@ describe('Categories', () => {
 
       fireEvent.click(
         screen.getByRole('button', {
-          name: 'Aplicar regla uber a 2 transacciones',
+          name: 'Aplicar regla uber a 2 movimientos',
         })
       )
 
       expect(
-        await screen.findByText('Regla aplicada · ninguna transacción cambió')
+        await screen.findByText('Regla aplicada · ningún movimiento cambió')
       ).toBeInTheDocument()
     })
 
@@ -1274,7 +1335,7 @@ describe('Categories', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
 
         expect(
-          await screen.findByText('Regla creada · ninguna transacción cambió')
+          await screen.findByText('Regla creada · ningún movimiento cambió')
         ).toBeInTheDocument()
       })
 
@@ -1295,7 +1356,7 @@ describe('Categories', () => {
         save()
 
         expect(
-          await screen.findByText('Regla guardada · ninguna transacción cambió')
+          await screen.findByText('Regla guardada · ningún movimiento cambió')
         ).toBeInTheDocument()
       })
 
@@ -1314,7 +1375,7 @@ describe('Categories', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Agregar regla' }))
 
         expect(
-          await screen.findByText(/Se aplicó a 0 de 1 transacción;/)
+          await screen.findByText(/Se aplicó a 0 de 1 movimiento;/)
         ).toBeInTheDocument()
       })
 
@@ -1402,7 +1463,7 @@ describe('Categories', () => {
 
       expect(
         screen.getByText(
-          'Sus transacciones cuentan como gastos del hogar, salvo las que cambies a mano.'
+          'Sus movimientos cuentan como gastos del hogar, salvo los que cambies a mano.'
         )
       ).toBeInTheDocument()
     })
@@ -1680,7 +1741,7 @@ describe('Categories', () => {
 
       expect(
         screen.getByText(
-          'El ícono de la casa marca las categorías del hogar; podés cambiarlo en cada transacción.'
+          'El ícono de la casa marca las categorías del hogar; podés cambiarlo en cada movimiento.'
         )
       ).toBeInTheDocument()
     })

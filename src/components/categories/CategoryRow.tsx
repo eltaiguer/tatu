@@ -70,7 +70,7 @@ export function CategoryRow({
             {cat.label}
             {cat.isOrphan && (
               <span
-                title="Categoría eliminada que todavía tiene transacciones"
+                title="Categoría eliminada que todavía tiene movimientos"
                 className={CHIP_CLASS}
               >
                 sin definir

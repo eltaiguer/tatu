@@ -27,7 +27,7 @@ export const AFTER_EDIT_RULE_KEPT = 'Se guardaron los cambios. '
 /**
  * Every household write the Movimientos view starts: the row's house, the
  * edit dialog's choice and the merchant rule, with the toasts around them
- * (the "Aplicar a las N similares" offer, retries). One counter per row marks
+ * (the "Aplicar a los N similares" offer, retries). One counter per row marks
  * the newest write, so an old toast's action or retry never replays a click
  * that was since superseded. Like useBulkActions, it reports through the
  * view's `reportError` and marks rows busy through its `setPending`.
@@ -55,7 +55,7 @@ export function useHouseholdWrites({
   // The newest household write started per row, so an old toast's retry can
   // tell it has been superseded.
   const householdWrites = useRef(new Map<string, number>())
-  // The toast offering "Aplicar a las N similares", per row, while it shows.
+  // The toast offering "Aplicar a los N similares", per row, while it shows.
   const offers = useRef(new Map<string, string | number>())
   // The latest rows, to see whether a row changed after a failed write.
   const transactionsRef = useRef(transactions)
@@ -108,7 +108,7 @@ export function useHouseholdWrites({
   // One click flips the row's house. Quiet on success: the house moves when
   // the saved row comes back from the store.
   // When other rows of the merchant would change if it became a rule, the
-  // toast after a saved click offers "Aplicar a las N similares".
+  // toast after a saved click offers "Aplicar a los N similares".
   async function handleToggleHousehold(transaction: Transaction) {
     const rules = currentHouseholdRules()
     const choice = nextHouseholdChoice(transaction, rules)
@@ -137,7 +137,7 @@ export function useHouseholdWrites({
         label:
           others === 1
             ? 'Aplicar a la otra similar'
-            : `Aplicar a las ${others} similares`,
+            : `Aplicar a los ${others} similares`,
         onClick: () => {
           // A newer click or write of the row withdrew this offer, and so did
           // a write that does not start one here (the bulk bar): the row
@@ -169,7 +169,7 @@ export function useHouseholdWrites({
       const held = rowChoice(id)
       reportError(
         guarded(error, id, seq, held),
-        'No se pudo aplicar a las similares',
+        'No se pudo aplicar a los similares',
         '',
         () => {
           if (mayReplay(id, seq, held)) void applyToSimilar(id, value, others)
