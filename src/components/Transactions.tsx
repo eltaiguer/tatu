@@ -394,6 +394,10 @@ export function Transactions({
 
   // One-shot: the entry button takes focus on the render right after leaving.
   const leftReview = useRef(false)
+  // The Editar button the edit dialog was opened from: where focus goes when
+  // Dividir… hands over to the split dialog and that closes.
+  const editOpener = useRef<HTMLElement | null>(null)
+  const splitReturnFocus = useRef<HTMLElement | null>(null)
   useEffect(() => {
     leftReview.current = false
   })
@@ -520,7 +524,11 @@ export function Transactions({
         onHeaderCheckboxChange={handleHeaderCheckboxChange}
         onSort={handleSort}
         onClearFilters={clearFilters}
-        onEdit={setEditingTransaction}
+        onEdit={(transaction) => {
+          const active = document.activeElement
+          editOpener.current = active instanceof HTMLElement ? active : null
+          setEditingTransaction(transaction)
+        }}
         onDelete={(transaction) => {
           void handleDeleteTransaction(transaction)
         }}
@@ -568,6 +576,7 @@ export function Transactions({
         onSplit={
           onSplitTransaction
             ? (transaction) => {
+                splitReturnFocus.current = editOpener.current
                 setEditingTransaction(null)
                 setSplittingTransaction(transaction)
               }
@@ -606,6 +615,11 @@ export function Transactions({
         pending={splitPending}
         onConfirm={handleConfirmSplit}
         onCancel={() => setSplittingTransaction(null)}
+        returnFocusTo={() => {
+          const target = splitReturnFocus.current
+          splitReturnFocus.current = null
+          return target
+        }}
       />
     </div>
   )

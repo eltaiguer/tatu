@@ -33,6 +33,9 @@ interface SplitTransactionDialogProps {
   pending: boolean
   onConfirm: (parts: SplitPart[]) => Promise<void>
   onCancel: () => void
+  // Where focus goes when the dialog closes, instead of the button that
+  // opened it, when that button is gone (the edit dialog's Dividir…).
+  returnFocusTo?: () => HTMLElement | null
 }
 
 function emptyPart(tx: Transaction | null): SplitPartDraft {
@@ -49,6 +52,7 @@ export function SplitTransactionDialog({
   pending,
   onConfirm,
   onCancel,
+  returnFocusTo,
 }: SplitTransactionDialogProps) {
   const [parts, setParts] = useState<SplitPartDraft[]>([
     emptyPart(transaction),
@@ -111,7 +115,18 @@ export function SplitTransactionDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
-      <DialogContent size="medium">
+      <DialogContent
+        size="medium"
+        onCloseAutoFocus={(event) => {
+          // Opened from another dialog's button that is gone by now: focus
+          // goes back to the element that dialog was opened from.
+          const target = returnFocusTo?.()
+          if (target?.isConnected) {
+            event.preventDefault()
+            target.focus()
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Dividir movimiento</DialogTitle>
           {/* The subtitle names the transaction being split, so it is the
