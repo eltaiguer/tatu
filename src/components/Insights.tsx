@@ -6,12 +6,14 @@ import { Card } from './ui/card'
 import { Button } from './ui/button'
 import { InsightRow } from './insights/InsightRow'
 import { InsightGroup } from './insights/InsightGroup'
+import { InsightsStats } from './insights/InsightsStats'
 import { useMutationFeedback } from './transactions/useMutationFeedback'
 import { PageTabs } from './ui/page-tabs'
 import { householdModeToSearch } from '../services/filters/url-filters'
 import { pathForView } from '../routes'
 import { NoHouseholdState } from './insights/NoHouseholdState'
 import { todayAsUtcDate, toMonthKey } from '../utils/date-utils'
+import { Category } from '../models'
 import type { Currency, Transaction, TransactionsFilter } from '../models'
 import type { TransactionsProps } from './transactions/transactions-props'
 import type { Repository } from '../services/repository/repository'
@@ -70,6 +72,17 @@ const TYPE_LABEL: Record<InsightType, string> = {
   recurring: 'Suscripciones y cargos recurrentes',
   trend: 'Tendencias',
   anomaly: 'Anomalías',
+}
+
+// A "Sin categoría" insight with no merchant: what `insightActions` turns into
+// the review drill.
+const UNCATEGORIZED_PROBE: Insight = {
+  type: 'bleeding_money',
+  title: '',
+  narrative: '',
+  currency: 'USD',
+  category: Category.Uncategorized,
+  severity: 'low',
 }
 
 const SEVERITY_RANK: Record<InsightSeverity, number> = {
@@ -214,6 +227,14 @@ export function Insights({
     [cached, actionIndex]
   )
 
+  // The strip's "Revisar →": the very drill the cards' "Revisar N →" use,
+  // asked of the action index with the card it would be (Todo only).
+  const uncategorizedDrill = useMemo(() => {
+    if (householdMode || actionIndex.uncategorizedCount === 0) return null
+    const { drill } = insightActions(UNCATEGORIZED_PROBE, actionIndex)
+    return drill ? { ...drill, count: actionIndex.uncategorizedCount } : null
+  }, [householdMode, actionIndex])
+
   // Every card whose "Marcar como hogar" write is in flight.
   const [markingKeys, setMarkingKeys] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -312,6 +333,19 @@ export function Insights({
             </>
           )}
         </p>
+      )}
+
+      {hasRows && isConfigured && input && lookedUp && (
+        <InsightsStats
+          input={input}
+          findings={
+            cached
+              ? { count: cached.result.insights.length, groups: groups.length }
+              : null
+          }
+          uncategorized={uncategorizedDrill}
+          onDrill={onNavigateToTransactions}
+        />
       )}
 
       {error && (

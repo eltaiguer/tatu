@@ -502,6 +502,161 @@ describe('Insights', () => {
     })
   })
 
+  describe('stat strip (#318)', () => {
+    const spanRows = [
+      makeTransaction('s1', { date: new Date('2025-01-10T00:00:00.000Z') }),
+      makeTransaction('s2', { date: new Date('2026-06-10T00:00:00.000Z') }),
+      makeTransaction('s3', {
+        date: new Date('2026-06-12T00:00:00.000Z'),
+        category: Category.Uncategorized,
+      }),
+      makeTransaction('s4', {
+        date: new Date('2026-06-13T00:00:00.000Z'),
+        category: Category.Uncategorized,
+      }),
+    ]
+    const card = (
+      type: InsightsResult['insights'][number]['type'],
+      title: string
+    ): InsightsResult['insights'][number] => ({
+      type,
+      title,
+      narrative: 'N',
+      currency: 'USD',
+      severity: 'medium',
+    })
+    function seedResult(
+      insights: InsightsResult['insights'],
+      slot: 'insights' | 'householdInsights' = 'insights'
+    ) {
+      repo[slot] = {
+        inputHash: 'any-hash',
+        model: 'claude-opus-4-8',
+        insights: { insights },
+        generatedAt: '2026-06-20T10:00:00.000Z',
+      }
+    }
+    const strip = () =>
+      screen.findByRole('region', { name: 'Resumen de los insights' })
+
+    it('shows Historial, Hallazgos and Sin categoría with a result', async () => {
+      seedResult([card('trend', 'A'), card('trend', 'B'), card('anomaly', 'C')])
+      renderInsights({ transactions: spanRows })
+
+      const region = await strip()
+      const historial = within(region).getByText('Historial').parentElement!
+      expect(historial).toHaveTextContent('ene. 2025 – jun. 2026')
+      expect(historial).toHaveTextContent(/\d+ meses/)
+      const hallazgos = within(region).getByText('Hallazgos').parentElement!
+      expect(hallazgos).toHaveTextContent('3')
+      expect(hallazgos).toHaveTextContent('en 2 grupos')
+      const sin = within(region).getByText('Sin categoría').parentElement!
+      expect(sin).toHaveTextContent('2')
+    })
+
+    it('uses singular forms for one month, one insight, one group', async () => {
+      seedResult([card('trend', 'A')])
+      renderInsights({
+        transactions: [
+          makeTransaction('o1', {
+            date: new Date('2026-06-10T00:00:00.000Z'),
+          }),
+        ],
+      })
+
+      const region = await strip()
+      expect(
+        within(region).getByText('Historial').parentElement
+      ).toHaveTextContent(/^Historial\s*jun\. 2026\s*1 mes$/)
+      expect(
+        within(region).getByText('Hallazgos').parentElement
+      ).toHaveTextContent('en 1 grupo')
+      expect(within(region).queryByText('Sin categoría')).toBeNull()
+    })
+
+    it('shows Historial alone in the first-run state', async () => {
+      renderInsights({ transactions: spanRows })
+
+      await screen.findByText('Generá tus primeros insights')
+      const region = await strip()
+      expect(within(region).getByText('Historial')).toBeInTheDocument()
+      expect(within(region).queryByText('Hallazgos')).toBeNull()
+    })
+
+    it('has no strip without the AI, without rows or in a Hogar with no household spend', async () => {
+      const { unmount } = renderInsights({
+        transactions: spanRows,
+        aiEnabled: false,
+        claudeApiKey: '',
+      })
+      expect(
+        screen.queryByRole('region', { name: 'Resumen de los insights' })
+      ).toBeNull()
+      unmount()
+
+      const empty = renderInsights({ transactions: [] })
+      expect(
+        screen.queryByRole('region', { name: 'Resumen de los insights' })
+      ).toBeNull()
+      empty.unmount()
+
+      renderInsights({
+        transactions: [
+          makeTransaction('r', { category: Category.Restaurants }),
+        ],
+        householdMode: true,
+      })
+      await screen.findByText('Todavía no hay gastos del hogar')
+      expect(
+        screen.queryByRole('region', { name: 'Resumen de los insights' })
+      ).toBeNull()
+    })
+
+    it('opens the review mode from Revisar → exactly as the card does', async () => {
+      seedResult([
+        {
+          ...card('bleeding_money', 'Sin categoría pesa'),
+          category: Category.Uncategorized,
+        },
+      ])
+      const onNavigateToTransactions = vi.fn()
+      renderInsights({ transactions: spanRows, onNavigateToTransactions })
+
+      const region = await strip()
+      fireEvent.click(within(region).getByRole('button', { name: /Revisar/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Revisar 2 →' }))
+
+      expect(onNavigateToTransactions).toHaveBeenCalledTimes(2)
+      expect(onNavigateToTransactions.mock.calls[0][0]).toEqual(
+        onNavigateToTransactions.mock.calls[1][0]
+      )
+      expect(onNavigateToTransactions.mock.calls[0][0]).toMatchObject({
+        reviewMode: true,
+      })
+    })
+
+    it('has Historial and Hallazgos in Hogar, never Sin categoría', async () => {
+      const house = [
+        makeTransaction('h1', {
+          category: Category.Groceries,
+          date: new Date('2026-05-10T00:00:00.000Z'),
+        }),
+        makeTransaction('h2', {
+          category: Category.Uncategorized,
+          date: new Date('2026-06-10T00:00:00.000Z'),
+        }),
+      ]
+      seedResult([card('trend', 'Casa')], 'householdInsights')
+      renderInsights({ transactions: house, householdMode: true })
+
+      const region = await strip()
+      expect(
+        within(region).getByText('Hallazgos').parentElement
+      ).toHaveTextContent('en 1 grupo')
+      expect(within(region).queryByText('Sin categoría')).toBeNull()
+    })
+  })
+
   describe('actionable cards (#286)', () => {
     const netflixRows = [
       makeTransaction('n1', {
