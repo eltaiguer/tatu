@@ -347,17 +347,29 @@ function PageHeaderSkeleton({ action = false }: { action?: boolean }) {
   )
 }
 
-// Configuración: a page header over stacked section cards of
-// label/description rows.
-function SectionsSkeleton() {
+// Configuración: the page header over its five panels (Apariencia, Monedas,
+// IA, Cuenta, Datos) of label/description rows, with the rows each one has.
+const SETTINGS_PANEL_ROWS = [1, 2, 3, 2, 4]
+
+function SettingsSkeleton() {
   return (
     <div className="space-y-6">
       <PageHeaderSkeleton />
-      {[3, 2, 2].map((rowCount, card) => (
-        <Card key={card} className="space-y-5 p-5">
-          <Skeleton className="h-4 w-32" />
+      {SETTINGS_PANEL_ROWS.map((rowCount, panel) => (
+        <div
+          key={panel}
+          data-testid="settings-panel-skeleton"
+          className={PANEL_CHROME_CLASS}
+        >
+          <div className="border-b border-[var(--border)] px-6 py-4">
+            <Skeleton className="h-5 w-32" />
+          </div>
           {Array.from({ length: rowCount }).map((_, i) => (
-            <div key={i} className="flex items-center justify-between gap-4">
+            <div
+              key={i}
+              data-testid="settings-row-skeleton"
+              className="flex items-center justify-between gap-6 border-b border-[var(--border)] px-6 py-4 last:border-b-0"
+            >
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-3 w-2/5" />
                 <Skeleton className="h-2.5 w-3/5" />
@@ -365,7 +377,7 @@ function SectionsSkeleton() {
               <Skeleton className="h-8 w-28 rounded-md" />
             </div>
           ))}
-        </Card>
+        </div>
       ))}
     </div>
   )
@@ -464,7 +476,7 @@ const SHAPES: Record<
   ),
   insights: InsightsSkeleton,
   categories: ({ categoriesTab }) => <CategoriesSkeleton tab={categoriesTab} />,
-  settings: SectionsSkeleton,
+  settings: SettingsSkeleton,
 }
 
 /**
