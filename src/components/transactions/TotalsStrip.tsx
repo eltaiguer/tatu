@@ -48,8 +48,8 @@ function ExpenseByCurrency({
   const showTotal = homeCurrency !== 'USD' && combinedUsd > 0
   if (!both && !showTotal) return null
   // Two lines at most: the native amounts ("·" stays with the first), then the
-  // combined total. Each piece is unbreakable; the line may break only
-  // between the two currencies.
+  // combined total. Each amount is unbreakable; the first line may break only
+  // between the two currencies, and "total ≈" may wrap above its amount.
   return (
     <span data-testid="gastos-por-moneda" className="font-mono tabular-nums">
       <span className="sr-only">Gastos por moneda: </span>

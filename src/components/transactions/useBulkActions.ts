@@ -483,7 +483,7 @@ export function useBulkActions({
       const result = await deleteWithConfirmation(
         (allowIrreversible) => onBulkDelete(ids, { allowIrreversible }),
         {
-          title: `¿Eliminar ${ids.length} movimiento${ids.length === 1 ? '' : 'es'}?`,
+          title: `¿Eliminar ${ids.length} movimiento${ids.length === 1 ? '' : 's'}?`,
           description:
             'La selección incluye movimientos divididos: sus partes se eliminan definitivamente. Esta acción no se puede deshacer.',
         }

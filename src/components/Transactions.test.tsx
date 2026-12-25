@@ -1294,6 +1294,34 @@ describe('Transactions', () => {
     expect(onBulkDelete).toHaveBeenCalledTimes(1)
   })
 
+  it('titles the irreversible bulk delete with the count in the plural', async () => {
+    const onBulkDelete = vi.fn().mockRejectedValue(new NeedsConfirmationError())
+
+    render(
+      <Transactions
+        transactions={[
+          makeTransaction(1, 'Merchant A'),
+          makeTransaction(2, 'Merchant B'),
+        ]}
+        onBulkDelete={onBulkDelete}
+        onRestoreTransactions={vi.fn()}
+      />
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('checkbox', { name: 'Seleccionar Merchant A' })[0]
+    )
+    fireEvent.click(
+      screen.getAllByRole('checkbox', { name: 'Seleccionar Merchant B' })[0]
+    )
+    fireEvent.click(screen.getByRole('button', { name: /^Eliminar$/ }))
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(
+      within(dialog).getByText('¿Eliminar 2 movimientos?')
+    ).toBeInTheDocument()
+  })
+
   it('says what applied when a bulk tag step fails part-way', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const onBulkTag = vi

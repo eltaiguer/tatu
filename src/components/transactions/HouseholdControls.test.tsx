@@ -1424,7 +1424,7 @@ describe('household rule from the edit dialog (#251, #263)', () => {
     await openEdit(D1)
 
     expect(
-      screen.getByText('Se aplica a 3 movimientos y a las que importes')
+      screen.getByText('Se aplica a 3 movimientos y a los que importes')
     ).toBeVisible()
     expect(
       screen.queryByRole('group', { name: 'Aplicar “gasto del hogar” a' })

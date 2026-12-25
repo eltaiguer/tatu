@@ -200,7 +200,7 @@ export function useHouseholdDraft({
       startedRemembered && !remember
         ? 'Al guardar, se deja de recordar'
         : householdSimilarCount > 1
-          ? `Se aplica a ${householdSimilarCount} movimientos y a las que importes`
+          ? `Se aplica a ${householdSimilarCount} movimientos y a los que importes`
           : 'Por ahora solo esta, y las que importes',
   }
 }

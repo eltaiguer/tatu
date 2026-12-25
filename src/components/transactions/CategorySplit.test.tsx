@@ -589,6 +589,6 @@ describe('the name field opens with the row label (#296)', () => {
     ).toBeInTheDocument()
     await saveDialog()
 
-    await visible(screen.findByText(/aplicados? a 3 movimientos/))
+    await visible(screen.findByText('Cambios aplicados a 3 movimientos'))
   })
 })

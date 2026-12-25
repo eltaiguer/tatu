@@ -260,7 +260,9 @@ describe('EditTransactionDialog', () => {
 
     // The row's own name, untouched, is not a rename.
     expect(
-      screen.getByLabelText(/se aplica a 4 movimientos/)
+      screen.getByLabelText(
+        'Todas las similares · se aplica a 4 movimientos (y a los futuros)'
+      )
     ).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('Descripción edición'), {
@@ -534,7 +536,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
         })
       ).not.toBeChecked()
       expect(
-        screen.getByText('Se aplica a 3 movimientos y a las que importes')
+        screen.getByText('Se aplica a 3 movimientos y a los que importes')
       ).toBeInTheDocument()
       expect(screen.getByLabelText('Según categoría (Sí)')).toBeChecked()
       // The reach is not on the legend.
@@ -921,7 +923,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
       rule(true)
       render(<EditTransactionDialog {...baseProps()} />)
       expect(
-        screen.getByText('Se aplica a 3 movimientos y a las que importes')
+        screen.getByText('Se aplica a 3 movimientos y a los que importes')
       ).toBeInTheDocument()
 
       fireEvent.click(box()!)
@@ -931,7 +933,7 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
       ).toBeInTheDocument()
       fireEvent.click(box()!)
       expect(
-        screen.getByText('Se aplica a 3 movimientos y a las que importes')
+        screen.getByText('Se aplica a 3 movimientos y a los que importes')
       ).toBeInTheDocument()
     })
 
@@ -1101,13 +1103,13 @@ describe('EditTransactionDialog — Hogar (#251)', () => {
         <EditTransactionDialog {...baseProps({ countHouseholdSimilar })} />
       )
       expect(
-        screen.getByText('Se aplica a 2 movimientos y a las que importes')
+        screen.getByText('Se aplica a 2 movimientos y a los que importes')
       ).toBeInTheDocument()
 
       pickCategory('restaurants')
 
       expect(
-        screen.getByText('Se aplica a 5 movimientos y a las que importes')
+        screen.getByText('Se aplica a 5 movimientos y a los que importes')
       ).toBeInTheDocument()
     })
 
