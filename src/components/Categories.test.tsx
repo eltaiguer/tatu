@@ -2,11 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { vi } from 'vitest'
 import {
   fireEvent,
-  render,
+  render as rtlRender,
   screen,
   waitFor,
   within,
 } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router-dom'
+import { ROUTER_FUTURE } from '../router-future'
 import { Toaster } from 'sonner'
 import { Categories } from './Categories'
 import type { Transaction } from '../models'
@@ -46,12 +49,24 @@ function makeTx(overrides: Partial<Transaction> = {}): Transaction {
   }
 }
 
+// The view reads its tab from the URL (`?ver=`), so it renders in a router;
+// `initialEntry` is the URL of the test (the first tab unless a block says so).
+let initialEntry = '/categorias'
+function render(ui: ReactElement) {
+  return rtlRender(
+    <MemoryRouter initialEntries={[initialEntry]} future={ROUTER_FUTURE}>
+      {ui}
+    </MemoryRouter>
+  )
+}
+
 function openRuleForm() {
   fireEvent.click(screen.getByRole('button', { name: /Nueva regla/ }))
 }
 
 describe('Categories', () => {
   beforeEach(() => {
+    initialEntry = '/categorias'
     clearAllCustomPatterns()
     replaceDescriptionOverrides({})
     replaceMerchantCategoryOverrides({})
@@ -59,6 +74,103 @@ describe('Categories', () => {
     vi.restoreAllMocks()
     repo = createInMemoryRepository()
     workspaceStore.setState({ userId: repo.userId, status: 'ready' })
+  })
+
+  describe('tabs (#318)', () => {
+    const tabsNav = () =>
+      screen.getByRole('navigation', { name: 'Qué mostrar' })
+
+    it('has three tab links in the band, Categorías current by default', () => {
+      render(<Categories repository={repo} transactions={[]} />)
+
+      const links = within(tabsNav()).getAllByRole('link')
+      expect(links.map((l) => l.textContent)).toEqual([
+        'Categorías',
+        'Reglas automáticas',
+        'Reglas del hogar',
+      ])
+      expect(links.map((l) => l.getAttribute('href'))).toEqual([
+        '/categorias',
+        '/categorias?ver=reglas',
+        '/categorias?ver=hogar',
+      ])
+      expect(
+        within(tabsNav()).getByRole('link', { name: 'Categorías' })
+      ).toHaveAttribute('aria-current', 'page')
+    })
+
+    it.each([
+      ['/categorias?ver=reglas', 'Reglas automáticas', 'reglas'],
+      ['/categorias?ver=hogar', 'Reglas del hogar', 'hogar'],
+    ])('opens the right tab from %s', (entry, name) => {
+      initialEntry = entry
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(within(tabsNav()).getByRole('link', { name })).toHaveAttribute(
+        'aria-current',
+        'page'
+      )
+    })
+
+    it('reads an unknown ver as Categorías', () => {
+      initialEntry = '/categorias?ver=otra'
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(
+        within(tabsNav()).getByRole('link', { name: 'Categorías' })
+      ).toHaveAttribute('aria-current', 'page')
+      expect(
+        screen.getByRole('region', { name: 'Tus categorías' })
+      ).toBeInTheDocument()
+    })
+
+    it('shows only the rules on ?ver=reglas', () => {
+      initialEntry = '/categorias?ver=reglas'
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(
+        screen.getByRole('region', { name: 'Reglas de auto-categorización' })
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('region', { name: 'Tus categorías' })
+      ).toBeNull()
+      expect(
+        screen.queryByRole('region', { name: 'Reglas del hogar' })
+      ).toBeNull()
+    })
+
+    it('shows only the household rules on ?ver=hogar', () => {
+      initialEntry = '/categorias?ver=hogar'
+      render(<Categories repository={repo} transactions={[]} />)
+
+      expect(
+        screen.getByRole('region', { name: 'Reglas del hogar' })
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('region', { name: 'Tus categorías' })
+      ).toBeNull()
+      expect(
+        screen.queryByRole('region', { name: 'Reglas de auto-categorización' })
+      ).toBeNull()
+    })
+
+    it('offers "Nueva categoría" on Categorías only', () => {
+      render(<Categories repository={repo} transactions={[]} />)
+      expect(
+        screen.getByRole('button', { name: /Nueva categoría/ })
+      ).toBeInTheDocument()
+    })
+
+    it.each(['reglas', 'hogar'])(
+      'has no "Nueva categoría" on ?ver=%s',
+      (ver) => {
+        initialEntry = `/categorias?ver=${ver}`
+        render(<Categories repository={repo} transactions={[]} />)
+        expect(
+          screen.queryByRole('button', { name: /Nueva categoría/ })
+        ).toBeNull()
+      }
+    )
   })
 
   it('renders the page heading and all default categories', () => {
@@ -73,31 +185,39 @@ describe('Categories', () => {
     expect(screen.getByText('Transporte')).toBeInTheDocument()
   })
 
-  it('titles the grid, the rules and the category form as level-2 sections', () => {
-    render(<Categories repository={repo} transactions={[]} />)
-
+  it("titles each tab's region and the category form as level-2 sections", () => {
+    const { unmount } = render(
+      <Categories repository={repo} transactions={[]} />
+    )
     expect(
       screen.getByRole('heading', { level: 2, name: 'Tus categorías' })
     ).toBeInTheDocument()
     expect(
       screen.getByRole('region', { name: 'Tus categorías' })
     ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Nueva categoría/ }))
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Nueva categoría' })
+    ).toBeInTheDocument()
+    unmount()
+
+    initialEntry = '/categorias?ver=reglas'
+    const rules = render(<Categories repository={repo} transactions={[]} />)
     expect(
       screen.getByRole('heading', {
         level: 2,
         name: 'Reglas de auto-categorización',
       })
     ).toBeInTheDocument()
+    rules.unmount()
+
+    initialEntry = '/categorias?ver=hogar'
+    render(<Categories repository={repo} transactions={[]} />)
     expect(
       screen.getByRole('heading', { level: 2, name: 'Reglas del hogar' })
     ).toBeInTheDocument()
     expect(
       screen.getByRole('region', { name: 'Reglas del hogar' })
-    ).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: /Nueva categoría/ }))
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Nueva categoría' })
     ).toBeInTheDocument()
   })
 
@@ -314,6 +434,7 @@ describe('Categories', () => {
   })
 
   it('adds and removes a pattern rule', async () => {
+    initialEntry = '/categorias?ver=reglas'
     render(<Categories repository={repo} transactions={[]} />)
     openRuleForm()
 
@@ -336,6 +457,7 @@ describe('Categories', () => {
   })
 
   it('re-runs transfer inference right after a rule is deleted (#289)', async () => {
+    initialEntry = '/categorias?ver=reglas'
     const rule = addCustomPattern({
       pattern: 'NRO FAMILIA',
       matchType: 'contains',
@@ -366,6 +488,7 @@ describe('Categories', () => {
   })
 
   it("shows how many transactions each rule's pattern matches", () => {
+    initialEntry = '/categorias?ver=reglas'
     addCustomPattern({
       pattern: 'uber',
       matchType: 'contains',
@@ -392,6 +515,7 @@ describe('Categories', () => {
   })
 
   it('reports how many past transactions a new rule was applied to', async () => {
+    initialEntry = '/categorias?ver=reglas'
     const onApplyPatternToPast = vi
       .fn()
       .mockResolvedValue({ updated: 3, failed: 0 })
@@ -419,6 +543,7 @@ describe('Categories', () => {
   })
 
   it('says how many past transactions failed instead of claiming success', async () => {
+    initialEntry = '/categorias?ver=reglas'
     const onApplyPatternToPast = vi
       .fn()
       .mockResolvedValue({ updated: 2, failed: 1 })
@@ -484,6 +609,7 @@ describe('Categories', () => {
   })
 
   it('saves the type and category chosen in the rule form', async () => {
+    initialEntry = '/categorias?ver=reglas'
     render(<Categories repository={repo} transactions={[]} />)
     openRuleForm()
 
@@ -509,6 +635,7 @@ describe('Categories', () => {
   })
 
   it('exposes which scope is selected to assistive tech', () => {
+    initialEntry = '/categorias?ver=reglas'
     render(<Categories repository={repo} transactions={[]} />)
     openRuleForm()
 
@@ -525,6 +652,9 @@ describe('Categories', () => {
   })
 
   describe('rules: collapsed form, Editar and "Aplicar a las N" (#287)', () => {
+    beforeEach(() => {
+      initialEntry = '/categorias?ver=reglas'
+    })
     const rulesRegion = () =>
       screen.getByRole('region', { name: 'Reglas de auto-categorización' })
     const patternInput = () =>
