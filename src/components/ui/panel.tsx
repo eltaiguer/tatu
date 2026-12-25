@@ -32,15 +32,19 @@ export function Panel({
   return (
     <section aria-labelledby={id} className={cn(PANEL_CHROME_CLASS, className)}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--border)] px-6 py-4">
-        <h2
-          id={id}
-          className="m-0 font-display text-subhead leading-tight font-semibold tracking-[-0.01em]"
-        >
-          {title}
-        </h2>
-        {aside && (
-          <span className="text-small text-[var(--text-faint)]">{aside}</span>
-        )}
+        <div className="flex min-w-0 items-baseline gap-x-3">
+          <h2
+            id={id}
+            className="m-0 font-display text-subhead leading-tight font-semibold tracking-[-0.01em]"
+          >
+            {title}
+          </h2>
+          {aside && (
+            <span className="shrink-0 text-small text-[var(--text-faint)]">
+              {aside}
+            </span>
+          )}
+        </div>
         {actions && <div className="ml-auto">{actions}</div>}
       </div>
       {children}

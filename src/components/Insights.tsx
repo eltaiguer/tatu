@@ -1,19 +1,14 @@
 import { useMemo, useState } from 'react'
 import { PageHeader } from './ui/page-header'
-import {
-  Sparkles,
-  TrendingDown,
-  Scissors,
-  Repeat,
-  LineChart,
-  AlertTriangle,
-  RefreshCw,
-  Upload,
-} from 'lucide-react'
+import { Sparkles, RefreshCw, Upload } from 'lucide-react'
 import { toast } from 'sonner'
-import { Card } from './ui/card'
+import { Notice } from './ui/notice'
+import { EmptyPanel } from './insights/EmptyPanel'
 import { Button } from './ui/button'
-import { InsightCard } from './insights/InsightCard'
+import { InsightRow } from './insights/InsightRow'
+import { InsightGroup } from './insights/InsightGroup'
+import { InsightsBodySkeleton } from './StateSkeletons'
+import { InsightsStats } from './insights/InsightsStats'
 import { useMutationFeedback } from './transactions/useMutationFeedback'
 import { PageTabs } from './ui/page-tabs'
 import { householdModeToSearch } from '../services/filters/url-filters'
@@ -29,6 +24,7 @@ import { householdMarkedToast } from '../services/household/household-copy'
 import {
   buildInsightActionIndex,
   insightActions,
+  uncategorizedDrill,
 } from '../services/insights/insight-actions'
 import { useHouseholdRules } from '../hooks/useHouseholdRules'
 import {
@@ -58,7 +54,7 @@ interface InsightsProps {
   /** Hogar mode (`/insights?hogar=si`, owned by App): the household's rows only. */
   householdMode?: boolean
   onNavigateToCategories?: () => void
-  /** Recurring cards' "Marcar como hogar" (Todo): the merchant's household rule. */
+  /** Recurring rows' "Marcar como hogar" (Todo): the merchant's household rule. */
   onApplyHouseholdToSimilar?: TransactionsProps['onApplyHouseholdToSimilar']
   /** Tests hand in a fake; the app builds the real one from the key. */
   claudeClient?: ClaudeClient
@@ -72,15 +68,12 @@ const TYPE_ORDER: InsightType[] = [
   'anomaly',
 ]
 
-const TYPE_META: Record<
-  InsightType,
-  { label: string; icon: typeof TrendingDown }
-> = {
-  bleeding_money: { label: '¿Dónde se fue tu dinero?', icon: TrendingDown },
-  easiest_cut: { label: 'Fácil de recortar', icon: Scissors },
-  recurring: { label: 'Suscripciones y cargos recurrentes', icon: Repeat },
-  trend: { label: 'Tendencias', icon: LineChart },
-  anomaly: { label: 'Anomalías', icon: AlertTriangle },
+const TYPE_LABEL: Record<InsightType, string> = {
+  bleeding_money: '¿Dónde se fue tu dinero?',
+  easiest_cut: 'Fácil de recortar',
+  recurring: 'Suscripciones y cargos recurrentes',
+  trend: 'Tendencias',
+  anomaly: 'Anomalías',
 }
 
 const SEVERITY_RANK: Record<InsightSeverity, number> = {
@@ -187,6 +180,11 @@ export function Insights({
   })
   const handleGenerate = generate
 
+  // A result is on screen: the band's Regenerar, the date, the groups.
+  // The AI is on and the mode has rows: the states below the band apply.
+  const canAnalyse = hasRows && isConfigured
+  const shown = canAnalyse ? cached : null
+
   const groups = useMemo(
     () => groupAndSortInsights(cached?.result.insights ?? []),
     [cached]
@@ -212,7 +210,7 @@ export function Insights({
     ]
   )
 
-  // Each card's actions, decided once per cache result / data change rather
+  // Each row's actions, decided once per cache result / data change rather
   // than on every render (a write in flight re-renders the list).
   const actionsByInsight = useMemo(
     () =>
@@ -225,7 +223,14 @@ export function Insights({
     [cached, actionIndex]
   )
 
-  // Every card whose "Marcar como hogar" write is in flight.
+  // The strip's "Revisar →": the cards' own "Revisar N →" drill (Todo only).
+  const reviewDrill = useMemo(() => {
+    if (householdMode) return null
+    const drill = uncategorizedDrill(actionIndex)
+    return drill && { ...drill, count: actionIndex.uncategorizedCount }
+  }, [householdMode, actionIndex])
+
+  // Every row whose "Marcar como hogar" write is in flight.
   const [markingKeys, setMarkingKeys] = useState<ReadonlySet<string>>(
     () => new Set()
   )
@@ -272,6 +277,19 @@ export function Insights({
       <PageHeader
         className="mb-0"
         title="Insights"
+        actions={
+          shown && (
+            <Button
+              variant={shown.isStale ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => void handleGenerate()}
+              disabled={generating}
+            >
+              <RefreshCw size={14} />
+              {generating ? 'Regenerando…' : 'Regenerar'}
+            </Button>
+          )
+        }
         tabs={
           hasTransactions && (
             <PageTabs
@@ -298,7 +316,33 @@ export function Insights({
           {householdMode
             ? 'Solo los gastos del hogar · toda tu historia'
             : 'Toda tu historia'}
+          {shown && (
+            <>
+              {' · generado el '}
+              <span className="whitespace-nowrap">
+                {new Date(shown.generatedAt).toLocaleString('es-UY', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </span>
+            </>
+          )}
         </p>
+      )}
+
+      {canAnalyse && !lookedUp && <InsightsBodySkeleton />}
+
+      {canAnalyse && input && lookedUp && (
+        <InsightsStats
+          input={input}
+          findings={
+            cached
+              ? { count: cached.result.insights.length, groups: groups.length }
+              : null
+          }
+          uncategorized={reviewDrill}
+          onDrill={onNavigateToTransactions}
+        />
       )}
 
       {error && (
@@ -312,161 +356,123 @@ export function Insights({
       )}
 
       {!hasTransactions && (
-        <Card className="p-8 text-center space-y-4 items-center">
-          <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-            <Upload className="text-primary" size={28} />
-          </div>
-          <div>
-            <h2 className="mb-2">Importá tus movimientos primero</h2>
-            <p className="text-muted-foreground max-w-md mx-auto">
-              Los insights se generan a partir de tu historial de transacciones.
-              Importá un extracto para empezar.
-            </p>
-          </div>
-          {onNavigateToImport && (
-            <Button onClick={onNavigateToImport}>
-              <Upload size={16} />
-              Importar CSV
-            </Button>
-          )}
-        </Card>
+        <EmptyPanel
+          icon={Upload}
+          title="Importá tus movimientos primero"
+          action={
+            onNavigateToImport && (
+              <Button onClick={onNavigateToImport}>
+                <Upload size={16} />
+                Importar CSV
+              </Button>
+            )
+          }
+        >
+          <p className="mx-auto max-w-md text-muted-foreground">
+            Los insights se generan a partir de tu historial de movimientos.
+            Importá un extracto para empezar.
+          </p>
+        </EmptyPanel>
       )}
 
       {hasRows && !isConfigured && (
-        <Card className="p-8 text-center space-y-4 items-center">
-          <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-            <Sparkles className="text-primary" size={28} />
-          </div>
-          <div>
-            <h2 className="mb-2">Activá la IA para ver insights</h2>
-            <p className="text-muted-foreground max-w-md mx-auto">
-              Los insights usan tu clave de Claude configurada en Configuración
-              para analizar todo tu historial de gastos.
-            </p>
-          </div>
-          <Button onClick={onNavigateToSettings}>Ir a Configuración</Button>
-        </Card>
+        <EmptyPanel
+          icon={Sparkles}
+          title="Activá la IA para ver insights"
+          action={
+            <Button onClick={onNavigateToSettings}>Ir a Configuración</Button>
+          }
+        >
+          <p className="mx-auto max-w-md text-muted-foreground">
+            Los insights usan tu clave de Claude configurada en Configuración
+            para analizar todo tu historial de gastos.
+          </p>
+        </EmptyPanel>
       )}
 
-      {hasRows && isConfigured && lookedUp && !cached && (
-        <Card className="p-8 text-center space-y-4 items-center">
-          <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-            <Sparkles className="text-primary" size={28} />
-          </div>
-          <div>
-            <h2 className="mb-2">
-              {householdMode
-                ? 'Generá los insights del hogar'
-                : 'Generá tus primeros insights'}
-            </h2>
-            <p className="text-muted-foreground max-w-md mx-auto">
-              {householdMode
-                ? 'Analizamos las categorías, comercios y cargos recurrentes de los gastos del hogar para mostrarte dónde se va la plata de la casa.'
-                : 'Analizamos todas tus categorías, comercios y cargos recurrentes para mostrarte dónde se fue tu dinero.'}
-            </p>
-            <p className="text-muted-foreground max-w-md mx-auto mt-2 text-xs">
-              Se envían a Anthropic tus totales por categoría y comercio, usando
-              tu clave API. El costo de uso corre por tu cuenta.
-            </p>
-          </div>
-          <Button onClick={() => void handleGenerate()} disabled={generating}>
-            <Sparkles size={16} />
-            {generating ? 'Generando…' : 'Generar insights'}
-          </Button>
-        </Card>
-      )}
-
-      {hasRows && isConfigured && cached && (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-[10px]">
-            <p className="m-0 text-[12px] text-[var(--text-faint)]">
-              Generado el{' '}
-              {new Date(cached.generatedAt).toLocaleString('es-UY', {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
-            </p>
-            <Button
-              variant={cached.isStale ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => void handleGenerate()}
-              disabled={generating}
-            >
-              <RefreshCw size={14} />
-              {generating ? 'Regenerando…' : 'Regenerar'}
+      {canAnalyse && lookedUp && !cached && (
+        <EmptyPanel
+          icon={Sparkles}
+          title={
+            householdMode
+              ? 'Generá los insights del hogar'
+              : 'Generá tus primeros insights'
+          }
+          action={
+            <Button onClick={() => void handleGenerate()} disabled={generating}>
+              <Sparkles size={16} />
+              {generating ? 'Generando…' : 'Generar insights'}
             </Button>
-          </div>
+          }
+        >
+          <p className="mx-auto max-w-md text-muted-foreground">
+            {householdMode
+              ? 'Analizamos las categorías, comercios y cargos recurrentes de los gastos del hogar para mostrarte dónde se va la plata de la casa.'
+              : 'Analizamos todas tus categorías, comercios y cargos recurrentes para mostrarte dónde se fue tu dinero.'}
+          </p>
+          <p className="mx-auto mt-2 max-w-md text-xs text-muted-foreground">
+            Se envían a Anthropic tus totales por categoría y comercio, usando
+            tu clave API. El costo de uso corre por tu cuenta.
+          </p>
+        </EmptyPanel>
+      )}
 
-          {cached.isStale && (
-            <Card className="p-4 border-[var(--accent)] bg-[var(--accent-soft)]">
-              <p className="m-0 text-[13px]">
-                {householdMode
-                  ? 'Desde la última vez que generaste los insights del hogar cambiaron tus gastos del hogar o se completó un mes.'
-                  : 'Desde la última vez que generaste insights cambiaron tus transacciones o se completó un mes.'}{' '}
-                Los insights pueden estar desactualizados.
-              </p>
-            </Card>
+      {shown && (
+        <>
+          {shown.isStale && (
+            <Notice>
+              {householdMode
+                ? 'Desde la última vez que generaste los insights del hogar cambiaron tus gastos del hogar o se completó un mes.'
+                : 'Desde la última vez que generaste insights cambiaron tus movimientos o se completó un mes.'}{' '}
+              Los insights pueden estar desactualizados.
+            </Notice>
           )}
 
           {groups.length === 0 && (
-            <Card className="p-6 text-center">
-              <p className="m-0 text-muted-foreground">
-                No encontramos patrones destacados en tu historial.
-              </p>
-            </Card>
+            <p className="m-0 text-muted-foreground">
+              No encontramos patrones destacados en tu historial.
+            </p>
           )}
 
-          {groups.map((group) => {
-            const meta = TYPE_META[group.type]
-            const Icon = meta.icon
-            return (
-              <div key={group.type}>
-                <h3 className="mb-[12px] flex items-center gap-[8px] text-[14px] font-semibold">
-                  <Icon
-                    size={16}
-                    className="text-[var(--text-muted)]"
-                    aria-hidden="true"
+          {groups.map((group) => (
+            <InsightGroup
+              key={group.type}
+              label={TYPE_LABEL[group.type]}
+              count={group.items.length}
+            >
+              {group.items.map((insight, i) => {
+                const listKey = `${group.type}-${i}`
+                const actions = actionsByInsight.get(insight)
+                if (!actions) return null
+                // In-flight state follows the row's merchant, not its
+                // position: a Regenerar can reorder the list mid-write.
+                const key = `${insight.type}:${actions.merchantLabel ?? listKey}`
+                const offer =
+                  actions.household?.state === 'offer'
+                    ? actions.household
+                    : null
+                return (
+                  <InsightRow
+                    key={listKey}
+                    insight={insight}
+                    actions={actions}
+                    onDrill={onNavigateToTransactions}
+                    onMarkHousehold={
+                      offer && onApplyHouseholdToSimilar
+                        ? () =>
+                            void markHousehold(
+                              key,
+                              actions.merchantLabel ?? insight.merchant ?? '',
+                              offer.transactionIds
+                            )
+                        : undefined
+                    }
+                    marking={markingKeys.has(key)}
                   />
-                  {meta.label}
-                </h3>
-                <div className="flex flex-col gap-[10px]">
-                  {group.items.map((insight, i) => {
-                    const listKey = `${group.type}-${i}`
-                    const actions = actionsByInsight.get(insight)
-                    if (!actions) return null
-                    // In-flight state follows the card's merchant, not its
-                    // position: a Regenerar can reorder the list mid-write.
-                    const key = `${insight.type}:${actions.merchantLabel ?? listKey}`
-                    const offer =
-                      actions.household?.state === 'offer'
-                        ? actions.household
-                        : null
-                    return (
-                      <InsightCard
-                        key={listKey}
-                        insight={insight}
-                        actions={actions}
-                        onDrill={onNavigateToTransactions}
-                        onMarkHousehold={
-                          offer && onApplyHouseholdToSimilar
-                            ? () =>
-                                void markHousehold(
-                                  key,
-                                  actions.merchantLabel ??
-                                    insight.merchant ??
-                                    '',
-                                  offer.transactionIds
-                                )
-                            : undefined
-                        }
-                        marking={markingKeys.has(key)}
-                      />
-                    )
-                  })}
-                </div>
-              </div>
-            )
-          })}
+                )
+              })}
+            </InsightGroup>
+          ))}
         </>
       )}
     </div>

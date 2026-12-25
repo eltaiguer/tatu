@@ -1,5 +1,4 @@
 import { House } from 'lucide-react'
-import { Card } from '../ui/card'
 import { Button } from '../ui/button'
 import { CategoryBadge } from '../CategoryBadge'
 import { formatCurrency } from '../../utils/formatting'
@@ -20,54 +19,68 @@ const SEVERITY_COLOR: Record<InsightSeverity, string> = {
   low: 'var(--text-faint)',
 }
 
-interface InsightCardProps {
+// Colour is not the only signal: a screen reader gets the priority in words.
+const SEVERITY_LABEL: Record<InsightSeverity, string> = {
+  high: 'Prioridad alta',
+  medium: 'Prioridad media',
+  low: 'Prioridad baja',
+}
+
+interface InsightRowProps {
   insight: Insight
   actions: InsightActions
   onDrill: (filter: TransactionsFilter) => void
-  /** Absent: the card offers no Hogar control (no write handler). */
+  /** Absent: the row offers no Hogar control (no write handler). */
   onMarkHousehold?: () => void
   marking: boolean
 }
 
-/** One insight: the text, the amount, its drill and its Hogar action. */
-export function InsightCard({
+/**
+ * One insight as a row of its group's panel: the text and the amount, then
+ * one line of actions (category, drill, Hogar). A hairline separates rows.
+ */
+export function InsightRow({
   insight,
   actions,
   onDrill,
   onMarkHousehold,
   marking,
-}: InsightCardProps) {
+}: InsightRowProps) {
   const { drill, household, merchantLabel } = actions
   return (
-    <Card
-      className="p-4"
+    <li
+      className="border-b border-[var(--border)] px-6 py-4 last:border-b-0"
       style={{ borderLeft: `3px solid ${SEVERITY_COLOR[insight.severity]}` }}
     >
-      <div className="flex flex-wrap items-start justify-between gap-[12px]">
+      <span className="sr-only">{SEVERITY_LABEL[insight.severity]}</span>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <div className="min-w-[200px] flex-1">
-          <p className="mx-0 mt-0 mb-[4px] text-[14px] font-semibold">
+          <p className="mx-0 mt-0 mb-1 text-body font-semibold">
             {insight.title}
           </p>
-          <p className="m-0 text-[13px] text-muted-foreground">
+          <p className="m-0 text-small text-muted-foreground">
             {insight.narrative}
           </p>
-          {insight.category && (
-            <div className="mt-[8px]">
-              <CategoryBadge categoryId={insight.category} size="sm" />
-            </div>
-          )}
         </div>
-        <div className="ml-auto flex shrink-0 flex-col items-end gap-[6px] text-right">
-          {typeof insight.amount === 'number' && (
-            <p className="m-0 font-mono text-[16px] font-semibold">
-              {insight.amount < 0 ? '−' : ''}
-              {formatCurrency(Math.abs(insight.amount), insight.currency)}
-            </p>
+        {typeof insight.amount === 'number' && (
+          <p className="m-0 shrink-0 font-mono text-[16px] font-semibold tabular-nums">
+            {insight.amount < 0 ? '−' : ''}
+            {formatCurrency(Math.abs(insight.amount), insight.currency)}
+          </p>
+        )}
+      </div>
+      {(insight.category ||
+        drill ||
+        (household?.state === 'offer' && onMarkHousehold) ||
+        household?.state === 'done') && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {insight.category && (
+            <CategoryBadge categoryId={insight.category} size="sm" />
           )}
           {drill && (
             <button
               onClick={() => onDrill(drill.filter)}
-              className="cursor-pointer border-none bg-transparent p-0 text-[12px] font-semibold text-[var(--brand-text)]"
+              className="cursor-pointer border-none bg-transparent p-0 text-small font-semibold text-[var(--brand-text)]"
             >
               {drill.label}
             </button>
@@ -89,12 +102,12 @@ export function InsightCard({
             </Button>
           )}
           {household?.state === 'done' && (
-            <span className="text-[12px] text-[var(--text-faint)]">
+            <span className="text-small text-[var(--text-faint)]">
               {householdValueLabel(true)}
             </span>
           )}
         </div>
-      </div>
-    </Card>
+      )}
+    </li>
   )
 }

@@ -28,14 +28,14 @@ export interface InsightActionContext {
   fxRate: number
 }
 
-/** Built once per render; `insightActions` reads it per card. */
+/** Built once per render; `insightActions` reads it per insight. */
 export interface InsightActionIndex {
   ctx: InsightActionContext
   /** folded label -> the merchant keys carrying it (a set: see D2). */
   keysByLabel: Map<string, Set<string>>
   /** merchant key -> its counted expenses in the mode's rows. */
   expensesByKey: Map<string, Transaction[]>
-  /** merchant key -> its group label (what the card's merchant text means). */
+  /** merchant key -> its group label (what the insight's merchant text means). */
   labelByKey: Map<string, string>
   /** The "Sin categoría" count of the mode's rows (what the link opens). */
   uncategorizedCount: number
@@ -84,13 +84,13 @@ export type InsightHousehold =
 export interface InsightActions {
   drill: InsightDrill | null
   household: InsightHousehold | null
-  /** The card's merchant as the rows spell it (null when unresolved). */
+  /** The insight's merchant as the rows spell it (null when unresolved). */
   merchantLabel: string | null
 }
 
 const round2 = (value: number) => Math.round(value * 100) / 100
 
-// The one merchant key a card's label names, or null (none, or several).
+// The one merchant key an insight's label names, or null (none, or several).
 function resolveMerchantKey(
   insight: Insight,
   index: InsightActionIndex
@@ -101,6 +101,29 @@ function resolveMerchantKey(
   return [...keys][0]
 }
 
+/**
+ * The review link of the mode's "Sin categoría" rows (null when none): what a
+ * Sin categoría insight and Resumen's nudge open, and the stat strip's "Revisar".
+ */
+export function uncategorizedDrill(
+  index: InsightActionIndex
+): InsightDrill | null {
+  if (index.uncategorizedCount === 0) return null
+  const house = index.ctx.householdMode
+    ? { household: 'household' as const }
+    : {}
+  return {
+    label: `Revisar ${index.uncategorizedCount} →`,
+    // The review mode, like Resumen's nudge (#305).
+    filter: {
+      categories: [Category.Uncategorized],
+      type: 'debit',
+      reviewMode: true,
+      ...house,
+    },
+  }
+}
+
 function drillFor(
   insight: Insight,
   key: string | null,
@@ -109,21 +132,9 @@ function drillFor(
   const { householdMode } = index.ctx
   const house = householdMode ? { household: 'household' as const } : {}
 
-  if (
-    insight.category === Category.Uncategorized &&
-    key === null &&
-    index.uncategorizedCount > 0
-  ) {
-    return {
-      label: `Revisar ${index.uncategorizedCount} →`,
-      // The review mode, like Resumen's nudge (#305).
-      filter: {
-        categories: [Category.Uncategorized],
-        type: 'debit',
-        reviewMode: true,
-        ...house,
-      },
-    }
+  if (insight.category === Category.Uncategorized && key === null) {
+    const review = uncategorizedDrill(index)
+    if (review) return review
   }
 
   // A resolved merchant drops the model's category: its figures were summed

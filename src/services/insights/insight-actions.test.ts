@@ -8,6 +8,7 @@ import { merchantKeyOf, merchantLabelFor } from '../merchants/merchant-key'
 import {
   buildInsightActionIndex,
   insightActions,
+  uncategorizedDrill,
   type InsightActionContext,
 } from './insight-actions'
 import type { Insight } from './insight-generator'
@@ -296,10 +297,41 @@ describe('insightActions: "Marcar como hogar"', () => {
 describe('householdMarkedToast', () => {
   it('says one or many', () => {
     expect(householdMarkedToast('Netflix', 1)).toBe(
-      'Hogar: Sí en 1 transacción de Netflix'
+      'Hogar: Sí en 1 movimiento de Netflix'
     )
     expect(householdMarkedToast('Netflix', 3)).toBe(
-      'Hogar: Sí en 3 transacciones de Netflix'
+      'Hogar: Sí en 3 movimientos de Netflix'
     )
+  })
+})
+
+describe('uncategorizedDrill', () => {
+  const unc = Category.Uncategorized
+  const indexOf = (rows: Transaction[], ctx = {}) =>
+    buildInsightActionIndex({
+      rows,
+      all: rows,
+      householdMode: false,
+      householdRules: householdRulesOf(),
+      homeCurrency: 'USD',
+      fxRate: 40,
+      ...ctx,
+    })
+
+  it('is the review link of the Sin categoría rows, the one the cards use', () => {
+    const index = indexOf([tx({ category: unc }), tx({ category: unc })])
+    const drill = uncategorizedDrill(index)
+
+    expect(drill).toEqual({
+      label: 'Revisar 2 →',
+      filter: { categories: [unc], type: 'debit', reviewMode: true },
+    })
+    expect(drill).toEqual(
+      insightActions(insight({ category: unc }), index).drill
+    )
+  })
+
+  it('is null when no row is uncategorized', () => {
+    expect(uncategorizedDrill(indexOf(netflix))).toBeNull()
   })
 })

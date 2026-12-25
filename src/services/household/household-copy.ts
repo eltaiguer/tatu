@@ -39,11 +39,11 @@ export function followOptionLabel(
 /** The Insights card's action that saves a merchant's household rule. */
 export const MARK_AS_HOUSEHOLD = 'Marcar como hogar'
 
-/** The toast after it: "Hogar: Sí en 3 transacciones de Netflix". */
+/** The toast after it: "Hogar: Sí en 3 movimientos de Netflix". */
 export function householdMarkedToast(merchant: string, count: number): string {
   return count === 1
-    ? `${householdValueLabel(true)} en 1 transacción de ${merchant}`
-    : `${householdValueLabel(true)} en ${count} transacciones de ${merchant}`
+    ? `${householdValueLabel(true)} en 1 movimiento de ${merchant}`
+    : `${householdValueLabel(true)} en ${count} movimientos de ${merchant}`
 }
 
 /** The two parts of Resumen and the Movimientos filter (ADR-0008). */
