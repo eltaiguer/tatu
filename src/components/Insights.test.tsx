@@ -657,15 +657,16 @@ describe('Insights', () => {
     })
   })
 
-  describe('notice and empty states in the panel look (#318)', () => {
-    it('says a stale result in the same notice Resumen uses, not a card', async () => {
+  describe('notice and empty states (#318)', () => {
+    it('keeps the stale line out of the groups and keeps the one Regenerar', async () => {
       cacheInsights({ stale: true })
       renderInsights()
 
-      const text = await screen.findByText(/desactualizados/)
-      const notice = text.closest('div')!
-      expect(notice).toHaveClass('bg-[var(--surface-2)]')
-      expect(notice).not.toHaveClass('border-[var(--accent)]')
+      const notice = await screen.findByText(/desactualizados/)
+      expect(notice.closest('section')).toBeNull()
+      expect(
+        screen.getAllByRole('button', { name: /regenerar/i })
+      ).toHaveLength(1)
     })
 
     it.each([
@@ -676,12 +677,32 @@ describe('Insights', () => {
       ],
       ['no result yet', {}, 'Generá tus primeros insights'],
       ['no movements', { transactions: [] }, 'Importá tus movimientos primero'],
-    ])('draws the %s state with the panel chrome', async (_n, props, title) => {
-      renderInsights(props)
+    ])(
+      'names the %s state with a level-2 heading',
+      async (_n, props, title) => {
+        renderInsights(props)
 
-      const heading = await screen.findByText(title)
-      expect(heading.closest('.overflow-hidden')).not.toBeNull()
-      expect(heading.closest('[class*="shadow-"]')).not.toBeNull()
+        expect(
+          await screen.findByRole('heading', { level: 2, name: title })
+        ).toBeInTheDocument()
+      }
+    )
+
+    it('says a result with no group in plain text', async () => {
+      const input = buildInsightInput(transactions, 'USD', 40.5)
+      repo.insights = {
+        inputHash: hashInsightInput(input),
+        model: 'claude-opus-4-8',
+        insights: { insights: [] },
+        generatedAt: '2026-06-20T10:00:00.000Z',
+      }
+      renderInsights()
+
+      expect(
+        await screen.findByText(
+          'No encontramos patrones destacados en tu historial.'
+        )
+      ).toBeInTheDocument()
     })
   })
 
@@ -697,6 +718,9 @@ describe('Insights', () => {
       expect(
         screen.getByRole('navigation', { name: 'Qué gastos' })
       ).toBeInTheDocument()
+      // The real first line is there once; no placeholder bar under it.
+      expect(screen.getAllByText('Toda tu historia')).toHaveLength(1)
+      expect(screen.queryByTestId('insights-line-skeleton')).toBeNull()
 
       hold.release()
       await screen.findByText('Generá tus primeros insights')
@@ -710,20 +734,11 @@ describe('Insights', () => {
   })
 
   describe('"movimientos" copy (#318)', () => {
-    it('says movimientos in the empty state and the stale notice', async () => {
+    it('says movimientos in the no-movements state', async () => {
       renderInsights({ transactions: [] })
       expect(
         screen.getByText(/a partir de tu historial de movimientos/)
       ).toBeInTheDocument()
-    })
-
-    it('says movimientos in the stale notice', async () => {
-      cacheInsights({ stale: true })
-      renderInsights()
-      expect(
-        await screen.findByText(/cambiaron tus movimientos o se completó/)
-      ).toBeInTheDocument()
-      expect(screen.queryByText(/transacciones/)).toBeNull()
     })
 
     it('says "en cada movimiento" when Hogar has no spend', async () => {

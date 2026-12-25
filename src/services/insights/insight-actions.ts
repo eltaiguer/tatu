@@ -101,6 +101,29 @@ function resolveMerchantKey(
   return [...keys][0]
 }
 
+/**
+ * The review link of the mode's "Sin categoría" rows (null when none): what a
+ * Sin categoría card and Resumen's nudge open, and the stat strip's "Revisar".
+ */
+export function uncategorizedDrill(
+  index: InsightActionIndex
+): InsightDrill | null {
+  if (index.uncategorizedCount === 0) return null
+  const house = index.ctx.householdMode
+    ? { household: 'household' as const }
+    : {}
+  return {
+    label: `Revisar ${index.uncategorizedCount} →`,
+    // The review mode, like Resumen's nudge (#305).
+    filter: {
+      categories: [Category.Uncategorized],
+      type: 'debit',
+      reviewMode: true,
+      ...house,
+    },
+  }
+}
+
 function drillFor(
   insight: Insight,
   key: string | null,
@@ -109,21 +132,9 @@ function drillFor(
   const { householdMode } = index.ctx
   const house = householdMode ? { household: 'household' as const } : {}
 
-  if (
-    insight.category === Category.Uncategorized &&
-    key === null &&
-    index.uncategorizedCount > 0
-  ) {
-    return {
-      label: `Revisar ${index.uncategorizedCount} →`,
-      // The review mode, like Resumen's nudge (#305).
-      filter: {
-        categories: [Category.Uncategorized],
-        type: 'debit',
-        reviewMode: true,
-        ...house,
-      },
-    }
+  if (insight.category === Category.Uncategorized && key === null) {
+    const review = uncategorizedDrill(index)
+    if (review) return review
   }
 
   // A resolved merchant drops the model's category: its figures were summed

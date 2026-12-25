@@ -307,8 +307,6 @@ const RESUMEN_ACTIONS: [number, number][] = [
   [199, 30],
   [91, 30],
 ]
-// Insights': Regenerar.
-const INSIGHTS_ACTIONS: [number, number][] = [[110, 30]]
 const MOVIMIENTOS_ACTIONS: [number, number][] = [
   [254, 23],
   [94, 30],
@@ -350,13 +348,12 @@ function SectionsSkeleton() {
   )
 }
 
-// The body of Insights, as the loaded view draws it under its band: the first
-// line, a three-tile strip and two panels of three rows. The view draws it
-// itself while the cache lookup is pending.
+// The body of Insights under its first line: a three-tile strip and two
+// panels of three rows. The view draws it itself while the cache lookup is
+// pending (its real first line is already there).
 export function InsightsBodySkeleton() {
   return (
     <>
-      <Skeleton data-testid="insights-line-skeleton" className="h-5 w-64" />
       <StatStripSkeleton tiles={3} />
       {[0, 1].map((panel) => (
         <PanelSkeleton key={panel} testId="insights-panel-skeleton">
@@ -376,11 +373,12 @@ export function InsightsBodySkeleton() {
   )
 }
 
-// Insights: the band with its two tabs and Regenerar, then the body.
+// Insights: the band with its two tabs, the first line, then the body.
 function InsightsSkeleton() {
   return (
     <div className="flex flex-col gap-[24px]">
-      <GastosBandSkeleton actions={INSIGHTS_ACTIONS} className="mb-0" />
+      <GastosBandSkeleton actions={[]} className="mb-0" />
+      <Skeleton data-testid="insights-line-skeleton" className="h-5 w-64" />
       <InsightsBodySkeleton />
     </div>
   )

@@ -9,6 +9,7 @@ import {
   longMonthName,
   shortMonthLabel,
 } from '../../services/filters/period-label'
+import { Notice } from '../ui/notice'
 import { ACCOUNT_LABELS } from '../../utils/account-display'
 
 function listWithY(items: string[]): string {
@@ -20,29 +21,6 @@ function listWithY(items: string[]): string {
 function monthName(key: string): string {
   const name = longMonthName(key)
   return name.charAt(0).toUpperCase() + name.slice(1)
-}
-
-export function Notice({
-  children,
-  onImport,
-}: {
-  children: React.ReactNode
-  onImport?: () => void
-}) {
-  return (
-    <div className="flex items-center gap-[10px] rounded-[8px] bg-[var(--surface-2)] px-[12px] py-[8px] text-small">
-      <span className="min-w-0 flex-1">{children}</span>
-      {onImport && (
-        <button
-          type="button"
-          onClick={onImport}
-          className="shrink-0 font-semibold text-[var(--brand)] hover:underline"
-        >
-          Importar extracto →
-        </button>
-      )}
-    </div>
-  )
 }
 
 export function PeriodNotices({

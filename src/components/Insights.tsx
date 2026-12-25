@@ -2,9 +2,8 @@ import { useMemo, useState } from 'react'
 import { PageHeader } from './ui/page-header'
 import { Sparkles, RefreshCw, Upload } from 'lucide-react'
 import { toast } from 'sonner'
-import { Card } from './ui/card'
-import { PANEL_CHROME_CLASS } from './ui/panel'
-import { Notice } from './dashboard/PeriodNotices'
+import { Notice } from './ui/notice'
+import { EmptyPanel } from './insights/EmptyPanel'
 import { Button } from './ui/button'
 import { InsightRow } from './insights/InsightRow'
 import { InsightGroup } from './insights/InsightGroup'
@@ -16,7 +15,6 @@ import { householdModeToSearch } from '../services/filters/url-filters'
 import { pathForView } from '../routes'
 import { NoHouseholdState } from './insights/NoHouseholdState'
 import { todayAsUtcDate, toMonthKey } from '../utils/date-utils'
-import { Category } from '../models'
 import type { Currency, Transaction, TransactionsFilter } from '../models'
 import type { TransactionsProps } from './transactions/transactions-props'
 import type { Repository } from '../services/repository/repository'
@@ -26,6 +24,7 @@ import { householdMarkedToast } from '../services/household/household-copy'
 import {
   buildInsightActionIndex,
   insightActions,
+  uncategorizedDrill,
 } from '../services/insights/insight-actions'
 import { useHouseholdRules } from '../hooks/useHouseholdRules'
 import {
@@ -55,7 +54,7 @@ interface InsightsProps {
   /** Hogar mode (`/insights?hogar=si`, owned by App): the household's rows only. */
   householdMode?: boolean
   onNavigateToCategories?: () => void
-  /** Recurring cards' "Marcar como hogar" (Todo): the merchant's household rule. */
+  /** Recurring rows' "Marcar como hogar" (Todo): the merchant's household rule. */
   onApplyHouseholdToSimilar?: TransactionsProps['onApplyHouseholdToSimilar']
   /** Tests hand in a fake; the app builds the real one from the key. */
   claudeClient?: ClaudeClient
@@ -75,17 +74,6 @@ const TYPE_LABEL: Record<InsightType, string> = {
   recurring: 'Suscripciones y cargos recurrentes',
   trend: 'Tendencias',
   anomaly: 'Anomalías',
-}
-
-// A "Sin categoría" insight with no merchant: what `insightActions` turns into
-// the review drill.
-const UNCATEGORIZED_PROBE: Insight = {
-  type: 'bleeding_money',
-  title: '',
-  narrative: '',
-  currency: 'USD',
-  category: Category.Uncategorized,
-  severity: 'low',
 }
 
 const SEVERITY_RANK: Record<InsightSeverity, number> = {
@@ -192,6 +180,9 @@ export function Insights({
   })
   const handleGenerate = generate
 
+  // A result is on screen: the band's Regenerar, the date, the groups.
+  const shown = hasRows && isConfigured ? cached : null
+
   const groups = useMemo(
     () => groupAndSortInsights(cached?.result.insights ?? []),
     [cached]
@@ -217,7 +208,7 @@ export function Insights({
     ]
   )
 
-  // Each card's actions, decided once per cache result / data change rather
+  // Each row's actions, decided once per cache result / data change rather
   // than on every render (a write in flight re-renders the list).
   const actionsByInsight = useMemo(
     () =>
@@ -230,15 +221,14 @@ export function Insights({
     [cached, actionIndex]
   )
 
-  // The strip's "Revisar →": the very drill the cards' "Revisar N →" use,
-  // asked of the action index with the card it would be (Todo only).
-  const uncategorizedDrill = useMemo(() => {
-    if (householdMode || actionIndex.uncategorizedCount === 0) return null
-    const { drill } = insightActions(UNCATEGORIZED_PROBE, actionIndex)
-    return drill ? { ...drill, count: actionIndex.uncategorizedCount } : null
+  // The strip's "Revisar →": the cards' own "Revisar N →" drill (Todo only).
+  const reviewDrill = useMemo(() => {
+    if (householdMode) return null
+    const drill = uncategorizedDrill(actionIndex)
+    return drill && { ...drill, count: actionIndex.uncategorizedCount }
   }, [householdMode, actionIndex])
 
-  // Every card whose "Marcar como hogar" write is in flight.
+  // Every row whose "Marcar como hogar" write is in flight.
   const [markingKeys, setMarkingKeys] = useState<ReadonlySet<string>>(
     () => new Set()
   )
@@ -286,11 +276,9 @@ export function Insights({
         className="mb-0"
         title="Insights"
         actions={
-          hasRows &&
-          isConfigured &&
-          cached && (
+          shown && (
             <Button
-              variant={cached.isStale ? 'default' : 'outline'}
+              variant={shown.isStale ? 'default' : 'outline'}
               size="sm"
               onClick={() => void handleGenerate()}
               disabled={generating}
@@ -326,10 +314,10 @@ export function Insights({
           {householdMode
             ? 'Solo los gastos del hogar · toda tu historia'
             : 'Toda tu historia'}
-          {hasRows && isConfigured && cached && (
+          {shown && (
             <>
               {' · generado el '}
-              {new Date(cached.generatedAt).toLocaleString('es-UY', {
+              {new Date(shown.generatedAt).toLocaleString('es-UY', {
                 dateStyle: 'medium',
                 timeStyle: 'short',
               })}
@@ -348,7 +336,7 @@ export function Insights({
               ? { count: cached.result.insights.length, groups: groups.length }
               : null
           }
-          uncategorized={uncategorizedDrill}
+          uncategorized={reviewDrill}
           onDrill={onNavigateToTransactions}
         />
       )}
@@ -364,79 +352,70 @@ export function Insights({
       )}
 
       {!hasTransactions && (
-        <Card
-          className={`${PANEL_CHROME_CLASS} p-8 text-center space-y-4 items-center`}
+        <EmptyPanel
+          icon={Upload}
+          title="Importá tus movimientos primero"
+          action={
+            onNavigateToImport && (
+              <Button onClick={onNavigateToImport}>
+                <Upload size={16} />
+                Importar CSV
+              </Button>
+            )
+          }
         >
-          <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-            <Upload className="text-primary" size={28} />
-          </div>
-          <div>
-            <h2 className="mb-2">Importá tus movimientos primero</h2>
-            <p className="text-muted-foreground max-w-md mx-auto">
-              Los insights se generan a partir de tu historial de movimientos.
-              Importá un extracto para empezar.
-            </p>
-          </div>
-          {onNavigateToImport && (
-            <Button onClick={onNavigateToImport}>
-              <Upload size={16} />
-              Importar CSV
-            </Button>
-          )}
-        </Card>
+          <p className="mx-auto max-w-md text-muted-foreground">
+            Los insights se generan a partir de tu historial de movimientos.
+            Importá un extracto para empezar.
+          </p>
+        </EmptyPanel>
       )}
 
       {hasRows && !isConfigured && (
-        <Card
-          className={`${PANEL_CHROME_CLASS} p-8 text-center space-y-4 items-center`}
+        <EmptyPanel
+          icon={Sparkles}
+          title="Activá la IA para ver insights"
+          action={
+            <Button onClick={onNavigateToSettings}>Ir a Configuración</Button>
+          }
         >
-          <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-            <Sparkles className="text-primary" size={28} />
-          </div>
-          <div>
-            <h2 className="mb-2">Activá la IA para ver insights</h2>
-            <p className="text-muted-foreground max-w-md mx-auto">
-              Los insights usan tu clave de Claude configurada en Configuración
-              para analizar todo tu historial de gastos.
-            </p>
-          </div>
-          <Button onClick={onNavigateToSettings}>Ir a Configuración</Button>
-        </Card>
+          <p className="mx-auto max-w-md text-muted-foreground">
+            Los insights usan tu clave de Claude configurada en Configuración
+            para analizar todo tu historial de gastos.
+          </p>
+        </EmptyPanel>
       )}
 
       {hasRows && isConfigured && lookedUp && !cached && (
-        <Card
-          className={`${PANEL_CHROME_CLASS} p-8 text-center space-y-4 items-center`}
+        <EmptyPanel
+          icon={Sparkles}
+          title={
+            householdMode
+              ? 'Generá los insights del hogar'
+              : 'Generá tus primeros insights'
+          }
+          action={
+            <Button onClick={() => void handleGenerate()} disabled={generating}>
+              <Sparkles size={16} />
+              {generating ? 'Generando…' : 'Generar insights'}
+            </Button>
+          }
         >
-          <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-            <Sparkles className="text-primary" size={28} />
-          </div>
-          <div>
-            <h2 className="mb-2">
-              {householdMode
-                ? 'Generá los insights del hogar'
-                : 'Generá tus primeros insights'}
-            </h2>
-            <p className="text-muted-foreground max-w-md mx-auto">
-              {householdMode
-                ? 'Analizamos las categorías, comercios y cargos recurrentes de los gastos del hogar para mostrarte dónde se va la plata de la casa.'
-                : 'Analizamos todas tus categorías, comercios y cargos recurrentes para mostrarte dónde se fue tu dinero.'}
-            </p>
-            <p className="text-muted-foreground max-w-md mx-auto mt-2 text-xs">
-              Se envían a Anthropic tus totales por categoría y comercio, usando
-              tu clave API. El costo de uso corre por tu cuenta.
-            </p>
-          </div>
-          <Button onClick={() => void handleGenerate()} disabled={generating}>
-            <Sparkles size={16} />
-            {generating ? 'Generando…' : 'Generar insights'}
-          </Button>
-        </Card>
+          <p className="mx-auto max-w-md text-muted-foreground">
+            {householdMode
+              ? 'Analizamos las categorías, comercios y cargos recurrentes de los gastos del hogar para mostrarte dónde se va la plata de la casa.'
+              : 'Analizamos todas tus categorías, comercios y cargos recurrentes para mostrarte dónde se fue tu dinero.'}
+          </p>
+          <p className="mx-auto mt-2 max-w-md text-xs text-muted-foreground">
+            Se envían a Anthropic tus totales por categoría y comercio, usando
+            tu clave API. El costo de uso corre por tu cuenta.
+          </p>
+        </EmptyPanel>
       )}
 
-      {hasRows && isConfigured && cached && (
+      {shown && (
         <>
-          {cached.isStale && (
+          {shown.isStale && (
             <Notice>
               {householdMode
                 ? 'Desde la última vez que generaste los insights del hogar cambiaron tus gastos del hogar o se completó un mes.'
@@ -446,11 +425,9 @@ export function Insights({
           )}
 
           {groups.length === 0 && (
-            <Card className="p-6 text-center">
-              <p className="m-0 text-muted-foreground">
-                No encontramos patrones destacados en tu historial.
-              </p>
-            </Card>
+            <p className="m-0 text-muted-foreground">
+              No encontramos patrones destacados en tu historial.
+            </p>
           )}
 
           {groups.map((group) => (

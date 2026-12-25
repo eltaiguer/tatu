@@ -26,7 +26,7 @@ export function InsightsStats({
   input: InsightInput
   /** The result's size, or null before the first generation. */
   findings: { count: number; groups: number } | null
-  /** The "Revisar N →" the cards use, only when the rows have some. */
+  /** The "Revisar N →" the rows use, only when the rows have some. */
   uncategorized: (InsightDrill & { count: number }) | null
   onDrill: (filter: TransactionsFilter) => void
 }) {
@@ -40,7 +40,7 @@ export function InsightsStats({
       <StatTile
         label="Historial"
         figure={
-          <div className="py-0.5 text-[20px] leading-tight font-semibold">
+          <div className="py-0.5 text-subhead leading-tight font-semibold">
             {monthSpanLabel(input.historyStart, input.historyEnd)}
           </div>
         }
