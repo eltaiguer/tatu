@@ -238,18 +238,25 @@ describe('ImportCSV', () => {
         <ImportCSV transactions={[]} onTransactionsImported={parsedThen()} />
       )
 
+      expect(screen.getByText('Tarjeta de crédito')).toBeInTheDocument()
+      expect(screen.getByText('Cuenta USD')).toBeInTheDocument()
+      expect(screen.getByText('Cuenta $U')).toBeInTheDocument()
+    })
+
+    it('folds the account explainers and the export steps into one closed details', () => {
+      render(
+        <ImportCSV transactions={[]} onTransactionsImported={parsedThen()} />
+      )
+
+      const summary = screen.getByText('Cómo obtener tu extracto CSV')
+      const details = summary.closest('details') as HTMLDetailsElement
+      expect(details).not.toBeNull()
+      expect(details.open).toBe(false)
+      expect(within(details).getByText('Cuenta $U')).toBeInTheDocument()
       expect(
-        screen.getByRole('heading', { name: 'Importar transacciones' })
+        within(details).getByText(/Ingresá a tu Home Banking/)
       ).toBeInTheDocument()
-      expect(
-        screen.getByRole('heading', { name: 'Tarjeta de crédito' })
-      ).toBeInTheDocument()
-      expect(
-        screen.getByRole('heading', { name: 'Cuenta USD' })
-      ).toBeInTheDocument()
-      expect(
-        screen.getByRole('heading', { name: 'Cuenta $U' })
-      ).toBeInTheDocument()
+      expect(screen.getByText(/Tus datos son tuyos/)).toBeInTheDocument()
     })
 
     it('says "Importando…" while a valid file’s rows are being saved', async () => {
@@ -909,6 +916,27 @@ describe('ImportCSV', () => {
       expect(onViewTransactions).toHaveBeenCalledWith({
         period: { mode: 'month', y: 2025, m: 10 },
       })
+    })
+
+    it('puts the summary buttons in the dialog footer', async () => {
+      render(
+        <ImportCSV
+          transactions={[]}
+          onTransactionsImported={parsedThen({ added: [makeTx('a')] })}
+          onViewTransactions={vi.fn()}
+        />
+      )
+      pick()
+
+      const footer = (
+        await screen.findByRole('button', { name: 'Importar otro archivo' })
+      ).closest('[data-slot="dialog-footer"]')
+      expect(footer).not.toBeNull()
+      expect(
+        within(footer as HTMLElement).getByRole('button', {
+          name: 'Ver movimientos',
+        })
+      ).toBeInTheDocument()
     })
 
     it('"Importar otro archivo" goes back to the file picker', async () => {

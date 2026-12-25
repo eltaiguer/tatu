@@ -49,6 +49,7 @@ import { AuthCard } from './components/AuthCard'
 import {
   Dialog,
   DialogContent,
+  DialogHeader,
   DialogTitle,
   DialogDescription,
 } from './components/ui/dialog'
@@ -666,18 +667,20 @@ function App({ auth, createRepository }: AppProps) {
         }}
       >
         <DialogContent
-          className="max-h-[calc(100dvh-2rem)] max-w-[680px]! overflow-x-hidden overflow-y-auto rounded-[var(--radius-lg)]! p-6"
+          size="wide"
           onCloseAutoFocus={(event) => {
             if (!importOpensReview.current) return
             importOpensReview.current = false
             event.preventDefault()
           }}
         >
-          <DialogTitle className="sr-only">Importar archivo CSV</DialogTitle>
-          <DialogDescription className="sr-only">
-            Arrastrá o seleccioná uno o varios archivos CSV de Santander Uruguay
-            para importar tus movimientos.
-          </DialogDescription>
+          <DialogHeader>
+            <DialogTitle>Importar extractos</DialogTitle>
+            <DialogDescription>
+              CSV de Santander Uruguay: tarjeta, caja de ahorro en $U y en US$.
+              Podés subir varios a la vez.
+            </DialogDescription>
+          </DialogHeader>
           {/* One per user: a user change under the dialog cancels its batch. */}
           <ImportCSV
             key={userId}
