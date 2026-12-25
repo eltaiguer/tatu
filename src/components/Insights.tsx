@@ -1,19 +1,11 @@
 import { useMemo, useState } from 'react'
 import { PageHeader } from './ui/page-header'
-import {
-  Sparkles,
-  TrendingDown,
-  Scissors,
-  Repeat,
-  LineChart,
-  AlertTriangle,
-  RefreshCw,
-  Upload,
-} from 'lucide-react'
+import { Sparkles, RefreshCw, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from './ui/card'
 import { Button } from './ui/button'
-import { InsightCard } from './insights/InsightCard'
+import { InsightRow } from './insights/InsightRow'
+import { InsightGroup } from './insights/InsightGroup'
 import { useMutationFeedback } from './transactions/useMutationFeedback'
 import { PageTabs } from './ui/page-tabs'
 import { householdModeToSearch } from '../services/filters/url-filters'
@@ -72,15 +64,12 @@ const TYPE_ORDER: InsightType[] = [
   'anomaly',
 ]
 
-const TYPE_META: Record<
-  InsightType,
-  { label: string; icon: typeof TrendingDown }
-> = {
-  bleeding_money: { label: '¿Dónde se fue tu dinero?', icon: TrendingDown },
-  easiest_cut: { label: 'Fácil de recortar', icon: Scissors },
-  recurring: { label: 'Suscripciones y cargos recurrentes', icon: Repeat },
-  trend: { label: 'Tendencias', icon: LineChart },
-  anomaly: { label: 'Anomalías', icon: AlertTriangle },
+const TYPE_LABEL: Record<InsightType, string> = {
+  bleeding_money: '¿Dónde se fue tu dinero?',
+  easiest_cut: 'Fácil de recortar',
+  recurring: 'Suscripciones y cargos recurrentes',
+  trend: 'Tendencias',
+  anomaly: 'Anomalías',
 }
 
 const SEVERITY_RANK: Record<InsightSeverity, number> = {
@@ -416,57 +405,45 @@ export function Insights({
             </Card>
           )}
 
-          {groups.map((group) => {
-            const meta = TYPE_META[group.type]
-            const Icon = meta.icon
-            return (
-              <div key={group.type}>
-                <h3 className="mb-[12px] flex items-center gap-[8px] text-[14px] font-semibold">
-                  <Icon
-                    size={16}
-                    className="text-[var(--text-muted)]"
-                    aria-hidden="true"
+          {groups.map((group) => (
+            <InsightGroup
+              key={group.type}
+              label={TYPE_LABEL[group.type]}
+              count={group.items.length}
+            >
+              {group.items.map((insight, i) => {
+                const listKey = `${group.type}-${i}`
+                const actions = actionsByInsight.get(insight)
+                if (!actions) return null
+                // In-flight state follows the row's merchant, not its
+                // position: a Regenerar can reorder the list mid-write.
+                const key = `${insight.type}:${actions.merchantLabel ?? listKey}`
+                const offer =
+                  actions.household?.state === 'offer'
+                    ? actions.household
+                    : null
+                return (
+                  <InsightRow
+                    key={listKey}
+                    insight={insight}
+                    actions={actions}
+                    onDrill={onNavigateToTransactions}
+                    onMarkHousehold={
+                      offer && onApplyHouseholdToSimilar
+                        ? () =>
+                            void markHousehold(
+                              key,
+                              actions.merchantLabel ?? insight.merchant ?? '',
+                              offer.transactionIds
+                            )
+                        : undefined
+                    }
+                    marking={markingKeys.has(key)}
                   />
-                  {meta.label}
-                </h3>
-                <div className="flex flex-col gap-[10px]">
-                  {group.items.map((insight, i) => {
-                    const listKey = `${group.type}-${i}`
-                    const actions = actionsByInsight.get(insight)
-                    if (!actions) return null
-                    // In-flight state follows the card's merchant, not its
-                    // position: a Regenerar can reorder the list mid-write.
-                    const key = `${insight.type}:${actions.merchantLabel ?? listKey}`
-                    const offer =
-                      actions.household?.state === 'offer'
-                        ? actions.household
-                        : null
-                    return (
-                      <InsightCard
-                        key={listKey}
-                        insight={insight}
-                        actions={actions}
-                        onDrill={onNavigateToTransactions}
-                        onMarkHousehold={
-                          offer && onApplyHouseholdToSimilar
-                            ? () =>
-                                void markHousehold(
-                                  key,
-                                  actions.merchantLabel ??
-                                    insight.merchant ??
-                                    '',
-                                  offer.transactionIds
-                                )
-                            : undefined
-                        }
-                        marking={markingKeys.has(key)}
-                      />
-                    )
-                  })}
-                </div>
-              </div>
-            )
-          })}
+                )
+              })}
+            </InsightGroup>
+          ))}
         </>
       )}
     </div>

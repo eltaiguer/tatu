@@ -1,5 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ROUTER_FUTURE } from '../router-future'
 import { Toaster } from './ui/sonner'
@@ -366,6 +372,91 @@ describe('Insights', () => {
     expect(reporting.captureError).toHaveBeenCalledWith(failure, 'insights')
     expect(errorSpy).toHaveBeenCalledWith(failure)
   })
+  describe('groups as panels with rows (#318)', () => {
+    const twoGroups: InsightsResult = {
+      insights: [
+        { ...sampleResult.insights[0], title: 'Alta uno', severity: 'high' },
+        {
+          type: 'bleeding_money',
+          title: 'Baja dos',
+          narrative: 'Algo chico.',
+          amount: 5,
+          currency: 'USD',
+          severity: 'low',
+        },
+        {
+          type: 'trend',
+          title: 'Tendencia media',
+          narrative: 'Sube.',
+          currency: 'USD',
+          severity: 'medium',
+        },
+      ],
+    }
+    function seedGroups() {
+      const input = buildInsightInput(transactions, 'USD', 40.5)
+      repo.insights = {
+        inputHash: hashInsightInput(input),
+        model: 'claude-opus-4-8',
+        insights: twoGroups,
+        generatedAt: '2026-06-20T10:00:00.000Z',
+      }
+    }
+
+    it('draws each group as a level-2 panel named by its label, with its count', async () => {
+      seedGroups()
+      renderInsights()
+
+      const first = await screen.findByRole('region', {
+        name: /¿Dónde se fue tu dinero\?/,
+      })
+      expect(
+        within(first).getByRole('heading', {
+          level: 2,
+          name: /¿Dónde se fue tu dinero\?/,
+        })
+      ).toBeInTheDocument()
+      expect(within(first).getByText('2')).toBeInTheDocument()
+      const trend = screen.getByRole('region', { name: /Tendencias/ })
+      expect(within(trend).getByText('1')).toBeInTheDocument()
+      expect(within(trend).getByText('Tendencia media')).toBeInTheDocument()
+    })
+
+    it('keeps title, narrative, amount and drill in each row, severest first', async () => {
+      seedGroups()
+      renderInsights()
+
+      const panel = await screen.findByRole('region', {
+        name: /¿Dónde se fue tu dinero\?/,
+      })
+      const rows = within(panel).getAllByRole('listitem')
+      expect(rows).toHaveLength(2)
+      expect(within(rows[0]).getByText('Alta uno')).toBeInTheDocument()
+      expect(
+        within(rows[0]).getByText(sampleResult.insights[0].narrative)
+      ).toBeInTheDocument()
+      expect(within(rows[0]).getByText('US$ 100,00')).toBeInTheDocument()
+      expect(
+        within(rows[0]).getByRole('button', { name: 'Ver movimientos →' })
+      ).toBeInTheDocument()
+      expect(within(rows[1]).getByText('Baja dos')).toBeInTheDocument()
+    })
+
+    it('says each priority in words, not only in colour', async () => {
+      seedGroups()
+      renderInsights()
+
+      const panel = await screen.findByRole('region', {
+        name: /¿Dónde se fue tu dinero\?/,
+      })
+      const rows = within(panel).getAllByRole('listitem')
+      expect(within(rows[0]).getByText('Prioridad alta')).toBeInTheDocument()
+      expect(within(rows[1]).getByText('Prioridad baja')).toBeInTheDocument()
+      const trend = screen.getByRole('region', { name: /Tendencias/ })
+      expect(within(trend).getByText('Prioridad media')).toBeInTheDocument()
+    })
+  })
+
   describe('actionable cards (#286)', () => {
     const netflixRows = [
       makeTransaction('n1', {
