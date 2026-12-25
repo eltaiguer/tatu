@@ -403,7 +403,7 @@ describe('merchant split across categories (#281)', () => {
 
     await openEdit()
     await pickInDialog(restaurants)
-    scope('Esta y las que importes en el futuro')
+    scope('Este y los que importes en el futuro')
     await saveDialog()
 
     await visible(screen.findByText('Cambios guardados'))

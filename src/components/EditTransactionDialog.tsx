@@ -379,11 +379,11 @@ function EditTransactionForm({
               label:
                 similarCount > 1
                   ? `Todos los similares · se aplica a ${similarCount} movimientos (y a los futuros)`
-                  : 'Todos los similares · solo este por ahora (y las futuras)',
+                  : 'Todos los similares · solo este por ahora (y los futuros)',
             },
             {
               value: 'future_matching_only',
-              label: 'Esta y las que importes en el futuro',
+              label: 'Este y los que importes en el futuro',
               hint:
                 similarCount > 1
                   ? 'La categoría cambia solo en este. El nombre visible se comparte con todos los similares.'

@@ -126,7 +126,7 @@ describe('EditTransactionDialog', () => {
     render(<EditTransactionDialog {...props} />)
 
     fireEvent.click(
-      categoryScope().getByLabelText('Esta y las que importes en el futuro')
+      categoryScope().getByLabelText('Este y los que importes en el futuro')
     )
     save()
 

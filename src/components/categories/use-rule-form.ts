@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Category } from '../../models'
 import { normalizeCategoryId } from '../../services/categories/category-aliases'
 import type {
@@ -50,13 +50,15 @@ export function useRuleForm() {
     }
   }, [open, editingId])
 
-  function reset(focusButton: boolean) {
+  // Stable: refs and state setters only, so an effect may depend on `discard`.
+  const reset = useCallback((focusButton: boolean) => {
     generation.current += 1
     focusNewRuleButton.current = focusButton
     setOpen(false)
     setEditingId(null)
     setDraft(EMPTY_RULE_DRAFT)
-  }
+  }, [])
+  const discard = useCallback(() => reset(false), [reset])
 
   return {
     open,
@@ -86,7 +88,7 @@ export function useRuleForm() {
     },
     close: () => reset(true),
     // Leaving the tab: drop the form without moving focus.
-    discard: () => reset(false),
+    discard,
   }
 }
 

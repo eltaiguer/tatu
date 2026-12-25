@@ -29,7 +29,7 @@ give:
   Insights and the totals strip, plus a third filter value, a dashed house
   and a `sin_definir` export value.
 - **The household scope radio (ADR-0006).** Its three options repeat the
-  category radio's labels. "Esta y las que importes en el futuro" saves the
+  category radio's labels. "Este y los que importes en el futuro" saves the
   rule and pins every past similar row to its current value as that row's
   own choice: correct, but hard to predict. What the owner needed from
   ADR-0006 was to set Hogar for every row of a merchant, and to combine that

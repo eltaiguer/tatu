@@ -629,7 +629,7 @@ describe('App with supabase enabled', () => {
     fireEvent.click(
       within(
         screen.getByRole('group', { name: 'Aplicar nombre y categoría a' })
-      ).getByLabelText('Esta y las que importes en el futuro')
+      ).getByLabelText('Este y los que importes en el futuro')
     )
     fireEvent.change(screen.getByLabelText('Descripción edición'), {
       target: { value: 'Devoto' },
