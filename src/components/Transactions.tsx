@@ -526,7 +526,10 @@ export function Transactions({
         onClearFilters={clearFilters}
         onEdit={(transaction) => {
           const active = document.activeElement
-          editOpener.current = active instanceof HTMLElement ? active : null
+          editOpener.current =
+            active instanceof HTMLElement && active !== document.body
+              ? active
+              : null
           setEditingTransaction(transaction)
         }}
         onDelete={(transaction) => {
@@ -576,7 +579,10 @@ export function Transactions({
         onSplit={
           onSplitTransaction
             ? (transaction) => {
-                splitReturnFocus.current = editOpener.current
+                // No opener to return to (a click that focused nothing): the page's
+                // main region, as the shared dialogs do.
+                splitReturnFocus.current =
+                  editOpener.current ?? document.getElementById('main')
                 setEditingTransaction(null)
                 setSplittingTransaction(transaction)
               }

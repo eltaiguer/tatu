@@ -59,6 +59,11 @@ describe('formatSignedAmount', () => {
     expect(formatSignedAmount('debit', 91.39, 'UYU')).toBe('-$U 91,39')
   })
 
+  it('signs a zero amount by its type too', () => {
+    expect(formatSignedAmount('debit', 0, 'USD')).toBe('-US$ 0,00')
+    expect(formatSignedAmount('credit', 0, 'UYU')).toBe('+$U 0,00')
+  })
+
   it('signs by type, not by the amount', () => {
     expect(formatSignedAmount('debit', -10, 'USD')).toBe('-US$ 10,00')
   })
