@@ -358,7 +358,7 @@ describe('supabase transactions service', () => {
           rawData: {},
         },
       ])
-    ).rejects.toThrow(/ya estaban guardadas/)
+    ).rejects.toThrow(/ya estaban guardados/)
     expect(upsertMock).not.toHaveBeenCalled()
   })
 

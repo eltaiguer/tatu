@@ -74,9 +74,7 @@ describe('CategorizerEval', () => {
       />
     )
 
-    expect(
-      screen.getByText(/2 transacciones categorizadas por vos/)
-    ).toBeTruthy()
+    expect(screen.getByText(/2 movimientos categorizados por vos/)).toBeTruthy()
   })
 
   it('scores the rule categorizer without the user rules and lists mismatches', async () => {

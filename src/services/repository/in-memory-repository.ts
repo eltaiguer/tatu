@@ -313,7 +313,7 @@ export function createInMemoryRepository(
           // Like the primary key: a taken id fails the whole statement.
           if (part.some((tx) => table.has(tx.id))) {
             throw new UserFacingError(
-              'Algunas transacciones ya estaban guardadas (¿otra importación en curso?). Recargá e importá de nuevo.'
+              'Algunos movimientos ya estaban guardados (¿otra importación en curso?). Recargá e importá de nuevo.'
             )
           }
           for (const tx of part) {
@@ -401,7 +401,7 @@ export function createInMemoryRepository(
       const stored = authorized() ? table.get(parent.id) : undefined
       if (!stored || stored.deleted) {
         throw new UserFacingError(
-          'La transacción ya no existe. Recargá para ver el estado actual.'
+          'El movimiento ya no existe. Recargá para ver el estado actual.'
         )
       }
       stored.tx = { ...stored.tx, isSplitParent: false }

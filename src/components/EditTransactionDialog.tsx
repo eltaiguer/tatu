@@ -5,6 +5,7 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -126,7 +127,7 @@ export function EditTransactionDialog({
           />
         ) : (
           <DialogHeader>
-            <DialogTitle>Editar transacción</DialogTitle>
+            <DialogTitle>Editar movimiento</DialogTitle>
             <DialogDescription>
               Actualizá descripción visible, categoría y etiquetas.
             </DialogDescription>
@@ -264,7 +265,7 @@ function EditTransactionForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Editar transacción</DialogTitle>
+        <DialogTitle>Editar movimiento</DialogTitle>
         <DialogDescription>
           {`${formatDate(transaction.date)} · ${
             transaction.type === 'credit' ? '+' : '-'
@@ -275,7 +276,7 @@ function EditTransactionForm({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="space-y-3">
+      <DialogBody className="space-y-3">
         <div>
           <label className="text-sm font-medium">Descripción visible</label>
           <Input
@@ -479,7 +480,7 @@ function EditTransactionForm({
             {error}
           </p>
         )}
-      </div>
+      </DialogBody>
 
       <DialogFooter>
         <Button

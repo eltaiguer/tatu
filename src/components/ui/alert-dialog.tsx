@@ -5,6 +5,12 @@ import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
 
 import { cn } from './utils'
 import { useReturnFocus } from './use-return-focus'
+import {
+  DIALOG_BODY_CLASS,
+  DIALOG_HEADER_CLASS,
+  DialogFooterBar,
+  type DialogFooterProps,
+} from './dialog-chrome'
 import { buttonVariants } from './button'
 
 function AlertDialog({
@@ -59,7 +65,7 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         className={cn(
-          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg',
+          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-0 rounded-lg border p-0 shadow-lg duration-200 sm:max-w-lg',
           className
         )}
         {...props}
@@ -76,26 +82,24 @@ function AlertDialogHeader({
   return (
     <div
       data-slot="alert-dialog-header"
-      className={cn('flex flex-col gap-2 text-center sm:text-left', className)}
+      className={cn(DIALOG_HEADER_CLASS, className)}
       {...props}
     />
   )
 }
 
-function AlertDialogFooter({
-  className,
-  ...props
-}: React.ComponentProps<'div'>) {
+function AlertDialogBody({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
-      data-slot="alert-dialog-footer"
-      className={cn(
-        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
-        className
-      )}
+      data-slot="alert-dialog-body"
+      className={cn(DIALOG_BODY_CLASS, className)}
       {...props}
     />
   )
+}
+
+function AlertDialogFooter(props: DialogFooterProps) {
+  return <DialogFooterBar slotName="alert-dialog-footer" {...props} />
 }
 
 function AlertDialogTitle({
@@ -154,6 +158,7 @@ export {
   AlertDialogOverlay,
   AlertDialogTrigger,
   AlertDialogContent,
+  AlertDialogBody,
   AlertDialogHeader,
   AlertDialogFooter,
   AlertDialogTitle,

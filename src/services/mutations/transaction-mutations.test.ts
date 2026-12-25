@@ -422,7 +422,7 @@ describe('transaction-mutations — import persistence (#61)', () => {
 
     expect(error).toBeInstanceOf(UserFacingError)
     expect((error as Error).message).toBe(
-      'Se guardaron 500 de 1200 transacciones nuevas. Importá el archivo de nuevo para completar el resto.'
+      'Se guardaron 500 de 1200 movimientos nuevos. Importá el archivo de nuevo para completar el resto.'
     )
     expect(repo.rows()).toHaveLength(500)
     expect(storedIds()).toEqual(rows.slice(0, 500).map((t) => t.id))
@@ -1269,7 +1269,7 @@ describe('transaction-mutations — apply scope', () => {
 
       expect(error).toBeInstanceOf(PartialWriteError)
       expect(error.message).toBe(
-        'Se guardó la regla, pero se actualizaron 150 de 250 transacciones'
+        'Se guardó la regla, pero se actualizaron 150 de 250 movimientos'
       )
       expect(stored('tx-000')?.category).toBe('restaurants')
       expect(stored('tx-150')?.category).toBe('groceries')
@@ -2105,7 +2105,7 @@ describe('transaction-mutations — household rule for similar rows (#251)', () 
 
     expect(error).toBeInstanceOf(PartialWriteError)
     expect((error as PartialWriteError).message).toMatch(
-      /Se guardó la regla, pero se actualizaron \d de \d transacciones/
+      /Se guardó la regla, pero se actualizaron \d de \d movimientos/
     )
     expect(repo.householdRules.get(KEY)?.isHousehold).toBe(true)
     await (error as PartialWriteError).retry!()

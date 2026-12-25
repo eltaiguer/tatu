@@ -761,7 +761,7 @@ describe('ImportCSV', () => {
     ).toBeInTheDocument()
     await waitFor(() =>
       expect(toastMock.warning).toHaveBeenCalledWith(
-        'Categorización con IA no disponible: la respuesta del modelo quedó truncada (límite de tokens alcanzado); probá importar menos transacciones a la vez. Se usaron las reglas de categorización.'
+        'Categorización con IA no disponible: la respuesta del modelo quedó truncada (límite de tokens alcanzado); probá importar menos movimientos a la vez. Se usaron las reglas de categorización.'
       )
     )
   })

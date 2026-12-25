@@ -6,6 +6,12 @@ import { XIcon } from 'lucide-react'
 
 import { cn } from './utils'
 import { useReturnFocus } from './use-return-focus'
+import {
+  DIALOG_BODY_CLASS,
+  DIALOG_HEADER_CLASS,
+  DialogFooterBar,
+  type DialogFooterProps,
+} from './dialog-chrome'
 
 function Dialog({
   ...props
@@ -47,13 +53,34 @@ const DialogOverlay = React.forwardRef<
 ))
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
+/**
+ * `default` is a form-sized dialog, `medium` a form with a little more
+ * width (Dividir), `wide` suits a list or a table.
+ */
+type DialogSize = 'default' | 'medium' | 'wide'
+
+const DIALOG_SIZE_CLASS: Record<DialogSize, string> = {
+  default: 'sm:max-w-lg',
+  medium: 'sm:max-w-[560px]',
+  wide: 'sm:max-w-[720px]',
+}
+
+/**
+ * The shared dialog chrome: a column of DialogHeader (hairline below), a
+ * DialogBody that scrolls, and a DialogFooter bar (hairline above). The
+ * content itself never scrolls, so the footer stays reachable; below sm it is
+ * full-screen.
+ */
 function DialogContent({
   className,
   children,
+  size = 'default',
   onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  size?: DialogSize
+}) {
   const returnFocus = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus)
   return (
     <DialogPortal data-slot="dialog-portal">
@@ -61,7 +88,8 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg max-sm:top-0 max-sm:left-0 max-sm:right-0 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:w-full max-sm:max-w-full max-sm:max-h-[100dvh] max-sm:overflow-y-auto max-sm:rounded-t-lg max-sm:rounded-b-none',
+          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 flex max-h-[min(720px,calc(100dvh-2rem))] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-0 rounded-lg border p-0 shadow-lg duration-200 max-sm:top-0 max-sm:left-0 max-sm:right-0 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:w-full max-sm:max-w-full max-sm:max-h-[100dvh] max-sm:rounded-t-lg max-sm:rounded-b-none',
+          DIALOG_SIZE_CLASS[size],
           className
         )}
         {...props}
@@ -81,23 +109,25 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn('flex flex-col gap-2 text-center sm:text-left', className)}
+      // pr-12 keeps a long title clear of the close button.
+      className={cn(DIALOG_HEADER_CLASS, 'pr-12', className)}
       {...props}
     />
   )
 }
 
-function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
+function DialogBody({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
-      data-slot="dialog-footer"
-      className={cn(
-        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
-        className
-      )}
+      data-slot="dialog-body"
+      className={cn(DIALOG_BODY_CLASS, className)}
       {...props}
     />
   )
+}
+
+function DialogFooter(props: DialogFooterProps) {
+  return <DialogFooterBar slotName="dialog-footer" {...props} />
 }
 
 function DialogTitle({
@@ -128,6 +158,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

@@ -277,7 +277,7 @@ export function TransactionRow({
               aria-label={`Dividir ${displayDescription}`}
               disabled={pendingTransactionIds.has(transaction.id)}
               onClick={() => onSplit(transaction)}
-              title="Dividir transacción"
+              title="Dividir movimiento"
             >
               <Scissors size={14} />
             </Button>

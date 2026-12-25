@@ -1085,7 +1085,7 @@ describe('Dashboard — the page', () => {
       }),
     ])
     expect(
-      screen.getByText('Todas tus transacciones están ignoradas')
+      screen.getByText('Todos tus movimientos están ignorados')
     ).toBeInTheDocument()
     expect(screen.queryByText('Mayores comercios')).toBeNull()
     expect(screen.queryByText('Empezá importando tu extracto')).toBeNull()

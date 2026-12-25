@@ -121,7 +121,7 @@ export function requireRepository<R>(repository: R | null | undefined): R {
 
 /** A split refused because the parent was split or deleted elsewhere. */
 export const SPLIT_CONFLICT_MESSAGE =
-  'Esta transacción ya no se puede dividir (¿se dividió o eliminó en otro dispositivo?). Recargá para ver el estado actual.'
+  'Este movimiento ya no se puede dividir (¿se dividió o eliminó en otro dispositivo?). Recargá para ver el estado actual.'
 
 /**
  * A split saved its parts but could not mark the parent, and undoing the parts

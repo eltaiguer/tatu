@@ -6,6 +6,7 @@ import { Input } from './ui/input'
 import { cn } from './ui/utils'
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -110,9 +111,9 @@ export function SplitTransactionDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
-      <DialogContent className="max-w-[560px]!">
+      <DialogContent size="medium">
         <DialogHeader>
-          <DialogTitle>Dividir transacción</DialogTitle>
+          <DialogTitle>Dividir movimiento</DialogTitle>
           {/* The subtitle names the transaction being split, so it is the
               dialog's accessible description. asChild keeps the element and
               its classes exactly as they were (no default description
@@ -127,155 +128,157 @@ export function SplitTransactionDialog({
           </DialogDescriptionPrimitive>
         </DialogHeader>
 
-        <div className="mx-0 my-[8px] flex flex-col gap-[8px]">
-          {parts.map((part, idx) => (
-            <div
-              key={idx}
-              className="grid grid-cols-[1fr_110px_32px] items-start gap-[6px]"
-            >
-              <div className="flex flex-col gap-[4px]">
-                <Input
-                  aria-label={`Descripción parte ${idx + 1}`}
-                  placeholder="Descripción"
-                  value={part.description}
-                  onChange={(e) =>
-                    updatePart(idx, { description: e.target.value })
-                  }
-                  disabled={pending}
-                  className="text-[13px]!"
-                />
-                {/* A Radix Popover, so Escape and outside clicks close only
+        <DialogBody className="flex flex-col gap-[16px]">
+          <div className="flex flex-col gap-[8px]">
+            {parts.map((part, idx) => (
+              <div
+                key={idx}
+                className="grid grid-cols-[1fr_110px_32px] items-start gap-[6px]"
+              >
+                <div className="flex flex-col gap-[4px]">
+                  <Input
+                    aria-label={`Descripción parte ${idx + 1}`}
+                    placeholder="Descripción"
+                    value={part.description}
+                    onChange={(e) =>
+                      updatePart(idx, { description: e.target.value })
+                    }
+                    disabled={pending}
+                    className="text-[13px]!"
+                  />
+                  {/* A Radix Popover, so Escape and outside clicks close only
                     the picker, never the dialog with the typed parts. */}
-                <Popover
-                  open={categoryPickerIdx === idx}
-                  onOpenChange={(isOpen) =>
-                    setCategoryPickerIdx(isOpen ? idx : null)
-                  }
-                >
-                  <PopoverTrigger asChild>
-                    <button
-                      type="button"
-                      disabled={pending}
-                      className={cn(
-                        'flex w-full cursor-pointer items-center gap-[6px] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-[8px] py-[4px] text-left text-[12px]',
-                        part.category
-                          ? 'text-[var(--text)]'
-                          : 'text-[var(--text-muted)]'
-                      )}
-                    >
-                      {part.category ? (
-                        <CategoryBadge categoryId={part.category} />
-                      ) : (
-                        'Categoría (opcional)'
-                      )}
-                    </button>
-                  </PopoverTrigger>
-
-                  <PopoverContent
-                    align="start"
-                    sideOffset={2}
-                    className="w-auto max-h-[200px] min-w-[200px] overflow-y-auto rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-0 text-[var(--text)] shadow-[0_4px_12px_rgba(0,0,0,0.15)]"
-                    onKeyDown={handleOptionListKeyDown}
-                    onWheel={(event) => event.stopPropagation()}
-                    onTouchMove={(event) => event.stopPropagation()}
+                  <Popover
+                    open={categoryPickerIdx === idx}
+                    onOpenChange={(isOpen) =>
+                      setCategoryPickerIdx(isOpen ? idx : null)
+                    }
                   >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        updatePart(idx, { category: undefined })
-                        setCategoryPickerIdx(null)
-                      }}
-                      className="block w-full cursor-pointer border-none bg-transparent px-[10px] py-[6px] text-left text-[12px] text-[var(--text-muted)]"
-                    >
-                      Sin categoría
-                    </button>
-                    {categoryOptions.map((cat) => (
+                    <PopoverTrigger asChild>
                       <button
-                        key={cat.id}
                         type="button"
-                        onClick={() => {
-                          updatePart(idx, { category: cat.id })
-                          setCategoryPickerIdx(null)
-                        }}
+                        disabled={pending}
                         className={cn(
-                          'flex w-full cursor-pointer items-center gap-[6px] border-none px-[10px] py-[5px] text-left text-[12px] text-[var(--text)]',
-                          part.category &&
-                            normalizeCategoryId(part.category) ===
-                              normalizeCategoryId(cat.id)
-                            ? 'bg-[var(--surface-hover)]'
-                            : 'bg-transparent'
+                          'flex w-full cursor-pointer items-center gap-[6px] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-[8px] py-[4px] text-left text-[12px]',
+                          part.category
+                            ? 'text-[var(--text)]'
+                            : 'text-[var(--text-muted)]'
                         )}
                       >
-                        <CategoryBadge categoryId={cat.id} />
+                        {part.category ? (
+                          <CategoryBadge categoryId={part.category} />
+                        ) : (
+                          'Categoría (opcional)'
+                        )}
                       </button>
-                    ))}
-                  </PopoverContent>
-                </Popover>
+                    </PopoverTrigger>
+
+                    <PopoverContent
+                      align="start"
+                      sideOffset={2}
+                      className="w-auto max-h-[200px] min-w-[200px] overflow-y-auto rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-0 text-[var(--text)] shadow-[0_4px_12px_rgba(0,0,0,0.15)]"
+                      onKeyDown={handleOptionListKeyDown}
+                      onWheel={(event) => event.stopPropagation()}
+                      onTouchMove={(event) => event.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updatePart(idx, { category: undefined })
+                          setCategoryPickerIdx(null)
+                        }}
+                        className="block w-full cursor-pointer border-none bg-transparent px-[10px] py-[6px] text-left text-[12px] text-[var(--text-muted)]"
+                      >
+                        Sin categoría
+                      </button>
+                      {categoryOptions.map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => {
+                            updatePart(idx, { category: cat.id })
+                            setCategoryPickerIdx(null)
+                          }}
+                          className={cn(
+                            'flex w-full cursor-pointer items-center gap-[6px] border-none px-[10px] py-[5px] text-left text-[12px] text-[var(--text)]',
+                            part.category &&
+                              normalizeCategoryId(part.category) ===
+                                normalizeCategoryId(cat.id)
+                              ? 'bg-[var(--surface-hover)]'
+                              : 'bg-transparent'
+                          )}
+                        >
+                          <CategoryBadge categoryId={cat.id} />
+                        </button>
+                      ))}
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                <Input
+                  type="number"
+                  aria-label={`Monto parte ${idx + 1}`}
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={part.amount}
+                  onChange={(e) => updatePart(idx, { amount: e.target.value })}
+                  disabled={pending}
+                  className="text-right font-mono text-[13px]!"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => removePart(idx)}
+                  disabled={parts.length <= 2 || pending}
+                  className={cn(
+                    'mt-[2px] flex h-[32px] w-[32px] items-center justify-center rounded-[var(--radius)] border border-[var(--border)] bg-transparent text-[var(--text-muted)]',
+                    parts.length <= 2
+                      ? 'cursor-not-allowed opacity-30'
+                      : 'cursor-pointer opacity-100'
+                  )}
+                  title="Eliminar parte"
+                >
+                  <Trash2 size={14} />
+                </button>
               </div>
+            ))}
 
-              <Input
-                type="number"
-                aria-label={`Monto parte ${idx + 1}`}
-                min="0"
-                step="0.01"
-                placeholder="0.00"
-                value={part.amount}
-                onChange={(e) => updatePart(idx, { amount: e.target.value })}
-                disabled={pending}
-                className="text-right font-mono text-[13px]!"
-              />
+            <button
+              type="button"
+              onClick={addPart}
+              disabled={pending}
+              className="flex w-fit cursor-pointer items-center gap-[6px] rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-transparent px-[10px] py-[6px] text-[12px] text-[var(--text-muted)]"
+            >
+              <Plus size={14} />
+              Agregar parte
+            </button>
+          </div>
 
-              <button
-                type="button"
-                onClick={() => removePart(idx)}
-                disabled={parts.length <= 2 || pending}
-                className={cn(
-                  'mt-[2px] flex h-[32px] w-[32px] items-center justify-center rounded-[var(--radius)] border border-[var(--border)] bg-transparent text-[var(--text-muted)]',
-                  parts.length <= 2
-                    ? 'cursor-not-allowed opacity-30'
-                    : 'cursor-pointer opacity-100'
-                )}
-                title="Eliminar parte"
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ))}
-
-          <button
-            type="button"
-            onClick={addPart}
-            disabled={pending}
-            className="flex w-fit cursor-pointer items-center gap-[6px] rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-transparent px-[10px] py-[6px] text-[12px] text-[var(--text-muted)]"
-          >
-            <Plus size={14} />
-            Agregar parte
-          </button>
-        </div>
-
-        <div
-          className={cn(
-            'flex items-center justify-between rounded-[var(--radius)] border bg-[var(--surface)] px-[12px] py-[10px] text-[13px]',
-            isBalanced || !hasAnyAmount
-              ? 'border-[var(--border)]'
-              : 'border-[var(--neg)]'
-          )}
-        >
-          <span className="text-[var(--text-muted)]">Restante</span>
-          <span
+          <div
             className={cn(
-              'font-mono font-semibold',
-              isBalanced
-                ? 'text-[var(--text-muted)]'
-                : remainingCents < 0
-                  ? 'text-[var(--neg)]'
-                  : 'text-[var(--text)]'
+              'flex items-center justify-between rounded-[var(--radius)] border bg-[var(--surface)] px-[12px] py-[10px] text-[13px]',
+              isBalanced || !hasAnyAmount
+                ? 'border-[var(--border)]'
+                : 'border-[var(--neg)]'
             )}
           >
-            {remainingCents < 0 ? '−' : ''}
-            {formatCurrency(Math.abs(remainingAmount), currency)}
-          </span>
-        </div>
+            <span className="text-[var(--text-muted)]">Restante</span>
+            <span
+              className={cn(
+                'font-mono font-semibold',
+                isBalanced
+                  ? 'text-[var(--text-muted)]'
+                  : remainingCents < 0
+                    ? 'text-[var(--neg)]'
+                    : 'text-[var(--text)]'
+              )}
+            >
+              {remainingCents < 0 ? '−' : ''}
+              {formatCurrency(Math.abs(remainingAmount), currency)}
+            </span>
+          </div>
+        </DialogBody>
 
         <DialogFooter>
           <Button variant="outline" onClick={onCancel} disabled={pending}>

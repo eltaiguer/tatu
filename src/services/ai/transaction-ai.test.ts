@@ -693,7 +693,7 @@ describe('enrichTransactionsWithAi — failures every batch would repeat', () =>
     const { partialFailure } = await enrich(makeInputs(450))
 
     expect(partialFailure).toBe(
-      '1 de 3 lotes fallaron (la respuesta del modelo quedó truncada (límite de tokens alcanzado); probá importar menos transacciones a la vez)'
+      '1 de 3 lotes fallaron (la respuesta del modelo quedó truncada (límite de tokens alcanzado); probá importar menos movimientos a la vez)'
     )
   })
 

@@ -81,8 +81,8 @@ describe('userErrorMessage', () => {
 
   it('passes user-facing messages through', () => {
     expect(
-      userErrorMessage(new UserFacingError('La transacción ya no existe'), 'x')
-    ).toBe('La transacción ya no existe')
+      userErrorMessage(new UserFacingError('El movimiento ya no existe'), 'x')
+    ).toBe('El movimiento ya no existe')
   })
 
   it('never shows raw backend text', () => {
@@ -204,7 +204,7 @@ describe('aiErrorMessage — offline', () => {
 describe('importAiErrorMessage', () => {
   it('adds what to do about a cut-off answer, and only to that', () => {
     expect(importAiErrorMessage(new AiError('truncated'))).toBe(
-      'la respuesta del modelo quedó truncada (límite de tokens alcanzado); probá importar menos transacciones a la vez'
+      'la respuesta del modelo quedó truncada (límite de tokens alcanzado); probá importar menos movimientos a la vez'
     )
     expect(importAiErrorMessage(new AiError('auth'))).toBe(
       'la clave API de Anthropic no es válida'

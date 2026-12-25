@@ -155,7 +155,7 @@ describe('SplitTransactionDialog', () => {
   it('renders title when open with a transaction', async () => {
     renderDialog({})
     await waitFor(() => {
-      expect(screen.getByText('Dividir transacción')).toBeInTheDocument()
+      expect(screen.getByText('Dividir movimiento')).toBeInTheDocument()
     })
   })
 

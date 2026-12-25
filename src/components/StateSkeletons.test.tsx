@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { ViewSkeleton } from './StateSkeletons'
 import type { View } from './AppSidebar'
 
@@ -141,8 +141,15 @@ describe('ViewSkeleton insights body', () => {
     expect(screen.getAllByTestId('insights-row-skeleton')).toHaveLength(6)
   })
 
-  it('keeps Configuración on the plain sections shape', () => {
+  it('draws Configuración as its five panels, with 1, 2, 3, 2 and 5 rows', () => {
     render(<ViewSkeleton view="settings" />)
+    const panels = screen.getAllByTestId('settings-panel-skeleton')
+    expect(panels).toHaveLength(5)
+    expect(
+      panels.map(
+        (panel) => within(panel).getAllByTestId('settings-row-skeleton').length
+      )
+    ).toEqual([1, 2, 3, 2, 5])
     expect(screen.queryByTestId('stat-strip-skeleton')).toBeNull()
   })
 })

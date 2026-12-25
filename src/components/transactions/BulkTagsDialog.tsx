@@ -4,6 +4,7 @@ import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -92,7 +93,7 @@ function BulkTagsForm({
 
   return (
     <>
-      <div>
+      <DialogBody>
         <label id={tagLabelId} className="text-sm font-medium">
           Etiquetas
         </label>
@@ -181,7 +182,7 @@ function BulkTagsForm({
             ))}
           </div>
         )}
-      </div>
+      </DialogBody>
 
       <DialogFooter>
         <Button

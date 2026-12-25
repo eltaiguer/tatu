@@ -64,7 +64,7 @@ export function AiPatternAnalysis({
         </Button>
         {runState === 'running' && (
           <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-            Analizando {transactions.length} transacciones con Claude…
+            Analizando {transactions.length} movimientos con Claude…
           </span>
         )}
       </div>

@@ -94,7 +94,7 @@ function PanelBody({
           value={type}
           onChange={(next) => onChange(typePatch(filters, next))}
           size="sm"
-          aria-label="Tipo de transacción"
+          aria-label="Tipo de movimiento"
         />
       </div>
 

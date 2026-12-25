@@ -13,8 +13,8 @@ import { CoverageAnalysis } from './dev/CoverageAnalysis'
 import { AiCategorizationPreview } from './dev/AiCategorizationPreview'
 import { AiPatternAnalysis } from './dev/AiPatternAnalysis'
 import { CategorizerEval } from './dev/CategorizerEval'
-import { Card } from './ui/card'
 import { Panel } from './ui/panel'
+import { SettingRow } from './ui/setting-row'
 import { ImportButton } from './ImportButton'
 import { IconTile } from './ui/icon-tile'
 import { SegmentedToggle } from './ui/segmented-toggle'
@@ -61,34 +61,8 @@ type DeleteProps =
 
 type SettingsProps = BaseSettingsProps & DeleteProps
 
-function SettingRow({
-  label,
-  description,
-  control,
-}: {
-  label: string
-  description?: React.ReactNode
-  control: React.ReactNode
-}) {
-  return (
-    <div className="flex items-center justify-between gap-[24px] border-b border-[var(--border)] px-[24px] py-[16px] last:border-b-0">
-      <div>
-        <div className="text-body font-semibold text-[var(--text)]">
-          {label}
-        </div>
-        {description && (
-          <div className="mt-[2px] text-label text-[var(--text-muted)]">
-            {description}
-          </div>
-        )}
-      </div>
-      {control}
-    </div>
-  )
-}
-
-// One developer panel inside "Herramientas de desarrollo": a card with its
-// own h3 title, a level below the page's sections.
+// One developer panel inside "Herramientas de desarrollo": a Panel one heading
+// level below the page's sections.
 function DevPanel({
   title,
   children,
@@ -97,12 +71,9 @@ function DevPanel({
   children: React.ReactNode
 }) {
   return (
-    <Card className="mb-4 gap-0 overflow-hidden">
-      <h3 className="border-b border-border px-6 py-4 text-[15px] font-semibold">
-        {title}
-      </h3>
-      <div>{children}</div>
-    </Card>
+    <Panel title={title} headingLevel={3} className="mb-4">
+      {children}
+    </Panel>
   )
 }
 
@@ -151,7 +122,7 @@ export function Settings({
     }
     toast.success(
       format === 'csv'
-        ? `CSV exportado: ${written} transacciones`
+        ? `CSV exportado: ${written} movimientos`
         : 'Reporte PDF generado'
     )
   }
@@ -161,7 +132,7 @@ export function Settings({
     const confirmed = await confirmReset({
       title: '¿Eliminar todos los datos?',
       description:
-        'Esto eliminará todas tus transacciones, categorías y reglas guardadas. Esta acción no se puede deshacer.',
+        'Esto eliminará todos tus movimientos, categorías y reglas guardadas. Esta acción no se puede deshacer.',
       confirmLabel: 'Eliminar todo',
     })
     if (!confirmed) return
@@ -246,7 +217,7 @@ export function Settings({
       <Panel title="Inteligencia Artificial">
         <SettingRow
           label="Categorización con IA"
-          description="Usa Claude para categorizar y limpiar los nombres de transacciones al importar"
+          description="Usa Claude para categorizar y limpiar los nombres de movimientos al importar"
           control={
             <button
               type="button"
@@ -415,7 +386,7 @@ export function Settings({
         )}
         <SettingRow
           label="Exportar todo como CSV"
-          description={`${transactions.length} transacciones`}
+          description={`${transactions.length} movimientos`}
           control={
             <Button
               variant="outline"
@@ -450,24 +421,21 @@ export function Settings({
             onRestoreTransactions={onRestoreTransactions}
           />
         )}
-        <div className="flex items-center justify-between gap-[24px] px-[24px] py-[16px]">
-          <div>
-            <div className="text-body font-semibold text-[var(--neg)]">
-              Eliminar todos los datos
-            </div>
-            <div className="mt-[2px] text-label text-[var(--text-muted)]">
-              Borra todas las transacciones, categorías y reglas guardadas
-            </div>
-          </div>
-          <Button
-            variant="destructive"
-            onClick={() => void handleResetAllData()}
-            disabled={!onResetAllData}
-            className="text-small leading-[1.428571]"
-          >
-            Resetear
-          </Button>
-        </div>
+        <SettingRow
+          label="Eliminar todos los datos"
+          tone="danger"
+          description="Borra todos los movimientos, categorías y reglas guardadas"
+          control={
+            <Button
+              variant="destructive"
+              onClick={() => void handleResetAllData()}
+              disabled={!onResetAllData}
+              className="text-small leading-[1.428571]"
+            >
+              Resetear
+            </Button>
+          }
+        />
       </Panel>
 
       {/* Developer tooling: dev builds only, out of the way until opened. */}
