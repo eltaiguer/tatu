@@ -657,6 +657,34 @@ describe('Insights', () => {
     })
   })
 
+  describe('notice and empty states in the panel look (#318)', () => {
+    it('says a stale result in the same notice Resumen uses, not a card', async () => {
+      cacheInsights({ stale: true })
+      renderInsights()
+
+      const text = await screen.findByText(/desactualizados/)
+      const notice = text.closest('div')!
+      expect(notice).toHaveClass('bg-[var(--surface-2)]')
+      expect(notice).not.toHaveClass('border-[var(--accent)]')
+    })
+
+    it.each([
+      [
+        'no key',
+        { aiEnabled: false, claudeApiKey: '' },
+        'Activá la IA para ver insights',
+      ],
+      ['no result yet', {}, 'Generá tus primeros insights'],
+      ['no movements', { transactions: [] }, 'Importá tus movimientos primero'],
+    ])('draws the %s state with the panel chrome', async (_n, props, title) => {
+      renderInsights(props)
+
+      const heading = await screen.findByText(title)
+      expect(heading.closest('.overflow-hidden')).not.toBeNull()
+      expect(heading.closest('[class*="shadow-"]')).not.toBeNull()
+    })
+  })
+
   describe('actionable cards (#286)', () => {
     const netflixRows = [
       makeTransaction('n1', {

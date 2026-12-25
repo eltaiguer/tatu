@@ -3,6 +3,8 @@ import { PageHeader } from './ui/page-header'
 import { Sparkles, RefreshCw, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from './ui/card'
+import { PANEL_CHROME_CLASS } from './ui/panel'
+import { Notice } from './dashboard/PeriodNotices'
 import { Button } from './ui/button'
 import { InsightRow } from './insights/InsightRow'
 import { InsightGroup } from './insights/InsightGroup'
@@ -359,7 +361,9 @@ export function Insights({
       )}
 
       {!hasTransactions && (
-        <Card className="p-8 text-center space-y-4 items-center">
+        <Card
+          className={`${PANEL_CHROME_CLASS} p-8 text-center space-y-4 items-center`}
+        >
           <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
             <Upload className="text-primary" size={28} />
           </div>
@@ -380,7 +384,9 @@ export function Insights({
       )}
 
       {hasRows && !isConfigured && (
-        <Card className="p-8 text-center space-y-4 items-center">
+        <Card
+          className={`${PANEL_CHROME_CLASS} p-8 text-center space-y-4 items-center`}
+        >
           <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
             <Sparkles className="text-primary" size={28} />
           </div>
@@ -396,7 +402,9 @@ export function Insights({
       )}
 
       {hasRows && isConfigured && lookedUp && !cached && (
-        <Card className="p-8 text-center space-y-4 items-center">
+        <Card
+          className={`${PANEL_CHROME_CLASS} p-8 text-center space-y-4 items-center`}
+        >
           <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
             <Sparkles className="text-primary" size={28} />
           </div>
@@ -426,14 +434,12 @@ export function Insights({
       {hasRows && isConfigured && cached && (
         <>
           {cached.isStale && (
-            <Card className="p-4 border-[var(--accent)] bg-[var(--accent-soft)]">
-              <p className="m-0 text-[13px]">
-                {householdMode
-                  ? 'Desde la última vez que generaste los insights del hogar cambiaron tus gastos del hogar o se completó un mes.'
-                  : 'Desde la última vez que generaste insights cambiaron tus transacciones o se completó un mes.'}{' '}
-                Los insights pueden estar desactualizados.
-              </p>
-            </Card>
+            <Notice>
+              {householdMode
+                ? 'Desde la última vez que generaste los insights del hogar cambiaron tus gastos del hogar o se completó un mes.'
+                : 'Desde la última vez que generaste insights cambiaron tus transacciones o se completó un mes.'}{' '}
+              Los insights pueden estar desactualizados.
+            </Notice>
           )}
 
           {groups.length === 0 && (

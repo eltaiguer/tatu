@@ -22,7 +22,7 @@ function monthName(key: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
-function Notice({
+export function Notice({
   children,
   onImport,
 }: {
