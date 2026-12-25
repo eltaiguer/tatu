@@ -111,6 +111,23 @@ describe('EditTransactionDialog', () => {
     })
   })
 
+  it('leaves no empty element for a hidden Hogar field in the right column', () => {
+    const { unmount } = render(<EditTransactionDialog {...baseProps()} />)
+    const column = (el: HTMLElement) => el.parentElement?.parentElement
+    const scope = () =>
+      screen.getByRole('group', { name: 'Aplicar nombre y categoría a' })
+    expect(column(scope())?.children).toHaveLength(2)
+    unmount()
+
+    render(
+      <EditTransactionDialog
+        {...baseProps({ canSetHousehold: false, canSetHouseholdRule: false })}
+      />
+    )
+    expect(screen.queryByRole('group', { name: /^Hogar/ })).toBeNull()
+    expect(column(scope())?.children).toHaveLength(1)
+  })
+
   describe('Dividir…', () => {
     it('is not offered without an onSplit', () => {
       render(<EditTransactionDialog {...baseProps()} />)

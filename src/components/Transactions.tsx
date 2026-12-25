@@ -579,8 +579,8 @@ export function Transactions({
         onSplit={
           onSplitTransaction
             ? (transaction) => {
-                // No opener to return to (a click that focused nothing): the page's
-                // main region, as the shared dialogs do.
+                // No opener to return to (a click that focused nothing): the
+                // page's main region, as the shared dialogs do.
                 splitReturnFocus.current =
                   editOpener.current ?? document.getElementById('main')
                 setEditingTransaction(null)

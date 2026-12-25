@@ -31,7 +31,10 @@ import {
   filterTagSuggestions,
 } from '../services/suggestions/suggestions'
 import { getAccountLabel } from './TransactionTable'
-import { HouseholdField } from './transactions/HouseholdField'
+import {
+  HouseholdField,
+  householdFieldRenders,
+} from './transactions/HouseholdField'
 import {
   useHouseholdDraft,
   type HouseholdWrite,
@@ -414,9 +417,11 @@ function EditTransactionForm({
               />
             </div>
 
-            <div>
-              <HouseholdField draft={household} />
-            </div>
+            {householdFieldRenders(household) && (
+              <div>
+                <HouseholdField draft={household} />
+              </div>
+            )}
           </div>
           <div className="md:col-start-1 md:row-start-3">
             <label className="text-sm font-medium">
