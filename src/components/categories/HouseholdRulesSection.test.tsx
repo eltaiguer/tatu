@@ -65,6 +65,9 @@ function seed(records: HouseholdRuleRecord[]) {
   loadHouseholdRules(records)
 }
 
+// The rules' rows, without the table's header row.
+const bodyRows = () => screen.getAllByRole('row').slice(1)
+
 function renderSection(transactions: Transaction[] = []) {
   return render(
     <>
@@ -99,7 +102,40 @@ describe('HouseholdRulesSection', () => {
     const region = screen.getByRole('region', { name: 'Reglas del hogar' })
     expect(within(region).getByText('COMPRA DEVOTO 4521')).toBeInTheDocument()
     expect(within(region).getByText('Hogar: Sí')).toBeInTheDocument()
-    expect(within(region).getByText('2 transacciones')).toBeInTheDocument()
+    expect(within(region).getByText('2 movimientos')).toBeInTheDocument()
+  })
+
+  it('is a table: Comercio, Cuenta como, Alcanza, Desde, with the rule date', () => {
+    seed([rule(DEVOTO_KEY, '2026-03-01T10:00:00.000Z')])
+    renderSection([makeTx()])
+
+    const region = screen.getByRole('region', { name: 'Reglas del hogar' })
+    expect(
+      within(region)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent)
+    ).toEqual(['Comercio', 'Cuenta como', 'Alcanza', 'Desde', 'Acciones'])
+    expect(
+      within(region).getByRole('rowheader', { name: 'COMPRA DEVOTO 4521' })
+    ).toBeInTheDocument()
+    const cells = within(
+      within(region).getByRole('row', { name: /COMPRA DEVOTO 4521/ })
+    ).getAllByRole('cell')
+    expect(cells[0]).toHaveTextContent('Hogar: Sí')
+    expect(cells[1]).toHaveTextContent('1 movimiento')
+    // The day the rule was saved, on the user's local day.
+    expect(cells[2]).toHaveTextContent('01/03/2026')
+  })
+
+  it('has no table, only the empty line, without rules', () => {
+    seed([])
+    renderSection()
+
+    const region = screen.getByRole('region', { name: 'Reglas del hogar' })
+    expect(within(region).queryByRole('table')).toBeNull()
+    expect(
+      within(region).getByText(/Todavía no hay reglas del hogar/)
+    ).toBeInTheDocument()
   })
 
   it('shows a bank rule by its clean group label, the statement text as its title (#274)', () => {
@@ -142,11 +178,11 @@ describe('HouseholdRulesSection', () => {
     expect(screen.getByText(card('CARRASCO'))).toBeTruthy()
   })
 
-  it('says "Hogar: No" for a rule that says no, and "1 transacción" in the singular', () => {
+  it('says "Hogar: No" for a rule that says no, and "1 movimiento" in the singular', () => {
     seed([rule(DEVOTO_KEY, '2026-03-01T10:00:00.000Z', { isHousehold: false })])
     renderSection([makeTx({ id: 'a' })])
     expect(screen.getByText('Hogar: No')).toBeInTheDocument()
-    expect(screen.getByText('1 transacción')).toBeInTheDocument()
+    expect(screen.getByText('1 movimiento')).toBeInTheDocument()
   })
 
   it('lists rules newest first', () => {
@@ -159,9 +195,7 @@ describe('HouseholdRulesSection', () => {
       }),
     ])
     renderSection()
-    const names = screen
-      .getAllByRole('listitem')
-      .map((li) => li.textContent ?? '')
+    const names = bodyRows().map((row) => row.textContent ?? '')
     expect(names[0]).toContain('DISCO NUEVO')
     expect(names[1]).toContain('DEVOTO VIEJO')
   })
@@ -184,7 +218,7 @@ describe('HouseholdRulesSection', () => {
       makeTx({ id: 'in', type: 'credit' }),
       makeTx({ id: 'other', description: 'TIENDA INGLESA' }),
     ])
-    expect(screen.getByText('1 transacción')).toBeInTheDocument()
+    expect(screen.getByText('1 movimiento')).toBeInTheDocument()
   })
 
   it('does not count rows with their own Hogar choice: the rule does not decide them', () => {
@@ -194,7 +228,7 @@ describe('HouseholdRulesSection', () => {
       makeTx({ id: 'b', description: 'DEVOTO 19/03/2026' }),
       makeTx({ id: 'c', description: 'DEVOTO 26/03/2026', household: false }),
     ])
-    expect(screen.getByText('2 transacciones')).toBeInTheDocument()
+    expect(screen.getByText('2 movimientos')).toBeInTheDocument()
   })
 
   it('shows the empty line when there are no rules', () => {
@@ -202,10 +236,10 @@ describe('HouseholdRulesSection', () => {
     renderSection()
     expect(
       screen.getByText(
-        'Todavía no hay reglas del hogar. Se crean desde una transacción, cuando elegís Hogar para todas las de un comercio.'
+        'Todavía no hay reglas del hogar. Se crean desde un movimiento, cuando elegís Hogar para todas las de un comercio.'
       )
     ).toBeInTheDocument()
-    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+    expect(screen.queryByRole('row')).not.toBeInTheDocument()
   })
 
   it('deleting a rule removes it at once and offers "Deshacer"', async () => {
@@ -294,7 +328,7 @@ describe('HouseholdRulesSection', () => {
     await waitFor(() =>
       expect(toggle).toHaveAccessibleName(/: No es del hogar · /)
     )
-    const names = screen.getAllByRole('listitem').map((li) => li.textContent)
+    const names = bodyRows().map((row) => row.textContent)
     expect(names[1]).toContain('COMPRA DEVOTO 4521')
     expect(names[1]).toContain('Hogar: No')
     expect((await repo.loadWorkspace()).householdRules).toContainEqual(
@@ -337,7 +371,7 @@ describe('HouseholdRulesSection', () => {
   it('a rule saved elsewhere appears without remounting', () => {
     seed([])
     renderSection()
-    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+    expect(screen.queryByRole('row')).not.toBeInTheDocument()
 
     act(() => putMerchantHouseholdRule(DISCO_KEY, false, 'DISCO 03/03'))
 
