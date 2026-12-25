@@ -13,8 +13,8 @@ import { CoverageAnalysis } from './dev/CoverageAnalysis'
 import { AiCategorizationPreview } from './dev/AiCategorizationPreview'
 import { AiPatternAnalysis } from './dev/AiPatternAnalysis'
 import { CategorizerEval } from './dev/CategorizerEval'
-import { Card } from './ui/card'
-import { Panel } from './ui/panel'
+import { PANEL_CHROME_CLASS, Panel } from './ui/panel'
+import { SettingRow } from './ui/setting-row'
 import { ImportButton } from './ImportButton'
 import { IconTile } from './ui/icon-tile'
 import { SegmentedToggle } from './ui/segmented-toggle'
@@ -61,32 +61,6 @@ type DeleteProps =
 
 type SettingsProps = BaseSettingsProps & DeleteProps
 
-function SettingRow({
-  label,
-  description,
-  control,
-}: {
-  label: string
-  description?: React.ReactNode
-  control: React.ReactNode
-}) {
-  return (
-    <div className="flex items-center justify-between gap-[24px] border-b border-[var(--border)] px-[24px] py-[16px] last:border-b-0">
-      <div>
-        <div className="text-body font-semibold text-[var(--text)]">
-          {label}
-        </div>
-        {description && (
-          <div className="mt-[2px] text-label text-[var(--text-muted)]">
-            {description}
-          </div>
-        )}
-      </div>
-      {control}
-    </div>
-  )
-}
-
 // One developer panel inside "Herramientas de desarrollo": a card with its
 // own h3 title, a level below the page's sections.
 function DevPanel({
@@ -97,12 +71,12 @@ function DevPanel({
   children: React.ReactNode
 }) {
   return (
-    <Card className="mb-4 gap-0 overflow-hidden">
-      <h3 className="border-b border-border px-6 py-4 text-[15px] font-semibold">
+    <div className={`mb-4 ${PANEL_CHROME_CLASS}`}>
+      <h3 className="m-0 border-b border-[var(--border)] px-6 py-4 text-[15px] font-semibold">
         {title}
       </h3>
       <div>{children}</div>
-    </Card>
+    </div>
   )
 }
 
@@ -450,24 +424,21 @@ export function Settings({
             onRestoreTransactions={onRestoreTransactions}
           />
         )}
-        <div className="flex items-center justify-between gap-[24px] px-[24px] py-[16px]">
-          <div>
-            <div className="text-body font-semibold text-[var(--neg)]">
-              Eliminar todos los datos
-            </div>
-            <div className="mt-[2px] text-label text-[var(--text-muted)]">
-              Borra todas las transacciones, categorías y reglas guardadas
-            </div>
-          </div>
-          <Button
-            variant="destructive"
-            onClick={() => void handleResetAllData()}
-            disabled={!onResetAllData}
-            className="text-small leading-[1.428571]"
-          >
-            Resetear
-          </Button>
-        </div>
+        <SettingRow
+          label="Eliminar todos los datos"
+          tone="danger"
+          description="Borra todas las transacciones, categorías y reglas guardadas"
+          control={
+            <Button
+              variant="destructive"
+              onClick={() => void handleResetAllData()}
+              disabled={!onResetAllData}
+              className="text-small leading-[1.428571]"
+            >
+              Resetear
+            </Button>
+          }
+        />
       </Panel>
 
       {/* Developer tooling: dev builds only, out of the way until opened. */}

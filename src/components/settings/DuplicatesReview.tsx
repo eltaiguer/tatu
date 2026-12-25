@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import type { Currency, Transaction } from '../../models'
 import { Button } from '../ui/button'
 import { Checkbox } from '../ui/checkbox'
+import { SettingRow } from '../ui/setting-row'
 import {
   Dialog,
   DialogBody,
@@ -150,25 +151,20 @@ export function DuplicatesReview({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-[24px] border-b border-[var(--border)] px-[24px] py-[16px]">
-        <div>
-          <div className="text-body font-semibold text-[var(--text)]">
-            Buscar posibles duplicados
-          </div>
-          <div className="mt-[2px] text-label text-[var(--text-muted)]">
-            Movimientos que quedaron repetidos al importar archivos que se
-            superponían
-          </div>
-        </div>
-        <Button
-          variant="outline"
-          onClick={open}
-          className="flex shrink-0 items-center gap-[6px] text-small leading-[1.428571]"
-        >
-          <SearchCheck size={14} />
-          Buscar duplicados
-        </Button>
-      </div>
+      <SettingRow
+        label="Buscar posibles duplicados"
+        description="Movimientos que quedaron repetidos al importar archivos que se superponían"
+        control={
+          <Button
+            variant="outline"
+            onClick={open}
+            className="flex shrink-0 items-center gap-[6px] text-small leading-[1.428571]"
+          >
+            <SearchCheck size={14} />
+            Buscar duplicados
+          </Button>
+        }
+      />
 
       <Dialog open={scan !== null} onOpenChange={(next) => !next && close()}>
         <DialogContent size="wide">
