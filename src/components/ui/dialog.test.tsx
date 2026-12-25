@@ -1,13 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { useState } from 'react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from './dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from './dialog'
 import {
   AlertDialog,
+  AlertDialogBody,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
   AlertDialogTitle,
 } from './alert-dialog'
 
@@ -138,5 +149,129 @@ describe('DialogContent focus', () => {
     expect(
       await screen.findByRole('button', { name: 'Cerrar' })
     ).toBeInTheDocument()
+  })
+})
+
+// The chrome's parts are plain divs (no landmark roles: a dialog with several
+// banners would confuse a screen reader), so they are found by their slot.
+function slot(root: HTMLElement, name: string): HTMLElement {
+  const el = root.querySelector<HTMLElement>(`[data-slot="${name}"]`)
+  if (!el) throw new Error(`no ${name} in the dialog`)
+  return el
+}
+
+describe('dialog chrome', () => {
+  function Chrome({
+    size,
+    start,
+  }: {
+    size?: 'default' | 'wide'
+    start?: React.ReactNode
+  }) {
+    return (
+      <Dialog open>
+        <DialogContent size={size}>
+          <DialogHeader>
+            <DialogTitle>Editar movimiento</DialogTitle>
+            <DialogDescription>Detalle</DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <label>
+              Nombre
+              <input />
+            </label>
+          </DialogBody>
+          <DialogFooter start={start}>
+            <button type="button">Cancelar</button>
+            <button type="button">Guardar</button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    )
+  }
+
+  it('lays out a header, a body and a footer inside the dialog, in that order', () => {
+    render(<Chrome />)
+    const dialog = screen.getByRole('dialog', { name: 'Editar movimiento' })
+    const header = slot(dialog, 'dialog-header')
+    const body = slot(dialog, 'dialog-body')
+    const footer = slot(dialog, 'dialog-footer')
+
+    expect(within(header).getByText('Editar movimiento')).toBeInTheDocument()
+    expect(within(header).getByText('Detalle')).toBeInTheDocument()
+    expect(within(body).getByLabelText('Nombre')).toBeInTheDocument()
+    expect(
+      within(footer).getByRole('button', { name: 'Guardar' })
+    ).toBeInTheDocument()
+    expect(
+      header.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(
+      body.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('keeps the close button and the accessible description', () => {
+    render(<Chrome />)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveAccessibleDescription('Detalle')
+    expect(
+      within(dialog).getByRole('button', { name: 'Cerrar' })
+    ).toBeInTheDocument()
+  })
+
+  it('puts the start slot before the actions in the footer', () => {
+    render(<Chrome start={<p>Estas copias suman $ 10</p>} />)
+    const footer = slot(screen.getByRole('dialog'), 'dialog-footer')
+    const note = within(footer).getByText('Estas copias suman $ 10')
+    const cancel = within(footer).getByRole('button', { name: 'Cancelar' })
+    const save = within(footer).getByRole('button', { name: 'Guardar' })
+
+    expect(
+      note.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(
+      cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('renders no start slot when none is given', () => {
+    render(<Chrome />)
+    const footer = slot(screen.getByRole('dialog'), 'dialog-footer')
+    expect(footer.children).toHaveLength(1)
+  })
+
+  it('is the default size unless asked for the wide one', () => {
+    const { rerender } = render(<Chrome />)
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-size', 'default')
+    rerender(<Chrome size="wide" />)
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-size', 'wide')
+  })
+
+  it('gives the confirmation dialog the same header, body and footer', () => {
+    render(
+      <AlertDialog open>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar?</AlertDialogTitle>
+            <AlertDialogDescription>
+              No se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogBody>Detalle largo</AlertDialogBody>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    )
+    const dialog = screen.getByRole('alertdialog')
+    expect(slot(dialog, 'alert-dialog-header')).toHaveTextContent('¿Eliminar?')
+    expect(slot(dialog, 'alert-dialog-body')).toHaveTextContent('Detalle largo')
+    expect(slot(dialog, 'alert-dialog-footer')).toContainElement(
+      within(dialog).getByRole('button', { name: 'Cancelar' })
+    )
+    // A confirmation has no X: it is answered, not dismissed.
+    expect(within(dialog).queryByRole('button', { name: 'Cerrar' })).toBeNull()
   })
 })
