@@ -477,7 +477,13 @@ export function PatternRulesTable({
                 const reach = matchCounts.get(cp.id) ?? 0
                 return (
                   <tr key={cp.id} className={TR_CLASS}>
-                    <td className={cn(TD_CLASS, 'order-1 min-w-0 flex-1')}>
+                    <th
+                      scope="row"
+                      className={cn(
+                        TD_CLASS,
+                        'order-1 min-w-0 flex-1 text-left font-normal'
+                      )}
+                    >
                       <div className="flex min-w-0 flex-wrap items-center gap-[8px] text-[13px]">
                         <Badge variant="outline">{matchLabel}</Badge>
                         <span className="min-w-0 font-[family-name:var(--font-mono)] text-[12px] break-all">
@@ -489,7 +495,7 @@ export function PatternRulesTable({
                           &quot;{cp.description}&quot;
                         </div>
                       )}
-                    </td>
+                    </th>
                     <td className={cn(TD_CLASS, 'order-2 shrink-0')}>
                       <CategoryBadge categoryId={cp.category} size="sm" />
                     </td>
@@ -526,7 +532,8 @@ export function PatternRulesTable({
                           aria-label={`Editar regla ${cp.pattern}`}
                         >
                           <Pencil size={13} />
-                          Editar
+                          {/* Below md only the pencil: the row stays on two lines. */}
+                          <span className="max-md:sr-only">Editar</span>
                         </Button>
                         <button
                           type="button"

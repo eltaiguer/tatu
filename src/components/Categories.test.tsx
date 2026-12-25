@@ -122,6 +122,12 @@ describe('Categories', () => {
       expect(
         screen.getByRole('region', { name: 'Tus categorías' })
       ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('region', { name: 'Reglas automáticas' })
+      ).toBeNull()
+      expect(
+        screen.queryByRole('region', { name: 'Reglas del hogar' })
+      ).toBeNull()
     })
 
     it('shows only the rules on ?ver=reglas', () => {
@@ -231,12 +237,14 @@ describe('Categories', () => {
         'Acciones',
       ])
       const row = within(region).getByRole('row', { name: /uber/ })
+      // The condition is the row header; the rest are cells.
+      const condition = within(row).getByRole('rowheader')
+      expect(condition).toHaveTextContent('empieza con')
+      expect(condition).toHaveTextContent('"uber"')
+      expect(condition).toHaveTextContent('"Uber"')
       const cells = within(row).getAllByRole('cell')
-      expect(cells[0]).toHaveTextContent('empieza con')
-      expect(cells[0]).toHaveTextContent('"uber"')
-      expect(cells[0]).toHaveTextContent('"Uber"')
-      expect(cells[1]).toHaveTextContent('Transporte')
-      expect(cells[2]).toHaveTextContent('2 movimientos')
+      expect(cells[0]).toHaveTextContent('Transporte')
+      expect(cells[1]).toHaveTextContent('2 movimientos')
       expect(
         within(row).getByRole('button', { name: 'Editar regla uber' })
       ).toBeInTheDocument()
