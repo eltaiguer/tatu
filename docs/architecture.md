@@ -380,14 +380,18 @@ at the click only rows still holding what it wrote are restored. No Deshacer is
 offered after a failed or partial write (its toast's action is "Reintentar").
 
 **No contar.** A row's own flag, `excludedFromTotals` (the
-`transactions.excluded_from_totals` column): the row keeps its category and is
-left out of every total (`countsTowardTotals`). `setExcludedFromTotals` writes it
-for one row (the row's eye button, "No contar" / "Contar", not offered on a split
-parent or a row its category already leaves out) or for the selection (the bar's
-No contar); `useExcludeWrites` owns both toasts, whose Deshacer writes the
-opposite value to exactly the rows that write changed. A split copies the
-parent's flag to its parts. Rows stored with the `ignored` category before the
-flag keep it.
+`transactions.excluded_from_totals` column, always sent on insert): the row keeps
+its category and is left out of every total (`countsTowardTotals`).
+`setExcludedFromTotals` writes it for one row (the row's eye button, "No contar"
+/ "Contar", not offered on a split parent or a row its category already leaves
+out) or for the selection (the bar's No contar); a split parent carries its
+parts with it, and a split copies the parent's flag to its parts.
+`useExcludeWrites` owns both toasts, whose Deshacer writes the opposite value to
+exactly the rows that write changed, skipping any row written since (one counter
+per row). Transfer inference neither recategorizes nor pairs with a row left out,
+and category counts (Categorías, the sidebar's Sin categoría badge) leave such
+rows out, like the lists they open. Rows stored with the `ignored` category
+before the flag keep it.
 
 **Default scope (#281).** The edit dialog's "Aplicar nombre y categoría a"
 starts as "Solo este movimiento" and becomes "Todos los similares" only when

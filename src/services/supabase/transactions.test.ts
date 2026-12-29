@@ -343,7 +343,9 @@ describe('supabase transactions service', () => {
     expect(byId.get('tx-0004')).toBeUndefined()
   })
 
-  it('inserts the "no contar" column only for a row left out', async () => {
+  // The column is not null: a batch mixing rows with and without the key
+  // would send null for the ones without it, so every row carries it.
+  it('inserts the "no contar" column on every row, false unless left out', async () => {
     const base = {
       date: new Date('2026-02-03T00:00:00.000Z'),
       description: 'Cafe',
@@ -360,7 +362,7 @@ describe('supabase transactions service', () => {
     ])
 
     const [none, out] = insertMock.mock.calls[0][0]
-    expect('excluded_from_totals' in none).toBe(false)
+    expect(none.excluded_from_totals).toBe(false)
     expect(out.excluded_from_totals).toBe(true)
   })
 

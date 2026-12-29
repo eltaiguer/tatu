@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { toast } from 'sonner'
 import { transactionStore } from '../../stores/transaction-store'
 import { isWorkspaceOwner, workspaceStore } from '../../stores/workspace-state'
@@ -24,7 +25,9 @@ function flippable(ids: string[], excluded: boolean): string[] {
  * "No contar" / "Contar" on rows (`setExcludedFromTotals`): the row's own
  * button and the bulk bar. The toast's Deshacer writes the opposite value to
  * exactly the rows this write changed, so a row that was already left out
- * stays out. Resolves with whether the write saved.
+ * stays out, and only to those still holding it: one counter per row, so an
+ * old toast's Deshacer never undoes a newer click. Resolves with whether the
+ * write saved.
  */
 export function useExcludeWrites({
   onSetExcludedFromTotals,
@@ -35,6 +38,16 @@ export function useExcludeWrites({
   setPending?: (transactionId: string, pending: boolean) => void
   reportError: ReportError
 }) {
+  // The newest write of each row: a Deshacer applies only to rows whose newest
+  // write is still the one it undoes.
+  const seqs = useRef(new Map<string, number>())
+  const next = useRef(0)
+  function start(ids: string[]): number {
+    const seq = ++next.current
+    for (const id of ids) seqs.current.set(id, seq)
+    return seq
+  }
+
   async function write(
     ids: string[],
     excluded: boolean,
@@ -43,6 +56,7 @@ export function useExcludeWrites({
     if (!onSetExcludedFromTotals || ids.length === 0) return false
     const set = onSetExcludedFromTotals
     const changing = flippable(ids, excluded)
+    const seq = start(ids)
     const owner = workspaceStore.getState().userId
     for (const id of ids) setPending?.(id, true)
     try {
@@ -79,7 +93,7 @@ export function useExcludeWrites({
         changing.length > 0
           ? {
               label: 'Deshacer',
-              onClick: () => void undo(set, owner, changing, !excluded),
+              onClick: () => void undo(set, owner, changing, seq, !excluded),
             }
           : undefined,
     })
@@ -90,19 +104,39 @@ export function useExcludeWrites({
     set: NonNullable<TransactionsProps['onSetExcludedFromTotals']>,
     owner: string | null | undefined,
     ids: string[],
+    seq: number,
     excluded: boolean
   ) {
     if (owner && !isWorkspaceOwner(owner)) return
-    for (const id of ids) setPending?.(id, true)
+    const current = ids.filter((id) => seqs.current.get(id) === seq)
+    if (current.length === 0) {
+      toast(
+        ids.length === 1
+          ? 'Mientras tanto cambió este movimiento; no se deshizo.'
+          : 'Mientras tanto cambiaron estos movimientos; no se deshizo.'
+      )
+      return
+    }
+    // The undo is these rows' newest write.
+    start(current)
+    for (const id of current) setPending?.(id, true)
     try {
-      await set(ids, excluded)
+      await set(current, excluded)
     } catch (error) {
       reportError(error, 'No se pudo deshacer')
       return
     } finally {
-      for (const id of ids) setPending?.(id, false)
+      for (const id of current) setPending?.(id, false)
     }
-    toast.success('Se deshizo el cambio')
+    const skipped = ids.length - current.length
+    toast.success('Se deshizo el cambio', {
+      description:
+        skipped === 0
+          ? undefined
+          : skipped === 1
+            ? '1 cambió mientras tanto y quedó como está'
+            : `${skipped} cambiaron mientras tanto y quedaron como están`,
+    })
   }
 
   return { write, enabled: Boolean(onSetExcludedFromTotals) }

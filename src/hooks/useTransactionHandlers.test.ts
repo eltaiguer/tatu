@@ -238,6 +238,10 @@ describe('useTransactionHandlers — the view error', () => {
     ],
     ['handleSetHousehold', { write: (h) => h.handleSetHousehold(['a'], true) }],
     [
+      'handleSetExcludedFromTotals',
+      { write: (h) => h.handleSetExcludedFromTotals(['a'], true) },
+    ],
+    [
       'handleApplyHouseholdToSimilar',
       {
         write: (h) => h.handleApplyHouseholdToSimilar('a', true),

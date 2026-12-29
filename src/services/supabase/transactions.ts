@@ -50,8 +50,9 @@ function transactionToRow(userId: string, tx: Transaction): TransactionRow {
     // Only a real choice is sent (#251): an unknown column is rejected even
     // when its value is null, and imports go through here.
     ...(typeof tx.household === 'boolean' ? { household: tx.household } : {}),
-    // Same reason: only a row left out carries the column.
-    ...(tx.excludedFromTotals ? { excluded_from_totals: true } : {}),
+    // Always sent: the column is not null, and a batch mixing rows with and
+    // without the key would send null for the others.
+    excluded_from_totals: tx.excludedFromTotals === true,
   }
 }
 

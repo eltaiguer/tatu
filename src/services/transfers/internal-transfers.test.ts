@@ -282,6 +282,36 @@ describe('split transaction guards in transfer inference', () => {
     expect(parent.category).not.toBe(Category.InternalTransfer)
   })
 
+  // The user left the row out of the totals and kept its category: inference
+  // neither recategorizes it nor pairs a counted row with it.
+  it('leaves a row the user left out of the totals alone, and does not pair with it', () => {
+    const result = inferInternalTransfers(
+      [
+        makeTransaction('debit-1', {
+          description: 'Transferencia enviada supernet ref 123456',
+          type: 'debit',
+          amount: 1500,
+          currency: 'UYU',
+          rawData: { referencia: '123456' },
+          excludedFromTotals: true,
+        }),
+        makeTransaction('credit-1', {
+          description: 'Transferencia recibida supernet ref 123456',
+          type: 'credit',
+          amount: 1500,
+          currency: 'UYU',
+          rawData: { referencia: '123456' },
+        }),
+      ],
+      emptyUserRules()
+    )
+
+    expect(result.find((tx) => tx.id === 'debit-1')?.category).toBeUndefined()
+    expect(result.find((tx) => tx.id === 'credit-1')?.category).not.toBe(
+      Category.InternalTransfer
+    )
+  })
+
   it('does not auto-tag a split child as a transfer', () => {
     const result = inferInternalTransfers(
       [

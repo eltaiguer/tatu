@@ -1681,6 +1681,11 @@ describe('App', () => {
         tx('a', '2026-03-10T12:00:00.000Z', 'Sin cat 1', ''),
         tx('b', '2026-03-11T12:00:00.000Z', 'Sin cat 2', 'uncategorized'),
         tx('c', '2026-03-12T12:00:00.000Z', 'Devoto', 'groceries'),
+        {
+          ...tx('d', '2026-03-13T12:00:00.000Z', 'Sin cat 3', ''),
+          // Left out of the totals: hidden from the list the badge opens.
+          excludedFromTotals: true as const,
+        },
       ],
     })
     renderApp('/')

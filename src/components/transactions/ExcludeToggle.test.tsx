@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { render } from '../../test/render-with-router'
 import { useStore } from 'zustand'
 import userEvent from '@testing-library/user-event'
@@ -165,6 +165,48 @@ describe('No contar on one row', () => {
     expect(
       screen.getAllByRole('button', { name: 'No contar Comida' })
     ).not.toHaveLength(0)
+  })
+
+  it('a split parent left out before its split offers Contar only on its parts', async () => {
+    seed([tx('Devoto', { amount: 1000, excludedFromTotals: true })], {
+      showIgnored: true,
+    })
+    await act(async () => {
+      await splitTransaction(repo, 'Devoto', [
+        { description: 'Comida', amount: 600, category: 'groceries' },
+        { description: 'Bebida', amount: 400, category: 'restaurants' },
+      ])
+    })
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('button', { name: 'Contar Comida' })
+      ).not.toHaveLength(0)
+    )
+    expect(
+      screen.queryAllByRole('button', { name: 'Contar Devoto' })
+    ).toHaveLength(0)
+  })
+
+  it('an old Deshacer does not undo a newer click on the row', async () => {
+    seed([tx('Devoto')], { showIgnored: true })
+
+    await userEvent.click(rowButton('No contar Devoto'))
+    const first = (
+      await visible(screen.findByText('No cuenta en los totales'))
+    ).closest('[data-sonner-toast]') as HTMLElement
+    await userEvent.click(rowButton('Contar Devoto'))
+    await visible(screen.findByText('Vuelve a contar en los totales'))
+    await userEvent.click(rowButton('No contar Devoto'))
+    await waitFor(() => expect(stored('Devoto')?.excludedFromTotals).toBe(true))
+
+    fireEvent.click(within(first).getByRole('button', { name: 'Deshacer' }))
+
+    await visible(
+      screen.findByText('Mientras tanto cambió este movimiento; no se deshizo.')
+    )
+    expect(stored('Devoto')?.excludedFromTotals).toBe(true)
+    expect(repo.row('Devoto')?.excludedFromTotals).toBe(true)
   })
 
   it('reports a failed write and leaves the row counted', async () => {

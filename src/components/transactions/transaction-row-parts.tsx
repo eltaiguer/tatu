@@ -6,12 +6,15 @@ import { ACCOUNT_SHORT_LABELS, accountOf } from '../../utils/account-display'
 
 // What the row's "No contar" button offers: 'include' on a row the user left
 // out, 'exclude' on one that counts, nothing where it would change no total
-// (a split parent, whose parts count; a row its category already leaves out).
+// (a split parent, whose parts count and carry it; a row its category already
+// leaves out).
 export function excludeToggleFor(
   tx: Transaction
 ): 'exclude' | 'include' | null {
+  // A split parent counts through its parts: they carry the button.
+  if (isSplitParentTx(tx)) return null
   if (tx.excludedFromTotals) return 'include'
-  if (isSplitParentTx(tx) || isCategoryIgnored(tx.category)) return null
+  if (isCategoryIgnored(tx.category)) return null
   return 'exclude'
 }
 

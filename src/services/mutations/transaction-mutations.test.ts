@@ -2124,6 +2124,30 @@ describe('transaction-mutations — leave rows out of the totals', () => {
     expect(repo.row('a')).not.toHaveProperty('excludedFromTotals')
   })
 
+  // A split parent counts through its parts: leaving it out (or back in)
+  // writes the parts too, so the totals follow the button.
+  it('a split parent carries its parts with it, both ways', async () => {
+    const repo = signedIn([makeTransaction('parent', { amount: 1000 })])
+    await splitTransaction(repo, 'parent', [
+      { description: 'Comida', amount: 600, category: 'groceries' },
+      { description: 'Bebida', amount: 400, category: 'restaurants' },
+    ])
+    const ids = ['parent', 'parent_split_0', 'parent_split_1']
+
+    expect((await setExcludedFromTotals(repo, ['parent'], true)).updated).toBe(
+      3
+    )
+    for (const read of [stored, repo.row]) {
+      for (const id of ids) expect(read(id)?.excludedFromTotals).toBe(true)
+    }
+
+    await setExcludedFromTotals(repo, ['parent'], false)
+    for (const read of [stored, repo.row]) {
+      for (const id of ids)
+        expect(read(id)).not.toHaveProperty('excludedFromTotals')
+    }
+  })
+
   it('a split of a row left out leaves its parts out too', async () => {
     const repo = signedIn([
       makeTransaction('parent', { amount: 1000, excludedFromTotals: true }),
