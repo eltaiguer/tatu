@@ -41,6 +41,7 @@ import { useBulkActions } from './transactions/useBulkActions'
 import { useHouseholdWrites } from './transactions/useHouseholdWrites'
 import { useCategoryWrites } from './transactions/useCategoryWrites'
 import { usePendingRows } from './transactions/usePendingRows'
+import { useExcludeWrites } from './transactions/useExcludeWrites'
 import { rowsSharingMerchantRule } from '../services/household/household'
 import type { TransactionsProps } from './transactions/transactions-props'
 import { transactionLabel } from '../services/merchants/merchant-key'
@@ -64,6 +65,7 @@ export function Transactions({
   onSplitTransaction,
   onUnsplitTransaction,
   onSetHousehold,
+  onSetExcludedFromTotals,
   onApplyHouseholdToSimilar,
   onForgetHouseholdRule,
   onRestoreTransactions,
@@ -173,6 +175,12 @@ export function Transactions({
     reportError,
   })
 
+  const excludeWrites = useExcludeWrites({
+    onSetExcludedFromTotals,
+    setPending,
+    reportError,
+  })
+
   const {
     isAutoCategorizing,
     isBulkOperating,
@@ -196,6 +204,9 @@ export function Transactions({
     onBulkTag,
     onBulkDelete,
     onSetHousehold,
+    onExclude: excludeWrites.enabled
+      ? (ids) => excludeWrites.write(ids, true, { bulk: true })
+      : undefined,
     onReload,
     onRestoreCategories,
     rowWrites: categoryWrites.rowWrites,
@@ -476,9 +487,13 @@ export function Transactions({
                 }
               : undefined
           }
-          onIgnore={() => {
-            void handleBulkIgnore()
-          }}
+          onIgnore={
+            excludeWrites.enabled
+              ? () => {
+                  void handleBulkIgnore()
+                }
+              : undefined
+          }
           onDelete={() => {
             void handleBulkDelete()
           }}
@@ -553,6 +568,16 @@ export function Transactions({
           onSetHousehold
             ? (transaction) => {
                 void handleToggleHousehold(transaction)
+              }
+            : undefined
+        }
+        onToggleExcluded={
+          excludeWrites.enabled
+            ? (transaction) => {
+                void excludeWrites.write(
+                  [transaction.id],
+                  !transaction.excludedFromTotals
+                )
               }
             : undefined
         }

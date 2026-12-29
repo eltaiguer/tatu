@@ -57,7 +57,7 @@ const same = (a: CategorySnapshot, b?: CategorySnapshot) =>
 
 /**
  * What the Movimientos view does with a selection: the bulk bar's
- * actions (categorize, auto-categorize, ignore, delete) and the open state +
+ * actions (categorize, auto-categorize, No contar, delete) and the open state +
  * save of the Etiquetas dialog. Clears the selection after a successful change.
  */
 export function useBulkActions({
@@ -69,6 +69,7 @@ export function useBulkActions({
   onBulkTag,
   onBulkDelete,
   onSetHousehold,
+  onExclude,
   onReload,
   onRestoreCategories,
   rowWrites,
@@ -100,6 +101,9 @@ export function useBulkActions({
     transactionIds: string[],
     household: boolean | null
   ) => Promise<{ updated: number }>
+  // "No contar" on these rows (useExcludeWrites); resolves with whether it
+  // saved. Without it the bar's No contar does nothing.
+  onExclude?: (transactionIds: string[]) => Promise<boolean>
   onReload?: () => void
   onRestoreCategories?: (
     rows: CategorySnapshot[]
@@ -444,29 +448,15 @@ export function useBulkActions({
     }
   }
 
-  // "No contar": the `ignored` category, which totals leave out.
+  // "No contar": the rows' own flag (useExcludeWrites); their category stays.
   async function handleBulkIgnore() {
-    if (!onBulkCategorize || selectedTransactionIds.length === 0 || blocked())
-      return
+    if (!onExclude || selectedTransactionIds.length === 0 || blocked()) return
+    const owner = workspaceStore.getState().userId
     working.current = true
     setIsBulkOperating(true)
     try {
-      await runCategoryWrite(
-        selectedTransactionIds,
-        async () =>
-          (await onBulkCategorize(selectedTransactionIds, 'ignored')).updated,
-        'No se pudieron dejar los movimientos fuera de los totales',
-        (updated, action) => {
-          clearSelection()
-          return toast.success(
-            updated === 1
-              ? '1 movimiento no cuenta en los totales'
-              : `${updated} movimientos no cuentan en los totales`,
-            { duration: 8000, action }
-          )
-        },
-        wroteCategory('ignored')
-      )
+      const saved = await onExclude(selectedTransactionIds)
+      if (saved && (!owner || isWorkspaceOwner(owner))) clearSelection()
     } finally {
       working.current = false
       setIsBulkOperating(false)

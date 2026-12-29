@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { Scissors, Slash, Pencil, Trash2, Undo2 } from 'lucide-react'
+import {
+  Eye,
+  EyeOff,
+  Scissors,
+  Slash,
+  Pencil,
+  Trash2,
+  Undo2,
+} from 'lucide-react'
 import { Button } from '../ui/button'
 import { Checkbox } from '../ui/checkbox'
 import { CategoryBadge } from '../CategoryBadge'
@@ -33,7 +41,9 @@ import {
   getAccountIcon,
   getAccountLabel,
   CategorySplitMarker,
+  ExcludedChip,
   ReviewMarker,
+  excludeToggleFor,
 } from './transaction-row-parts'
 import type { TransactionRowProps } from './TransactionRow'
 import { categorySplitLine } from '../../services/descriptions/category-splits'
@@ -52,10 +62,12 @@ export function TransactionCard({
   onSplit,
   onUnsplit,
   onToggleHousehold,
+  onToggleExcluded,
   onCategorize,
   categorySplit,
 }: TransactionRowProps) {
   const [pickerOpen, setPickerOpen] = useState(false)
+  const excludeToggle = onToggleExcluded ? excludeToggleFor(transaction) : null
   const displayDescription = transactionLabel(transaction)
   const hasFriendlyOverride =
     getDisplayDescription(transaction) !== transaction.description
@@ -116,6 +128,7 @@ export function TransactionCard({
                 Ignorada
               </span>
             )}
+            {transaction.excludedFromTotals && <ExcludedChip />}
             {isSplitParentM && (
               <span className="inline-flex shrink-0 items-center gap-[3px] rounded-[4px] bg-[var(--muted)] px-[6px] py-[1px] text-[11px] font-medium text-[color:var(--text-muted)]">
                 <Scissors size={9} />
@@ -134,7 +147,9 @@ export function TransactionCard({
         </div>
         <div className="text-right">
           <div
-            className={`font-mono${isIgnored ? ' line-through' : ''} ${
+            className={`font-mono${
+              isIgnored || transaction.excludedFromTotals ? ' line-through' : ''
+            } ${
               mutedM
                 ? 'text-[color:var(--text-muted)]'
                 : transaction.type === 'credit'
@@ -232,6 +247,23 @@ export function TransactionCard({
               onClick={() => onSplit(transaction)}
             >
               <Scissors size={16} />
+            </Button>
+          )}
+          {excludeToggle && onToggleExcluded && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`${
+                excludeToggle === 'exclude' ? 'No contar' : 'Contar'
+              } ${displayDescription}`}
+              disabled={pendingTransactionIds.has(transaction.id)}
+              onClick={() => onToggleExcluded(transaction)}
+            >
+              {excludeToggle === 'exclude' ? (
+                <EyeOff size={16} />
+              ) : (
+                <Eye size={16} />
+              )}
             </Button>
           )}
           <Button

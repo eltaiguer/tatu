@@ -348,6 +348,7 @@ function App({ auth, createRepository }: AppProps) {
     handleRestoreTransactions,
     handleSplitTransaction,
     handleSetHousehold,
+    handleSetExcludedFromTotals,
     handleApplyHouseholdToSimilar,
     handleForgetHouseholdRule,
     handleUnsplitTransaction,
@@ -596,6 +597,7 @@ function App({ auth, createRepository }: AppProps) {
                     onSplitTransaction={handleSplitTransaction}
                     onUnsplitTransaction={handleUnsplitTransaction}
                     onSetHousehold={handleSetHousehold}
+                    onSetExcludedFromTotals={handleSetExcludedFromTotals}
                     onApplyHouseholdToSimilar={handleApplyHouseholdToSimilar}
                     onForgetHouseholdRule={handleForgetHouseholdRule}
                   />

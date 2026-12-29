@@ -40,7 +40,8 @@ export function BulkBar({
   // Absent when the view cannot tag.
   onTags?: () => void
   onSuggest?: () => void
-  onIgnore: () => void
+  // Absent: the view cannot leave rows out of the totals.
+  onIgnore?: () => void
   onDelete: () => void
   isAutoCategorizing: boolean
   isBusy: boolean
@@ -218,15 +219,17 @@ export function BulkBar({
             </div>
           )}
 
-          <button
-            onClick={onIgnore}
-            disabled={isBusy}
-            title="Dejar fuera de los totales"
-            className="inline-flex h-[32px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[var(--border)] bg-transparent px-[10px] py-0 [font:inherit] text-[13px]! whitespace-nowrap"
-          >
-            <EyeOff size={13} aria-hidden="true" />
-            No contar
-          </button>
+          {onIgnore && (
+            <button
+              onClick={onIgnore}
+              disabled={isBusy}
+              title="Dejar fuera de los totales, sin cambiar la categoría"
+              className="inline-flex h-[32px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[var(--border)] bg-transparent px-[10px] py-0 [font:inherit] text-[13px]! whitespace-nowrap"
+            >
+              <EyeOff size={13} aria-hidden="true" />
+              No contar
+            </button>
+          )}
 
           {onTags && (
             <button

@@ -42,6 +42,8 @@ interface TransactionTableProps {
   onSplit?: (transaction: Transaction) => void
   onUnsplit?: (transaction: Transaction) => void
   onToggleHousehold?: (transaction: Transaction) => void
+  // "No contar" / "Contar" on the row (its own flag).
+  onToggleExcluded?: (transaction: Transaction) => void
   onCategorize?: (transaction: Transaction, categoryId: string) => void
   // Per row id: merchants split across categories (the ≠ hint).
   categorySplits?: ReadonlyMap<string, CategorySplit>
@@ -73,6 +75,7 @@ export function TransactionTable({
   onSplit,
   onUnsplit,
   onToggleHousehold,
+  onToggleExcluded,
   onCategorize,
   categorySplits,
 }: TransactionTableProps) {
@@ -247,6 +250,7 @@ export function TransactionTable({
                   onSplit={onSplit}
                   onUnsplit={onUnsplit}
                   onToggleHousehold={onToggleHousehold}
+                  onToggleExcluded={onToggleExcluded}
                   onCategorize={onCategorize}
                   categorySplit={categorySplits?.get(transaction.id)}
                 />
@@ -307,6 +311,7 @@ export function TransactionTable({
               onSplit={onSplit}
               onUnsplit={onUnsplit}
               onToggleHousehold={onToggleHousehold}
+              onToggleExcluded={onToggleExcluded}
               onCategorize={onCategorize}
               categorySplit={categorySplits?.get(transaction.id)}
             />

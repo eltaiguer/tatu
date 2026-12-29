@@ -1092,6 +1092,40 @@ export async function setHousehold(
 }
 
 /**
+ * "No contar" (`excluded` true) or "Contar" (false) on each row: the row stays
+ * in its category and is left out of (or back in) every total. Rows already
+ * at that value are left alone and not counted. One function for a single row
+ * and for a bulk selection; a split parent is written like any row, so the
+ * choice survives an unsplit, and a split copies it to the parts.
+ */
+export async function setExcludedFromTotals(
+  repo: Repository,
+  transactionIds: string[],
+  excluded: boolean
+): Promise<{ updated: number }> {
+  assertOwner(repo)
+  if (transactionIds.length === 0) return { updated: 0 }
+  const ids = new Set(transactionIds)
+  const selected = store().transactions.filter((tx) => ids.has(tx.id))
+  if (selected.length === 0) throw MISSING_TRANSACTION
+  const targets = selected.filter(
+    (tx) => Boolean(tx.excludedFromTotals) !== excluded
+  )
+  if (targets.length === 0) return { updated: 0 }
+
+  const patch: TransactionPatch = { excludedFromTotals: excluded ? true : null }
+  const outcome = await writePatches(
+    repo,
+    new Map(targets.map((tx) => [tx.id, patch]))
+  )
+  settle(outcome, {
+    message: updatedMessage,
+    retry: (failed) => setExcludedFromTotals(repo, failed, excluded),
+  })
+  return { updated: outcome.saved.length }
+}
+
+/**
  * Remembers the Hogar choice for a merchant (a rule, `household` true / false)
  * and applies it to the rows that share the merchant, split parts and other
  * merchants left alone: saves the rule, then clears the own choice of every

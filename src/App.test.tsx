@@ -2020,4 +2020,27 @@ describe('App', () => {
       expect(currentUrl()).toBe('/?periodo=2025')
     })
   })
+  describe('No contar on a row', () => {
+    it('saves the flag for the signed-in user and keeps the category', async () => {
+      seed({
+        transactions: [
+          tx('a', '2026-03-05T00:00:00.000Z', 'DEVOTO', 'groceries'),
+          tx('b', '2026-03-06T00:00:00.000Z', 'TIENDA INGLESA', 'groceries'),
+        ],
+      })
+      renderApp('/transacciones?periodo=todo')
+
+      fireEvent.click(
+        (
+          await screen.findAllByRole('button', { name: /^No contar Devoto/i })
+        )[0]
+      )
+
+      await waitFor(() =>
+        expect(backend.repo().row('a')?.excludedFromTotals).toBe(true)
+      )
+      expect(backend.repo().row('a')?.category).toBe('groceries')
+      expect(backend.repo().row('b')).not.toHaveProperty('excludedFromTotals')
+    })
+  })
 })

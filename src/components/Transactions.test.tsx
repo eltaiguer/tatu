@@ -1234,7 +1234,7 @@ describe('Transactions', () => {
 
   it('reports a partial bulk edit with how many saved, and retries only the rest', async () => {
     const retry = vi.fn().mockResolvedValue({ updated: 1 })
-    const onBulkCategorize = vi
+    const onSetExcludedFromTotals = vi
       .fn()
       .mockRejectedValue(
         new PartialWriteError('Se actualizaron 247 de 300', 247, 300, retry)
@@ -1244,7 +1244,7 @@ describe('Transactions', () => {
       <>
         <Transactions
           transactions={[makeTransaction(1, 'Merchant A')]}
-          onBulkCategorize={onBulkCategorize}
+          onSetExcludedFromTotals={onSetExcludedFromTotals}
           onReload={vi.fn()}
         />
         <Toaster />
@@ -1690,6 +1690,7 @@ describe('Transactions', () => {
         <Transactions
           transactions={[makeTransaction(1, 'Devoto')]}
           onBulkTag={vi.fn()}
+          onSetExcludedFromTotals={vi.fn()}
         />
       )
       fireEvent.click(

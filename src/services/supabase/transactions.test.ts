@@ -323,6 +323,61 @@ describe('supabase transactions service', () => {
     expect(yes.household).toBe(true)
   })
 
+  // A row the user left out of the totals; anything else loads as counted.
+  it('loads the "no contar" flag: only true marks a row', async () => {
+    table.rows = [
+      { ...makeRow(1), excluded_from_totals: true },
+      { ...makeRow(2), excluded_from_totals: false },
+      { ...makeRow(3), excluded_from_totals: null },
+      makeRow(4),
+    ]
+    const { loadUserTransactions } = await import('./transactions')
+    const transactions = await loadUserTransactions(userId)
+    const byId = new Map(
+      transactions.map((tx) => [tx.id, tx.excludedFromTotals])
+    )
+
+    expect(byId.get('tx-0001')).toBe(true)
+    expect(byId.get('tx-0002')).toBeUndefined()
+    expect(byId.get('tx-0003')).toBeUndefined()
+    expect(byId.get('tx-0004')).toBeUndefined()
+  })
+
+  it('inserts the "no contar" column only for a row left out', async () => {
+    const base = {
+      date: new Date('2026-02-03T00:00:00.000Z'),
+      description: 'Cafe',
+      amount: 50,
+      currency: 'UYU' as const,
+      type: 'debit' as const,
+      source: 'credit_card' as const,
+      rawData: {},
+    }
+    const { persistTransactions } = await import('./transactions')
+    await persistTransactions(userId, [
+      { ...base, id: 'tx-none' },
+      { ...base, id: 'tx-out', excludedFromTotals: true },
+    ])
+
+    const [none, out] = insertMock.mock.calls[0][0]
+    expect('excluded_from_totals' in none).toBe(false)
+    expect(out.excluded_from_totals).toBe(true)
+  })
+
+  it('updates the "no contar" column: true leaves out, null counts again', async () => {
+    const { updateTransactionsByIds } = await import('./transactions')
+
+    await updateTransactionsByIds(userId, ['tx-1'], {
+      excludedFromTotals: true,
+    })
+    expect(updateMock).toHaveBeenLastCalledWith({ excluded_from_totals: true })
+
+    await updateTransactionsByIds(userId, ['tx-1'], {
+      excludedFromTotals: null,
+    })
+    expect(updateMock).toHaveBeenLastCalledWith({ excluded_from_totals: false })
+  })
+
   it('updates the household column: false and null are real values, absent writes nothing', async () => {
     const { updateTransactionsByIds } = await import('./transactions')
 
