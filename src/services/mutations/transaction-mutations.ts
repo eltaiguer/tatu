@@ -12,6 +12,7 @@
 //   is checked: if another user signed in meanwhile, nothing lands in their
 //   store and a WorkspaceChangedError is thrown instead.
 import type { Transaction } from '../../models'
+import { isSplitParentTx } from '../../models'
 import type { HouseholdRuleRecord } from '../supabase/household-rules'
 import { transactionStore } from '../../stores/transaction-store'
 import { isWorkspaceOwner } from '../../stores/workspace-state'
@@ -1087,6 +1088,49 @@ export async function setHousehold(
   settle(outcome, {
     message: updatedMessage,
     retry: (failed) => setHousehold(repo, failed, household),
+  })
+  return { updated: outcome.saved.length }
+}
+
+/**
+ * "No contar" (`excluded` true) or "Contar" (false) on each row: the row stays
+ * in its category and is left out of (or back in) every total. Rows already
+ * at that value are left alone and not counted. One function for a single row
+ * and for a bulk selection. A split parent counts through its parts, so it
+ * carries them with it (and keeps the choice itself, for an unsplit); a split
+ * copies the parent's flag to its parts.
+ */
+export async function setExcludedFromTotals(
+  repo: Repository,
+  transactionIds: string[],
+  excluded: boolean
+): Promise<{ updated: number }> {
+  assertOwner(repo)
+  if (transactionIds.length === 0) return { updated: 0 }
+  const ids = new Set(transactionIds)
+  const all = store().transactions
+  const selected = all.filter((tx) => ids.has(tx.id))
+  if (selected.length === 0) throw MISSING_TRANSACTION
+  const parents = new Set(
+    selected.filter((tx) => isSplitParentTx(tx)).map((tx) => tx.id)
+  )
+  const reach = all.filter(
+    (tx) =>
+      ids.has(tx.id) || (!!tx.splitParentId && parents.has(tx.splitParentId))
+  )
+  const targets = reach.filter(
+    (tx) => Boolean(tx.excludedFromTotals) !== excluded
+  )
+  if (targets.length === 0) return { updated: 0 }
+
+  const patch: TransactionPatch = { excludedFromTotals: excluded ? true : null }
+  const outcome = await writePatches(
+    repo,
+    new Map(targets.map((tx) => [tx.id, patch]))
+  )
+  settle(outcome, {
+    message: updatedMessage,
+    retry: (failed) => setExcludedFromTotals(repo, failed, excluded),
   })
   return { updated: outcome.saved.length }
 }

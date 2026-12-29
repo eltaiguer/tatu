@@ -15,6 +15,7 @@ import {
   forgetHouseholdRule,
   restoreCategories,
   restoreDeleted,
+  setExcludedFromTotals,
   setHousehold,
   splitTransaction,
   unsplitTransaction,
@@ -114,6 +115,11 @@ export function useTransactionHandlers({
     handleSetHousehold: run(
       (repo, transactionIds: string[], household: boolean | null) =>
         setHousehold(repo, transactionIds, household)
+    ),
+    // "No contar" / "Contar": rows left out of (or back in) every total.
+    handleSetExcludedFromTotals: run(
+      (repo, transactionIds: string[], excluded: boolean) =>
+        setExcludedFromTotals(repo, transactionIds, excluded)
     ),
     handleApplyHouseholdToSimilar: run(
       (repo, transactionId: string, household: boolean) =>

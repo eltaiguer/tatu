@@ -81,6 +81,11 @@ alter table public.transactions
 alter table public.transactions
   add column if not exists household boolean;
 
+-- "No contar": the user left this row out of every total, keeping its
+-- category (countsTowardTotals in src/services/spending/spending-rules.ts).
+alter table public.transactions
+  add column if not exists excluded_from_totals boolean not null default false;
+
 alter table public.transactions
   alter column amount type numeric(14,2),
   alter column balance type numeric(14,2),

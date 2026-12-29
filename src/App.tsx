@@ -1,3 +1,4 @@
+import { getCategoryTransactionCount } from './services/categories/category-counts'
 import {
   Suspense,
   useCallback,
@@ -13,8 +14,6 @@ import {
   titleForView,
   viewFromPath,
 } from './routes'
-import { normalizeCategoryId } from './services/categories/category-aliases'
-import { countsAsRow } from './services/spending/spending-rules'
 import {
   filterToSearch,
   householdModeFromSearch,
@@ -234,12 +233,7 @@ function App({ auth, createRepository }: AppProps) {
 
   // Same rows Categorías' "Sin categoría" counts and its link opens.
   const uncategorizedCount = useMemo(
-    () =>
-      transactions.filter(
-        (tx) =>
-          countsAsRow(tx) &&
-          normalizeCategoryId(tx.category) === 'uncategorized'
-      ).length,
+    () => getCategoryTransactionCount(transactions, 'uncategorized'),
     [transactions]
   )
 
@@ -348,6 +342,7 @@ function App({ auth, createRepository }: AppProps) {
     handleRestoreTransactions,
     handleSplitTransaction,
     handleSetHousehold,
+    handleSetExcludedFromTotals,
     handleApplyHouseholdToSimilar,
     handleForgetHouseholdRule,
     handleUnsplitTransaction,
@@ -596,6 +591,7 @@ function App({ auth, createRepository }: AppProps) {
                     onSplitTransaction={handleSplitTransaction}
                     onUnsplitTransaction={handleUnsplitTransaction}
                     onSetHousehold={handleSetHousehold}
+                    onSetExcludedFromTotals={handleSetExcludedFromTotals}
                     onApplyHouseholdToSimilar={handleApplyHouseholdToSimilar}
                     onForgetHouseholdRule={handleForgetHouseholdRule}
                   />

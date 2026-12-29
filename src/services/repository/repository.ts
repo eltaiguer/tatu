@@ -44,6 +44,8 @@ export interface TransactionPatch {
    * back to following the category.
    */
   household?: boolean | null
+  /** "No contar": true leaves the row out of the totals, null counts it again. */
+  excludedFromTotals?: true | null
 }
 
 const PATCH_KEYS = [
@@ -54,6 +56,7 @@ const PATCH_KEYS = [
   'description',
   'rawData',
   'household',
+  'excludedFromTotals',
 ] as const
 
 /** The store side of a patch: same keys, same clear-with-null rule. */

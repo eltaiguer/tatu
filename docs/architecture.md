@@ -373,11 +373,25 @@ per row (`useCategoryWrites`) withdraws an old toast when the row is written
 again. There is no Deshacer after "Aplicar".
 
 **Bulk category writes (#282).** The selection bar's Categorizar (the shared
-`CategoryPicker` in a popover), No contar (writes `ignored`) and Volver a sugerir
+`CategoryPicker` in a popover) and Volver a sugerir
 (`autoCategorize`) offer "Deshacer" through `restoreCategories`, from a
 before-snapshot read from the store: only rows the write changed are offered, and
 at the click only rows still holding what it wrote are restored. No Deshacer is
 offered after a failed or partial write (its toast's action is "Reintentar").
+
+**No contar.** A row's own flag, `excludedFromTotals` (the
+`transactions.excluded_from_totals` column, always sent on insert): the row keeps
+its category and is left out of every total (`countsTowardTotals`).
+`setExcludedFromTotals` writes it for one row (the row's eye button, "No contar"
+/ "Contar", not offered on a split parent or a row its category already leaves
+out) or for the selection (the bar's No contar); a split parent carries its
+parts with it, and a split copies the parent's flag to its parts.
+`useExcludeWrites` owns both toasts, whose Deshacer writes the opposite value to
+exactly the rows that write changed, skipping any row written since (one counter
+per row). Transfer inference neither recategorizes nor pairs with a row left out,
+and category counts (Categorías, the sidebar's Sin categoría badge) leave such
+rows out, like the lists they open. Rows stored with the `ignored` category
+before the flag keep it.
 
 **Default scope (#281).** The edit dialog's "Aplicar nombre y categoría a"
 starts as "Solo este movimiento" and becomes "Todos los similares" only when
@@ -710,13 +724,13 @@ collapsed rows disagree, each load logs one `console.warn` naming them. No
 schema change, no migration. The registry therefore does a plain lookup by
 id; it no longer resolves aliases or breaks ties itself.
 
-| Stored id                                   | Resolves to                                                                                                                                                                              |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| missing, `''`                               | Sin categoría (and follows its ignore flag, like a row stored as `uncategorized`)                                                                                                        |
-| built-in, any casing, or a pre-rename alias | the current built-in, with the user's label / colour / icon / ignore override if any (a stored colour equal to a shipped default — `PAST_CATEGORY_COLORS` — follows the current palette) |
-| a loaded custom category                    | its stored name, colour (one equal to a past or current `DEFAULT_CATEGORY_COLOR` follows the current default), icon and ignore flag                                                      |
-| `ignored` (written by "No contar")          | "Ignorada", left out of totals; a legacy custom row keyed `ignored` supplies its label and can only un-ignore it explicitly                                                              |
-| anything else (usually a deleted category)  | itself: label derived from the id, neutral colour, 🏷️, counted in totals, `known: false` — never Sin categoría                                                                           |
+| Stored id                                          | Resolves to                                                                                                                                                                              |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| missing, `''`                                      | Sin categoría (and follows its ignore flag, like a row stored as `uncategorized`)                                                                                                        |
+| built-in, any casing, or a pre-rename alias        | the current built-in, with the user's label / colour / icon / ignore override if any (a stored colour equal to a shipped default — `PAST_CATEGORY_COLORS` — follows the current palette) |
+| a loaded custom category                           | its stored name, colour (one equal to a past or current `DEFAULT_CATEGORY_COLOR` follows the current default), icon and ignore flag                                                      |
+| `ignored` (written by "No contar" before its flag) | "Ignorada", left out of totals; a legacy custom row keyed `ignored` supplies its label and can only un-ignore it explicitly                                                              |
+| anything else (usually a deleted category)         | itself: label derived from the id, neutral colour, 🏷️, counted in totals, `known: false` — never Sin categoría                                                                           |
 
 Deleting a custom category archives its row and stops loading it, so the
 stored name of a deleted category is not available; its rows keep the id and
@@ -728,13 +742,13 @@ take the last line of the table everywhere.
 clicks equals the sum of the rows it opens. Callers never re-derive it from
 `isSplitParent` or `resolveCategory(id).isIgnored`; a new exclusion is added there.
 
-| Predicate                              | True for                                                                                                                                                                            | Used by                                                                                                                                                                                     |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `countsAsRow`                          | Every row except a split parent (an inert container its parts stand for). Ignored-category rows still count as rows.                                                                | Lists and row counts: `filterTransactions`, Categorías counts and rule matches, the "Sin categoría" badge, `needsCategoryReview`, "Qué cambió" account coverage                             |
-| `countsTowardTotals`                   | A row (`countsAsRow`) whose category is not ignored (`isCategoryIgnored`, the cheap form of `resolveCategory(id).isIgnored`: transfers, the `ignored` id, user-flagged categories). | Resumen's counted rows, monthly trend, month summary, the "show ignored" toggle, the export's `cuenta_en_totales` column                                                                    |
-| `isCountedExpense` / `isCountedIncome` | `countsTowardTotals` and a `debit` / `credit`.                                                                                                                                      | Category, currency, account and merchant spend; "Qué cambió"; every expense number in `InsightInput`; `uncategorizedIncome` (the nudge's income count, Ingresos' "incluye … sin categoría") |
-| `sumCountedTotals`                     | Income, expense and net of the counted rows, in the home currency.                                                                                                                  | The Movimientos totals strip (also its Gastos `≈ US$` combined, called with `'USD'`), each month of `buildMonthlyTrendsConverted`, `buildCurrentMonthSummary`                               |
-| `sumCountedExpenseByCurrency`          | Counted expense per native currency, never converted.                                                                                                                               | The Movimientos Gastos line (`US$ … · $U …`, only when both have expense), Hogar tile included                                                                                              |
+| Predicate                              | True for                                                                                                                                                                                                                                           | Used by                                                                                                                                                                                     |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `countsAsRow`                          | Every row except a split parent (an inert container its parts stand for). Ignored-category rows still count as rows.                                                                                                                               | Lists and row counts: `filterTransactions`, Categorías counts and rule matches, the "Sin categoría" badge, `needsCategoryReview`, "Qué cambió" account coverage                             |
+| `countsTowardTotals`                   | A row (`countsAsRow`) the user did not leave out (`excludedFromTotals`, "No contar") whose category is not ignored (`isCategoryIgnored`, the cheap form of `resolveCategory(id).isIgnored`: transfers, the `ignored` id, user-flagged categories). | Resumen's counted rows, monthly trend, month summary, the "show ignored" toggle, the export's `cuenta_en_totales` column                                                                    |
+| `isCountedExpense` / `isCountedIncome` | `countsTowardTotals` and a `debit` / `credit`.                                                                                                                                                                                                     | Category, currency, account and merchant spend; "Qué cambió"; every expense number in `InsightInput`; `uncategorizedIncome` (the nudge's income count, Ingresos' "incluye … sin categoría") |
+| `sumCountedTotals`                     | Income, expense and net of the counted rows, in the home currency.                                                                                                                                                                                 | The Movimientos totals strip (also its Gastos `≈ US$` combined, called with `'USD'`), each month of `buildMonthlyTrendsConverted`, `buildCurrentMonthSummary`                               |
+| `sumCountedExpenseByCurrency`          | Counted expense per native currency, never converted.                                                                                                                                                                                              | The Movimientos Gastos line (`US$ … · $U …`, only when both have expense), Hogar tile included                                                                                              |
 
 ## Resumen: a year or a month, Hogar | Personal
 

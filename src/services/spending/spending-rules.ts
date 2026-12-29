@@ -20,12 +20,15 @@ export function countsAsRow(tx: Transaction): boolean {
   return !isSplitParentTx(tx)
 }
 
-// Counted in every income, expense and net total: a row whose category is
+// Counted in every income, expense and net total: a row the user did not
+// leave out on its own ("No contar", `excludedFromTotals`) whose category is
 // not ignored (transfers, the legacy 'ignored' id, or any category the user
 // flagged "Ignorar en totales"). Movimientos hides the rows that fail this
 // unless "show ignored" is on, so a future exclusion lands there too.
 export function countsTowardTotals(tx: Transaction): boolean {
-  return countsAsRow(tx) && !isCategoryIgnored(tx.category)
+  return (
+    countsAsRow(tx) && !tx.excludedFromTotals && !isCategoryIgnored(tx.category)
+  )
 }
 
 export function isCountedExpense(tx: Transaction): boolean {

@@ -57,6 +57,13 @@ interface BaseTransactionsProps {
     transactionIds: string[],
     household: boolean | null
   ) => Promise<{ updated: number }>
+  // "No contar" (true) / "Contar" (false) on rows: left out of every total,
+  // category kept (setExcludedFromTotals). Without it neither the row's
+  // button nor the bar's No contar is offered.
+  onSetExcludedFromTotals?: (
+    transactionIds: string[],
+    excluded: boolean
+  ) => Promise<{ updated: number }>
   // Saves (true / false) the merchant's household rule and
   // applies it to the similar rows (applyHouseholdToSimilar). Without it the
   // edit dialog only offers the row's own choice.

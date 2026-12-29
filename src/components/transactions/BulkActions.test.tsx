@@ -13,6 +13,7 @@ import {
   deleteTransactions,
   editTransaction,
   restoreCategories,
+  setExcludedFromTotals,
   setHousehold,
 } from '../../services/mutations/transaction-mutations'
 import { replaceDescriptionOverrides } from '../../services/descriptions/description-overrides'
@@ -70,6 +71,9 @@ function Harness({ initialFilters }: { initialFilters: UrlFilterState }) {
       onBulkTag={(ids, tag) => bulkTag(repo, ids, tag)}
       onAutoCategorizeTransactions={(ids) => autoCategorize(repo, ids)}
       onSetHousehold={(ids, household) => setHousehold(repo, ids, household)}
+      onSetExcludedFromTotals={(ids, excluded) =>
+        setExcludedFromTotals(repo, ids, excluded)
+      }
       onRestoreCategories={(rows) => restoreCategories(repo, rows)}
       onUpdateTransaction={(id, edit) => editTransaction(repo, id, edit)}
     />
@@ -231,7 +235,7 @@ describe('selection bar (#282)', () => {
   })
 
   describe('No contar', () => {
-    it('leaves the rows out of the totals and Deshacer restores them exactly', async () => {
+    it('leaves the rows out of the totals, keeps their category, and Deshacer counts them again', async () => {
       seed([
         tx('a', { category: 'groceries', categoryConfidence: 0.8 }),
         tx('b', { category: 'restaurants', categoryConfidence: 0.6 }),
@@ -243,38 +247,36 @@ describe('selection bar (#282)', () => {
       await visible(
         screen.findByText('2 movimientos no cuentan en los totales')
       )
-      for (const read of [stored, repo.row]) {
-        for (const id of ['a', 'b']) {
-          expect(read(id)).toMatchObject({
-            category: 'ignored',
-            categoryConfidence: 1,
-          })
-        }
-      }
-
-      await deshacer()
-
-      await visible(screen.findByText('Se deshizo el cambio'))
       for (const read of [stored, repo.row]) {
         expect(read('a')).toMatchObject({
           category: 'groceries',
           categoryConfidence: 0.8,
+          excludedFromTotals: true,
         })
         expect(read('b')).toMatchObject({
           category: 'restaurants',
-          categoryConfidence: 0.6,
+          excludedFromTotals: true,
         })
+      }
+      // Hidden by default, like every row that does not count.
+      expect(
+        screen.queryAllByRole('checkbox', { name: 'Seleccionar a' })
+      ).toEqual([])
+
+      await deshacer()
+
+      await visible(screen.findByText('Se deshizo el cambio'))
+      for (const read of [stored, repo.row]) {
+        expect(read('a')).not.toHaveProperty('excludedFromTotals')
+        expect(read('b')).not.toHaveProperty('excludedFromTotals')
+        expect(read('a')?.category).toBe('groceries')
       }
     })
 
-    it('does not touch a row that was already not counted', async () => {
-      seed(
-        [
-          tx('a', { category: 'ignored', categoryConfidence: 1 }),
-          tx('b', { category: 'groceries', categoryConfidence: 0.8 }),
-        ],
-        { showIgnored: true }
-      )
+    it('Deshacer leaves a row alone that was already not counted', async () => {
+      seed([tx('a', { excludedFromTotals: true }), tx('b')], {
+        showIgnored: true,
+      })
       await select('a', 'b')
       await userEvent.click(barButton('No contar'))
       await visible(
@@ -284,100 +286,46 @@ describe('selection bar (#282)', () => {
       await deshacer()
 
       await visible(screen.findByText('Se deshizo el cambio'))
-      expect(stored('a')).toMatchObject({
-        category: 'ignored',
-        categoryConfidence: 1,
-      })
-      expect(stored('b')).toMatchObject({
-        category: 'groceries',
-        categoryConfidence: 0.8,
-      })
-      expect(screen.queryByText(/mientras tanto/)).toBeNull()
+      expect(stored('a')?.excludedFromTotals).toBe(true)
+      expect(stored('b')).not.toHaveProperty('excludedFromTotals')
     })
 
-    it('changed meanwhile: Deshacer restores only what still holds', async () => {
-      seed([
-        tx('a', { category: 'groceries', categoryConfidence: 0.8 }),
-        tx('b', { category: 'restaurants', categoryConfidence: 0.6 }),
-      ])
+    it('a failed write says so, keeps the selection and leaves the rows counted', async () => {
+      seed([tx('a'), tx('b')])
+      repo.failOn('update', { error: new Error('timeout') })
+      vi.spyOn(console, 'error').mockImplementation(() => {})
       await select('a', 'b')
+
       await userEvent.click(barButton('No contar'))
+
       await visible(
-        screen.findByText('2 movimientos no cuentan en los totales')
+        screen.findByText(
+          'No se pudieron dejar los movimientos fuera de los totales'
+        )
       )
-
-      await act(async () => {
-        await editTransaction(repo, 'b', {
-          category: 'restaurants',
-          applyScope: 'single',
-        })
-      })
-      await deshacer()
-
-      await visible(screen.findByText('Se deshizo el cambio'))
-      expect(
-        screen.getByText('1 cambió mientras tanto y quedó como está')
-      ).toBeInTheDocument()
-      expect(stored('a')).toMatchObject({
-        category: 'groceries',
-        categoryConfidence: 0.8,
-      })
-      expect(stored('b')).toMatchObject({ category: 'restaurants' })
+      expect(screen.getByText('2 seleccionados')).toBeInTheDocument()
+      expect(stored('a')).not.toHaveProperty('excludedFromTotals')
+      expect(screen.queryByRole('button', { name: 'Deshacer' })).toBeNull()
     })
 
-    it('says so when every row changed meanwhile', async () => {
+    it('Deshacer stays silent after another account signed in', async () => {
       seed([tx('a'), tx('b')])
       await select('a', 'b')
       await userEvent.click(barButton('No contar'))
       await visible(
         screen.findByText('2 movimientos no cuentan en los totales')
       )
+      const updates = repo.requests.update
 
-      await act(async () => {
-        for (const id of ['a', 'b']) {
-          await editTransaction(repo, id, {
-            category: 'restaurants',
-            applyScope: 'single',
-          })
-        }
+      act(() => {
+        workspaceStore.setState({ userId: 'someone-else' })
       })
       await deshacer()
+      await new Promise((resolve) => setTimeout(resolve, 100))
 
-      await visible(
-        screen.findByText(
-          'Mientras tanto cambiaron estos movimientos; no se deshizo.'
-        )
-      )
-      expect(stored('a')?.category).toBe('restaurants')
-    })
-
-    it('a partial Deshacer says how many came back, and Reintentar restores the rest', async () => {
-      seed([
-        tx('a', { category: 'groceries', categoryConfidence: 0.8 }),
-        tx('b', { category: 'restaurants', categoryConfidence: 0.6 }),
-      ])
-      await select('a', 'b')
-      await userEvent.click(barButton('No contar'))
-      await visible(
-        screen.findByText('2 movimientos no cuentan en los totales')
-      )
-      repo.failOn('update', {
-        when: (ids) => ids.includes('b'),
-        times: 1,
-        error: new Error('timeout'),
-      })
-      vi.spyOn(console, 'error').mockImplementation(() => {})
-
-      await deshacer()
-
-      await visible(screen.findByText('Se actualizaron 1 de 2 — reintentar'))
-      expect(stored('a')?.category).toBe('groceries')
-      expect(stored('b')?.category).toBe('ignored')
-
-      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
-
-      await waitFor(() => expect(stored('b')?.category).toBe('restaurants'))
-      expect(stored('b')?.categoryConfidence).toBe(0.6)
+      expect(screen.queryByText('Se deshizo el cambio')).toBeNull()
+      expect(repo.requests.update).toBe(updates)
+      expect(repo.row('a')?.excludedFromTotals).toBe(true)
     })
   })
 
@@ -530,11 +478,15 @@ describe('selection bar (#282)', () => {
         categoryConfidence: undefined,
       })
 
-    async function noContarAll(ids: string[]) {
+    // A bulk category write with a Deshacer (Entretenimiento on every row).
+    async function categorizeAll(ids: string[]) {
       await select(...ids)
-      await userEvent.click(barButton('No contar'))
+      const dialog = await openPicker()
+      await userEvent.click(
+        within(dialog).getByRole('button', { name: 'Entretenimiento' })
+      )
       await visible(
-        screen.findByText(`${ids.length} movimientos no cuentan en los totales`)
+        screen.findByText(`${ids.length} movimientos categorizados`)
       )
     }
 
@@ -634,7 +586,7 @@ describe('selection bar (#282)', () => {
         tx('b', { category: 'restaurants', categoryConfidence: 0.6 }),
         tx('c', { category: 'shopping', categoryConfidence: 0.7 }),
       ])
-      await noContarAll(['a', 'b', 'c'])
+      await categorizeAll(['a', 'b', 'c'])
       for (const failing of ['b', 'c']) {
         repo.failOn('update', {
           when: (ids) => ids.includes(failing),
@@ -664,7 +616,7 @@ describe('selection bar (#282)', () => {
         tx('a', { category: 'groceries', categoryConfidence: 0.8 }),
         tx('b', { category: 'restaurants', categoryConfidence: 0.6 }),
       ])
-      await noContarAll(['a', 'b'])
+      await categorizeAll(['a', 'b'])
       repo.failOn('update', {
         when: (ids) => ids.includes('b'),
         times: 1,
@@ -692,7 +644,7 @@ describe('selection bar (#282)', () => {
 
     it('Deshacer stays silent after another account signed in', async () => {
       seed([tx('a'), tx('b')])
-      await noContarAll(['a', 'b'])
+      await categorizeAll(['a', 'b'])
       const updates = repo.requests.update
 
       act(() => {
@@ -704,7 +656,7 @@ describe('selection bar (#282)', () => {
       expect(screen.queryByText('Se deshizo el cambio')).toBeNull()
       expect(screen.queryByText(/Mientras tanto/)).toBeNull()
       expect(repo.requests.update).toBe(updates)
-      expect(repo.row('a')?.category).toBe('ignored')
+      expect(repo.row('a')?.category).toBe('entertainment')
     })
 
     it('a bulk write withdraws an in-place toast’s Deshacer first', async () => {
@@ -714,7 +666,11 @@ describe('selection bar (#282)', () => {
       const gate = repo.hold('update')
 
       await select('a')
-      await userEvent.click(barButton('No contar'))
+      await userEvent.click(
+        within(await openPicker()).getByRole('button', {
+          name: 'Entretenimiento',
+        })
+      )
 
       await waitFor(() =>
         expect(screen.queryByText('Restaurantes en este movimiento')).toBeNull()

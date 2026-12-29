@@ -66,6 +66,13 @@ export interface Transaction {
   household?: boolean
 
   /**
+   * The user left this row out of every income, expense and net total
+   * ("No contar"), keeping its category. Absent = it counts
+   * (countsTowardTotals). Only ever true.
+   */
+  excludedFromTotals?: true
+
+  /**
    * The import run that stored this row (`transactions.import_id`). Absent for
    * rows stored before import runs were recorded, and for split parts.
    * Read-only provenance: never written back by an edit.

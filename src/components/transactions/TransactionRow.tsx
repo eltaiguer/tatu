@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { Scissors, Slash, Pencil, Trash2, Undo2 } from 'lucide-react'
+import {
+  Eye,
+  EyeOff,
+  Scissors,
+  Slash,
+  Pencil,
+  Trash2,
+  Undo2,
+} from 'lucide-react'
 import { Button } from '../ui/button'
 import { Checkbox } from '../ui/checkbox'
 import { IconTile } from '../ui/icon-tile'
@@ -38,7 +46,9 @@ import {
   getAccountIcon,
   getAccountLabel,
   CategorySplitMarker,
+  ExcludedChip,
   ReviewMarker,
+  excludeToggleFor,
 } from './transaction-row-parts'
 
 export interface TransactionRowProps {
@@ -54,6 +64,8 @@ export interface TransactionRowProps {
   onSplit?: (transaction: Transaction) => void
   onUnsplit?: (transaction: Transaction) => void
   onToggleHousehold?: (transaction: Transaction) => void
+  // "No contar" / "Contar" on this row; without it the button is not shown.
+  onToggleExcluded?: (transaction: Transaction) => void
   // Picks a category from the badge (#279); without it the badge is plain.
   onCategorize?: (transaction: Transaction, categoryId: string) => void
   // Where the merchant's other rows are, when it is split across categories.
@@ -74,10 +86,12 @@ export function TransactionRow({
   onSplit,
   onUnsplit,
   onToggleHousehold,
+  onToggleExcluded,
   onCategorize,
   categorySplit,
 }: TransactionRowProps) {
   const [pickerOpen, setPickerOpen] = useState(false)
+  const excludeToggle = onToggleExcluded ? excludeToggleFor(transaction) : null
   const displayDescription = transactionLabel(transaction)
   // Only a rename earns the second line: an auto-cleaned bank label keeps the
   // statement text in its title instead.
@@ -174,6 +188,7 @@ export function TransactionRow({
                   Ignorada
                 </span>
               )}
+              {transaction.excludedFromTotals && <ExcludedChip />}
               {isSplitParent && (
                 <span className="inline-flex shrink-0 items-center gap-[3px] rounded-[4px] bg-[var(--muted)] px-[6px] py-[1px] text-[11px] font-medium text-[color:var(--text-muted)]">
                   <Scissors size={9} />
@@ -245,7 +260,9 @@ export function TransactionRow({
       </td>
       <td className="px-3.5 py-1.5 text-right whitespace-nowrap">
         <div
-          className={`font-mono leading-snug${isIgnored ? ' line-through' : ''} ${
+          className={`font-mono leading-snug${
+            isIgnored || transaction.excludedFromTotals ? ' line-through' : ''
+          } ${
             muted
               ? 'text-[color:var(--text-muted)]'
               : transaction.type === 'credit'
@@ -292,6 +309,29 @@ export function TransactionRow({
               title="Dividir movimiento"
             >
               <Scissors size={14} />
+            </Button>
+          )}
+          {excludeToggle && onToggleExcluded && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 w-7 p-0"
+              aria-label={`${
+                excludeToggle === 'exclude' ? 'No contar' : 'Contar'
+              } ${displayDescription}`}
+              title={
+                excludeToggle === 'exclude'
+                  ? 'Dejar fuera de los totales'
+                  : 'Volver a contar en los totales'
+              }
+              disabled={pendingTransactionIds.has(transaction.id)}
+              onClick={() => onToggleExcluded(transaction)}
+            >
+              {excludeToggle === 'exclude' ? (
+                <EyeOff size={14} />
+              ) : (
+                <Eye size={14} />
+              )}
             </Button>
           )}
           <Button

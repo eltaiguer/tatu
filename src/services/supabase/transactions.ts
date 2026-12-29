@@ -26,6 +26,7 @@ interface TransactionRow {
   is_split_parent?: boolean
   split_parent_id?: string | null
   household?: boolean | null
+  excluded_from_totals?: boolean | null
 }
 
 function transactionToRow(userId: string, tx: Transaction): TransactionRow {
@@ -49,6 +50,9 @@ function transactionToRow(userId: string, tx: Transaction): TransactionRow {
     // Only a real choice is sent (#251): an unknown column is rejected even
     // when its value is null, and imports go through here.
     ...(typeof tx.household === 'boolean' ? { household: tx.household } : {}),
+    // Always sent: the column is not null, and a batch mixing rows with and
+    // without the key would send null for the others.
+    excluded_from_totals: tx.excludedFromTotals === true,
   }
 }
 
@@ -72,6 +76,7 @@ function rowToTransaction(row: TransactionRow): Transaction {
     isSplitParent: row.is_split_parent ?? undefined,
     splitParentId: row.split_parent_id ?? undefined,
     household: typeof row.household === 'boolean' ? row.household : undefined,
+    excludedFromTotals: row.excluded_from_totals === true ? true : undefined,
     importId: row.import_id ?? undefined,
     createdAt: row.created_at ? new Date(row.created_at) : undefined,
   }
@@ -290,6 +295,7 @@ export interface TransactionColumnsPatch {
   description?: string
   rawData?: Transaction['rawData']
   household?: boolean | null
+  excludedFromTotals?: true | null
 }
 
 function patchToColumns(
@@ -308,6 +314,10 @@ function patchToColumns(
   if (patch.rawData !== undefined) columns.raw_data = patch.rawData
   // `false` is a real choice, so no `|| null` here (#251).
   if (patch.household !== undefined) columns.household = patch.household
+  // The column is not null: counting again stores false.
+  if (patch.excludedFromTotals !== undefined) {
+    columns.excluded_from_totals = patch.excludedFromTotals === true
+  }
   return columns
 }
 

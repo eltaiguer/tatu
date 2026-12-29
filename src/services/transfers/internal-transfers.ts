@@ -76,6 +76,9 @@ function canAutoAssignTransfer(
     return false
   }
 
+  // The user left it out of the totals and kept its category ("No contar").
+  if (transaction.excludedFromTotals) return false
+
   // A row the user's rule categorized (#289). Last: it is the dearest check.
   return !isRuleOwned(transaction)
 }
@@ -165,6 +168,9 @@ export function inferInternalTransfers(
 
   const candidates = next.filter(
     (transaction) =>
+      // A row left out of the totals pairs with nothing: its partner would be
+      // dropped from the totals on the strength of a row the user set aside.
+      !transaction.excludedFromTotals &&
       !hasExternalBeneficiary(transaction.description) &&
       (isTransferCategory(transaction.category) ||
         (isBankTransaction(transaction) &&

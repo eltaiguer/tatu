@@ -54,6 +54,7 @@ import {
   restoreCategories,
   restoreDeleted,
   setHousehold,
+  setExcludedFromTotals,
   splitTransaction,
   unsplitTransaction,
   type DeleteResult,
@@ -65,6 +66,7 @@ import {
   WorkspaceChangedError,
 } from '../../utils/user-error'
 import { transactionStore } from '../../stores/transaction-store'
+import { countsTowardTotals } from '../spending/spending-rules'
 import { replaceCustomPatterns } from '../categorizer/custom-patterns'
 import { workspaceStore } from '../../stores/workspace-state'
 import { buildDescriptionOverrideKey } from '../descriptions/normalization'
@@ -2018,6 +2020,147 @@ describe('transaction-mutations — household choice (#251)', () => {
     for (const read of [stored, repo.row]) {
       expect(read('a')).not.toHaveProperty('household')
       expect(read('b')).not.toHaveProperty('household')
+    }
+  })
+})
+
+describe('transaction-mutations — leave rows out of the totals', () => {
+  const abc = () => [
+    makeTransaction('a', { category: 'groceries', categoryConfidence: 0.8 }),
+    makeTransaction('b'),
+    makeTransaction('c'),
+  ]
+
+  it('leaves rows out on both sides, keeps their category and counts them', async () => {
+    const repo = signedIn(abc())
+
+    const result = await setExcludedFromTotals(repo, ['a', 'b'], true)
+
+    expect(result.updated).toBe(2)
+    for (const read of [stored, repo.row]) {
+      expect(read('a')?.excludedFromTotals).toBe(true)
+      expect(read('a')?.category).toBe('groceries')
+      expect(read('a')?.categoryConfidence).toBe(0.8)
+      expect(read('b')?.excludedFromTotals).toBe(true)
+      expect(read('c')).not.toHaveProperty('excludedFromTotals')
+    }
+    expect(countsTowardTotals(stored('a')!)).toBe(false)
+    expect(countsTowardTotals(stored('c')!)).toBe(true)
+  })
+
+  it('counts rows again with false', async () => {
+    const repo = signedIn([
+      makeTransaction('a', { excludedFromTotals: true }),
+      makeTransaction('b', { excludedFromTotals: true }),
+    ])
+
+    const result = await setExcludedFromTotals(repo, ['a'], false)
+
+    expect(result.updated).toBe(1)
+    for (const read of [stored, repo.row]) {
+      expect(read('a')).not.toHaveProperty('excludedFromTotals')
+      expect(read('b')?.excludedFromTotals).toBe(true)
+    }
+    expect(countsTowardTotals(stored('a')!)).toBe(true)
+  })
+
+  it('leaves rows already at the value alone and does not count them', async () => {
+    const repo = signedIn([
+      makeTransaction('a', { excludedFromTotals: true }),
+      makeTransaction('b'),
+    ])
+
+    expect((await setExcludedFromTotals(repo, ['a', 'b'], true)).updated).toBe(
+      1
+    )
+    expect(repo.requests.update).toBe(1)
+    expect((await setExcludedFromTotals(repo, ['a', 'b'], true)).updated).toBe(
+      0
+    )
+    expect(repo.requests.update).toBe(1)
+  })
+
+  it('does nothing for an empty selection and refuses rows that are gone', async () => {
+    const repo = signedIn(abc())
+
+    expect((await setExcludedFromTotals(repo, [], true)).updated).toBe(0)
+    await expect(setExcludedFromTotals(repo, ['zzz'], true)).rejects.toThrow(
+      UserFacingError
+    )
+    expect(repo.requests.update).toBeUndefined()
+  })
+
+  it('applies exactly the chunks that saved and retries only the rest', async () => {
+    const repo = signedIn(many(300))
+    repo.failOn('update', {
+      when: (chunk) => chunk.includes('tx-150'),
+      times: 1,
+    })
+    const ids = many(300).map((t) => t.id)
+
+    const error = (await setExcludedFromTotals(repo, ids, true).catch(
+      (e: unknown) => e
+    )) as PartialWriteError
+
+    expect(error).toBeInstanceOf(PartialWriteError)
+    expect(error.message).toBe('Se actualizaron 200 de 300')
+    expect(stored('tx-099')?.excludedFromTotals).toBe(true)
+    expect(stored('tx-150')).not.toHaveProperty('excludedFromTotals')
+
+    const retried = (await error.retry!()) as { updated: number }
+
+    expect(retried.updated).toBe(100)
+    expect(stored('tx-150')?.excludedFromTotals).toBe(true)
+    expect(repo.row('tx-299')?.excludedFromTotals).toBe(true)
+  })
+
+  it('refuses when another user is signed in', async () => {
+    const repo = signedIn(abc())
+    workspaceStore.setState({ userId: 'user-b', status: 'ready' })
+
+    await expect(setExcludedFromTotals(repo, ['a'], true)).rejects.toThrow(
+      UserFacingError
+    )
+    expect(repo.row('a')).not.toHaveProperty('excludedFromTotals')
+  })
+
+  // A split parent counts through its parts: leaving it out (or back in)
+  // writes the parts too, so the totals follow the button.
+  it('a split parent carries its parts with it, both ways', async () => {
+    const repo = signedIn([makeTransaction('parent', { amount: 1000 })])
+    await splitTransaction(repo, 'parent', [
+      { description: 'Comida', amount: 600, category: 'groceries' },
+      { description: 'Bebida', amount: 400, category: 'restaurants' },
+    ])
+    const ids = ['parent', 'parent_split_0', 'parent_split_1']
+
+    expect((await setExcludedFromTotals(repo, ['parent'], true)).updated).toBe(
+      3
+    )
+    for (const read of [stored, repo.row]) {
+      for (const id of ids) expect(read(id)?.excludedFromTotals).toBe(true)
+    }
+
+    await setExcludedFromTotals(repo, ['parent'], false)
+    for (const read of [stored, repo.row]) {
+      for (const id of ids)
+        expect(read(id)).not.toHaveProperty('excludedFromTotals')
+    }
+  })
+
+  it('a split of a row left out leaves its parts out too', async () => {
+    const repo = signedIn([
+      makeTransaction('parent', { amount: 1000, excludedFromTotals: true }),
+    ])
+
+    await splitTransaction(repo, 'parent', [
+      { description: 'Comida', amount: 600, category: 'groceries' },
+      { description: 'Bebida', amount: 400, category: 'restaurants' },
+    ])
+
+    for (const read of [stored, repo.row]) {
+      expect(read('parent_split_0')?.excludedFromTotals).toBe(true)
+      expect(read('parent_split_1')?.excludedFromTotals).toBe(true)
     }
   })
 })

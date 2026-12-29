@@ -69,6 +69,30 @@ describe('spending rules', () => {
       false,
     ],
     [
+      'debit the user left out of the totals',
+      tx({ excludedFromTotals: true }),
+      true,
+      false,
+      false,
+      false,
+    ],
+    [
+      'credit the user left out of the totals',
+      tx({ type: 'credit', excludedFromTotals: true }),
+      true,
+      false,
+      false,
+      false,
+    ],
+    [
+      'split part the user left out of the totals',
+      tx({ splitParentId: 'parent', excludedFromTotals: true }),
+      true,
+      false,
+      false,
+      false,
+    ],
+    [
       'split part in an ignored category',
       tx({ splitParentId: 'parent', category: 'internal_transfer' }),
       true,
@@ -110,13 +134,21 @@ describe('spending rules', () => {
       tx({ amount: 10, currency: 'USD' }),
       tx({ amount: 500, category: 'internal_transfer' }),
       tx({ amount: 700, type: 'credit', category: 'internal_transfer' }),
+      tx({ amount: 3000, excludedFromTotals: true }),
+      tx({ amount: 20, currency: 'USD', excludedFromTotals: true }),
+      tx({ amount: 900, type: 'credit', excludedFromTotals: true }),
     ]
 
+    // 600 + 400 + 10 × 40.5 = 1405; the excluded rows add nothing.
     expect(sumCountedTotals(rows, 'UYU', 40.5)).toEqual({
       income: 81,
       expense: 1405,
       net: 81 - 1405,
     })
+    // 1000 / 40.5 + 10, same rows in the opposite home currency.
+    const usd = sumCountedTotals(rows, 'USD', 40.5)
+    expect(usd.income).toBeCloseTo(2, 10)
+    expect(usd.expense).toBeCloseTo(1000 / 40.5 + 10, 10)
   })
 
   it('sums counted expense per native currency, unconverted', () => {
@@ -130,6 +162,7 @@ describe('spending rules', () => {
       tx({ amount: 50, currency: 'USD', type: 'credit' }),
       tx({ amount: 500, category: 'internal_transfer' }),
       tx({ amount: 9, currency: 'USD', category: 'internal_transfer' }),
+      tx({ amount: 7, currency: 'USD', excludedFromTotals: true }),
     ]
 
     expect(sumCountedExpenseByCurrency(rows)).toEqual({ USD: 12.5, UYU: 1000 })
